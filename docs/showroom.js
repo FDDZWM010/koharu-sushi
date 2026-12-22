@@ -4,13 +4,13 @@
 function showroomIcon(k){
  return '<button class="sr-link" data-go="showroom:'+k+'" aria-label="查看'+facilities[k][0]+'详情">'+prop(k,36)+'<span>详情</span></button>'
 }
-function showroomModel(c,k){
+function showroomModel(c,k,grade=0){
  if(!c?.getContext)return;
  const ctx=c.getContext('2d'),b=new ModelBuilder();
- b.reset();modelProp(b,{type:k},1.25);
+ b.reset();modelProp(b,{type:k,grade},1.25);
  const model=b.finish();
  // Fit the complete model, including any moving pieces, at every angle.
- let tall=.1,r=.47;
+ let tall=.1,r=k==='stool'?.25:.47;
  for(const {mesh,m} of model){
   const {n,f}=mesh.main;
   for(let i=0;i<n;i+=7){
@@ -30,7 +30,7 @@ function showroomModel(c,k){
  let yaw=-.5,drag=null;
  function draw(){
   const view=solidView.project({x:0,z:0,yaw,tilt,scale,sy},w,h,false);
-  solidView.render(ctx,display,model,view,'fixture:'+k)
+  solidView.render(ctx,display,model,view,'fixture:'+k+':'+grade)
  }
  draw();
  const turn=amount=>{yaw+=amount;draw()};
@@ -47,18 +47,19 @@ function showroomModel(c,k){
  c.onlostpointercapture=c.onpointerup=c.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
 }
 function showroom(k){
+ if(k==='lab18')return Lab18.page();
  if(!Object.hasOwn(facilities,k))return build();
  const [name,price]=facilities[k],cost=furnishCost(price);
  const ids=Object.keys(G.props).map(Number).filter(i=>G.props[i]===k&&slots[i]);
  const count=ids.length,empty=slots.length-Object.keys(G.props).length,leisure=isLounge(k);
- const visitors=guests.filter(g=>g.state!=='out'&&!g.queued);
+ const visitors=guests.filter(g=>g.state!=='out'&&g.till18==null&&!g.queued);
  const newGuests=visitors.filter(g=>!g.count).length;
  let note='',numbers='',intro='';
  if(leisure){
   const f=loungeCatalog[k],l=G.lounge;
   const combos=loungePairs.filter(([a,b])=>a===k||b===k);
   const busy=l.queue.filter(v=>v.type===k).length;
-  intro='体验 '+f.duration+' 秒 · '+(f.earn?'每次 '+money(f.earn):'免费')+'<br>入座后等餐耐心 +'+f.rest+' 秒';
+  intro='新设 · 体验 '+f.duration+' 秒<br>'+(f.earn?'每次 '+money(f.earn):'免费')+' · 等餐耐心 +'+f.rest+' 秒';
   numbers=row('本层累计体验',(l.records[k]||0)+' 次')+
    row('已占用 / 已布置',busy+' / '+count+' 处');
   note='每处接待一位客人，旁边需留出可通行的过道。';
@@ -67,6 +68,15 @@ function showroom(k){
    note='主推'+sodaFlavors[sodaPick()]+'汽水。'+season()+'季主推'+sodaFlavors[sodaSeason()]+'每罐可多收 ¥30，喝到喜欢的口味会多等 3 秒。'
   }
   if(combos.length)note+='<br>搭配'+combos.map(([a,b])=>facilities[a===k?b:a][0]).join('或')+'，相距不超过 3 格且同时开放时，每次新体验多收 ¥40。';
+  note+='<br>在「管理」里使用道具提升品质'+(f.earn?'和收费':'')+'，每处单独升级。';
+ }else if(decorType17(k)){
+  const flags=decorFlags17(),bit=k==='hedge'?1:2;
+  const covered=flags.filter(v=>v&bit).length;
+  intro=facilities[k][2];
+  numbers=row('本层覆盖',covered+' / '+capacity()+' 席')+
+   row('覆盖区域内的客人',visitors.filter(g=>flags[g.si]&bit).length+' 人')+
+   row('其中 · 花影雅座',flags.filter(v=>v===3).length+' 席');
+  note='从设施中心量到座位中心，半径 2.5 格。每种装饰为座位增加 3 点魅力，同类不叠加。两种同时覆盖会成为花影雅座，额外等餐 4 秒，每盘小费 +¥30。座椅升阶另有加成。'
  }else{
   const duration=maxWait({});
   const tip=[['bamboo',3],['lamp',5]].find(([type])=>type===k);
@@ -113,12 +123,18 @@ function showroom(k){
   '<div class="sr-facts">'+numbers+'</div><div class="notice">'+note+'</div>';
  body+='<div class="sr-foot">'+btn(target,'返回'+(leisure?'休闲区':'设施'))+
   '<small>'+hint+'</small>'+(price?btn('buy:'+k,count?'增设':'摆放','mint',!empty||G.cash<cost):'')+'</div>';
+ if(decorType17(k))body+='<div class="wrap">'+btn('seat18:'+Math.max(0,decorFlags17().findIndex(v=>v&(k==='hedge'?1:2))),'查看座位魅力','mint')+'</div>';
  if(count)body+=ids.map(i=>{
   let state='';
+  if(decorType17(k)){
+   const ids=decorReach17(k,slots[i].x,slots[i].z);
+   state=ids.length?'覆盖座位 '+ids.map(si=>si+1).join('、')+' 号':'尚未覆盖座位，建议移动到吧台旁'
+  }
   if(leisure){
    const v=G.lounge.queue.find(v=>v.slot===i);
    state=v?neighbours[v.id]+' · '+loungeStatus(v):G.lounge.closed.includes(i)?'暂停接待':loungeTarget(i)===null?'过道受阻':'空闲';
-   if(loungePair(i))state+=' · '+loungePair(i)[2]
+   if(loungePair(i))state+=' · '+loungePair(i)[2];
+   state+='<br>'+loungeSpec18(i)
   }
   return '<div class="item">'+info(furnishLabel(slots[i].x,slots[i].z),state)+(leisure?btn('loungeSpot:'+i,'管理'):'')+btn('move:'+i,'移动')+'</div>'
  }).join('');

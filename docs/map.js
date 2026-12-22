@@ -93,10 +93,62 @@ function rounded(x,y,w,h,r,c){
 function shadow(x,y,w=24){
  rim(x-w/2-2,y-4,w+4,7,'#66332d46',2);rim(x-w/2+1,y-3,w-2,5,'#5423314a')
 }
-function bubble(g,x,y){
+function bubble(g,x,y,place){
+ // Show the reaction after the first bite and its price, keeping the face
+ // visible. These effects are reconstructed from the order and clock.
+ const queue=g.state==='tillLine',pay=g.state==='checkout'||queue;
+ const favorite=g.state==='eat'&&g.act==='happy'&&Number.isFinite(g.mealAt);
+ if((pay||favorite)&&!inLesson()){
+  const age=simTime-(favorite?g.mealAt:queue?g.lineAt18:g.checkoutAt);
+  if(!Number.isFinite(age)||fx.some(f=>f.floorNo===floorNo&&f.uid===g.uid&&f.life>.02))return;
+  const start=favorite?1.56:queue?.38:.05,span=favorite?1.67:queue?1.25:1.78;
+  const q=(age-start)/span;
+  if(q<0||q>=1)return;
+  if(queue&&guests.some(p=>p.till18===g.till18&&(p.state==='checkout'&&simTime-p.checkoutAt<1.9||
+    p.state==='tillLine'&&p.lineAt18<g.lineAt18&&simTime-p.lineAt18<1.63)))return;
+  const pos=place?place(44,19,favorite?13:0):[x+(g.dir==='left'?-9:9),y-51];
+  if(!pos)return;
+  ctx.save();ctx.translate(Math.round(pos[0]),Math.round(pos[1]));
+  ctx.globalAlpha*=Math.min(1,q*8,(1-q)*6);
+  const edge=pay?'#263c55':'#6a3031',paper=pay?'#fffced':'#fff3d1';
+  rim(-20,-6,42,17,'#39253755',3);
+  rim(-21,-8,42,17,edge,3);rim(-20,-7,40,15,paper,2);
+  rect(-5,8,6,3,edge);rect(-5,11,3,1,edge);rect(-4,7,4,2,paper);rect(-4,9,2,1,paper);
+  if(pay){
+   rim(-17,-5,10,11,'#9d4e27',2);rim(-16,-4,8,9,'#ffc340',2);
+   rect(-14,-3,3,1,'#fff3ac');rect(-13,-1,2,4,'#ab5826');
+   ctx.font='900 12px "PingFang SC","Noto Sans CJK SC",sans-serif';
+   ctx.textAlign='center';ctx.fillStyle=edge;ctx.fillText('买单',6,5)
+  }else{
+   // A three-segment happiness meter and two rising pixel hearts.
+   const progress=clamp(q*1.7,0,1),fill=Math.round(20*progress*(2-progress));
+   rim(-18,-3,24,8,edge);rect(-17,-2,22,6,'#f2b995');rect(-16,-1,fill,4,'#f0515f');
+   rect(-16,-1,fill,1,'#ff9191');
+   for(const i of [-10,-3])rect(i,-2,1,6,paper);
+   rim(5,-6,13,13,edge,3);rim(6,-5,11,11,'#ffd65b',3);rect(9,-4,5,1,'#fff2a0');
+   for(const s of [-1,1]){
+    rect(11+2*s,-2,1,2,edge);rect(10+4*s,1,2,1,'#fa7762');
+    rect(11+2*s,2,1,1,edge)
+   }
+   rect(10,3,3,1,edge);
+   for(let i=0;i<2;i++){
+    const t=clamp((q-.2-i*.23)*2,0,1);
+    if(!t||t>=1)continue;
+    const size=Math.min(1,t*4,(1-t)*4),dx=Math.round((i?9:-8)*(1+t*.5)),dy=-10-Math.round(10*t);
+    ctx.save();ctx.translate(dx,dy);ctx.scale(size,size);
+    for(const s of [-1,1])rim(2*s-2,-4,5,5,'#922746',1);
+    for(let n=0;n<5;n++)rect(-4+n,-1+n,9-2*n,1,'#922746');
+    for(const s of [-1,1])rect(2*s-1,-3,3,4,'#fc5672');
+    for(let n=0;n<4;n++)rect(-3+n,-1+n,7-2*n,1,'#fc5672');
+    rect(-3,-2,2,1,'#ffdfdf');ctx.restore()
+   }
+  }
+  ctx.restore();return
+ }
  const t=ticketOf(g);
  if(t){
   let a=x+16,b=y-38+Math.round(1.2*Math.sin(time*4));
+  if(place){const p=place(24,15,0,a,b);if(!p)return;[a,b]=p}
   rim(a-12,b-8,24,15,ink);rim(a-11,b-7,22,13,t.step==='prep'?'#ffe590':'#aff5da');
   ctx.save();ctx.fillStyle=ink;ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText('#'+(t.id%1000),a,b+3);ctx.restore();return
  }
@@ -104,6 +156,7 @@ function bubble(g,x,y){
  if(!(loving||hungry||activeTea)||(!hungry&&g.flash<=0)||(hungry&&g.flash<=0&&g.wait<7.2))return;
  let bx=x+(g.dir==='up'?21:g.dir==='left'?19:g.dir==='right'?-19:13),by=y-(g.dir==='up'?25:47)+Math.round(Math.sin(time*3+g.id)*1.25);
  let w=hungry?26:20;
+ if(place){const p=place(w,19,0,bx,by);if(!p)return;[bx,by]=p}
  rim(bx-w/2,by-10,w,19,ink,3);rim(bx+1-w/2,by-9,w-2,17,'#fffbe7');
  rect(bx-5,by+8,5,3,ink);rect(bx-5,by+10,3,2,ink);rect(bx-4,by+7,3,3,'#fffbe7');
  if(hungry){let wish=wishes(g.id);dishArt(ctx,bx,by,wish.fish,Math.max(0,wish.base),Math.max(0,wish.extra),false)}
@@ -141,7 +194,7 @@ function topView(s){
  }
  function show(g){
   let {x,z,act,dir,id}=g,X=px(x),Y=py(z);
-  const sitting=g.cookId==null&&act!=='walk'&&(id<24||id>=42)&&!g.leisure;
+  const sitting=g.till18==null&&g.cookId==null&&act!=='walk'&&(id<24||id>=42)&&!g.leisure;
   if(sitting)Y+=dir==='up'?7:dir==='down'?-5:-1;
   if(!sitting&&g.cookId==null)shadow(X,Y,16);
   // Guests on the near side turn toward one another between bites.
@@ -166,7 +219,7 @@ function topView(s){
  function decorate(o){
   if(!o.type)return show(o);
   const x=px(o.x),y=py(o.z)+(o.type==='stool'?6:0);
-  shadow(x,y,20);ctx.save();ctx.translate(x,y);if(o.type==='stool')ctx.scale(.76,.76);propArt(ctx,0,0,o.type,s.t);ctx.restore()
+  shadow(x,y,20);ctx.save();ctx.translate(x,y);if(o.type==='stool')ctx.scale(.76,.76);propArt(ctx,0,0,o.type,s.t,o.grade);ctx.restore()
  }
  const chefs=s.people.filter(o=>o.uid<0).sort((a,b)=>a.z-b.z);
  const drawPlate=p=>{
@@ -212,7 +265,7 @@ function topView(s){
  for(let g of guests){
   if(g.queued)continue;
   let x=px(g.x),y=py(g.z)+10;
-  if(g.count&&g.state!=='out'&&g.dir!=='left'&&g.dir!=='right'){
+  if(g.count&&g.till18==null&&g.state!=='out'&&g.dir!=='left'&&g.dir!=='right'){
    let a=g.dir==='down'?y-4:y-19;
    for(let j=0;j<dineStack(g,s.t);j++){rim(x-25,a-j*2,14,5,ink);rim(x-24,a+1-j*2,12,3,'#fcf1cf',1);rect(x-22,a+2-j*2,8,1,j%2?'#f38146':'#4d8eaa')}
   }

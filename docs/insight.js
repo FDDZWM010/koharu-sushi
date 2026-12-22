@@ -8,7 +8,7 @@
  const high=76;
  function readShop(){
   const s=G.stats,orders=G.service.tickets,c=G.career,env=G.estate,zones=allZones(),menu=active();
-  const live=guests.filter(g=>!g.queued&&g.state!=='out'),count=live.length,seatsN=capacity(),room=seatsN-count;
+  const live=guests.filter(g=>!g.queued&&g.state!=='out'&&!Register18.active(g)),count=live.length,seatsN=capacity(),room=seatsN-count;
   const margin=s.sales+s.tips-s.cost,bill=rent(),remaining=Math.max(0,bill-margin);
   const localRent=floorRent(env.bounds,G.seatCount),floor=towerIndex(),stories=towerCount();
   const available=G.cash-bill,task=objective(),bar=level(),traffic=footfall(env.bounds),top=onDuty();

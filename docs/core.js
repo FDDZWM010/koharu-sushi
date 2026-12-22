@@ -77,9 +77,12 @@ function tasks(){
  ['四时美味','完成 4 份当季委托',G.market.fulfilled,4,12000]];
 }
 function objective(){let a=G.day%4;return a===1?['满足心愿 6 次',G.stats.hits,6]:a===2?['卖出 8 盘自创寿司',G.stats.newSales,8]:a===3?['亲手送茶 5 次',G.stats.tea,5]:['卖出 36 盘寿司',G.stats.orders,36]}
+// Returning diners order an extra plate and tolerate higher prices.
+const fan18=id=>id<24&&(G.book[id]?.hearts||0)>=3;
+const budget18=id=>fan18(id)?.10:0;
 function addGuest(id,si,init=false){
  let [x,z,dir]=seats[si];
- const v={uid:++uid,id,si,x:init?x:8,z:init?z:.35,dir:init?dir:'down',act:init?'sit':'walk',state:init?'wait':'in',path:init?[]:route(si),wait:0,count:0,full:2+(Math.random()<.42?1:0),tea:false,liked:false,tip:0,flash:init?.8+Math.random()*3:0,timer:0,served:false};
+ const v={uid:++uid,id,si,x:init?x:8,z:init?z:.35,dir:init?dir:'down',act:init?'sit':'walk',state:init?'wait':'in',path:init?[]:route(si),wait:0,count:0,full:2+Number(fan18(id))+(Math.random()<.42?1:0),tea:false,liked:false,tip:0,flash:init?.8+Math.random()*3:0,timer:0,served:false};
  guests.push(v);if(traveller(id))G.stats.tourists=(G.stats.tourists||0)+1;if(id<24)G.book[id].visits++;G.stats.guests++;buzzSeat(v);
  return v;
 }
@@ -115,14 +118,16 @@ function startScene(resume=false){
  serviceRefresh(true);
 }
 function mote(g,text,type='cash'){fx.push({floorNo,x:g.x,z:g.z,life:1.65,text,type,uid:g.uid})}
-function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null){
+function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null,age){
  g.lastPrice=price;
  if(dishRank(r)>=3)G.stats.premium++;g.tried=false;
  g.longest=Math.max(g.longest||0,g.wait);g.lastDish=G.recipes.indexOf(r);
 
  let s=G.stats,special=matches(r,g.id)&&!g.liked,bargain=price<=r.fair,regular=g.id<24&&G.book[g.id].hearts>=3;
- const bonus=recipeBonus(r)+Market.sale(r.fish)+(r.fish===trend()?50+seasonTip(level()):0)+(special?90:0)+(hand?50:0)+(regular?60:0);
- let tip=bonus+(Math.random()<.07+(has('cat')?.15:0)+(g.tea?.15:0)+(bargain?.05:0)?50:0);
+ const seasonal=Market.sale(r.fish),fresh=Rail17.fresh(g,age);
+ const bonus=(r.artisan18||0)+recipeBonus(r)+seasonal+(r.fish===trend()?50+seasonTip(level()):0)+(special?90:0)+(hand?50:0)+(regular?60:0);
+ const extra=ambiance17(g).tip;
+ let tip=bonus+extra+fresh+(Math.random()<.07+(has('cat')?.15:0)+(g.tea?.15:0)+(bargain?.05:0)?50:0);
  if(g.count===0)tip+=(has('tea')?60:0)+(has('arcade')?100:0);
  if(partner(3))tip+=25;tip+=councilBonus('tip');
  // Old save files carry no maker on ordinary plates.
@@ -132,20 +137,54 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null){
  const chief=G.career.chief;
  if(maker===chief&&r.base===chefs[chief].special)tip+=G.career.staff[chief]*5;
  if(invitedGuest(g.id))visitorBite(g,r,maker,price);
- const earned=price+tip,cost=foodCost(r);G.career.sales+=price;parcelAlert(G.career.sales-price,level());
- const area=G.service.areas[guestZone(g)];area.sales+=price;area.plates++;
- s.cost+=cost;s.sales+=price;s.tips+=tip;s.orders++;r.sales++;G.totalOrders++;
+ const earned=price+tip,cost=foodCost(r);
+ // A save from an older release has prepaid plates in g.tip. Only new lines
+ // enter the outstanding tab, even if prices or cooks change before checkout.
+ const tab=g.bill18??={sales:0,tips:0,cost:0,plates:0,bonus:0};
+ tab.marketTips=(tab.marketTips||0)+seasonal;tab.ftips17=(tab.ftips17||0)+fresh;
+ tab.seatBonus17=(tab.seatBonus17||0)+extra;tab.labTips18=(tab.labTips18||0)+(r.artisan18||0);
+ tab.sales+=price;tab.tips+=tip;tab.cost+=cost;tab.plates++;tab.bonus+=Number(special);
+ const area=G.service.areas[guestZone(g)];area.plates++;
+ s.orders++;r.sales++;G.totalOrders++;
  if(G.recipes.indexOf(r)>=3)s.newSales++;
  const index=G.recipes.indexOf(r);s.top[index]=(s.top[index]||0)+1;
- G.cash+=earned-cost;g.count++;g.tip+=earned;g.wait=0;g.state='eat';g.timer=3.15+Math.random()*1.9;g.mealRoute='rail';g.mealAt=simTime;g.mealLength=g.timer;g.act=special?'happy':'eat';g.flash=special?2.9:0;
+ g.count++;g.tip+=earned;g.mealRoute=custom?(ticketOf(g)?.kind||'rail'):'rail';
+ Receipts17.add(g,r,price,tip,custom,maker,g.mealRoute);
+ g.wait=0;g.state='eat';g.timer=3.15+Math.random()*1.9;g.mealAt=simTime;g.mealLength=g.timer;g.act=special?'happy':'eat';g.flash=special?2.9:0;
  if(special){g.liked=true;s.hits++}
  if(special&&traveller(g.id))earnStamp(g.id);
  if(special&&g.id<24){G.book[g.id].last=r.name;G.book[g.id].hearts++;
- if(G.book[g.id].hearts===3)dispatch('up',neighbours[g.id]+' 成为三心常客！')}
+ if(G.book[g.id].hearts===3){
+  const n=G.book.filter(p=>p.hearts>=3).length;
+  dispatch('up',neighbours[g.id]+' 成为常客！'+(n===1?'解锁「街坊带朋友」宣传':n===5?'解锁「常客推荐周」宣传':'下次多吃一盘，预算提高 10%'))
+ }}
 
- mote(g,'+'+money(earned-cost));dispatch('sale',special);
+ mote(g,(special?'♥ ':'')+money(price)+' · '+g.count+' 盘');dispatch('sale',special);
+}
+function collect18(g){
+ const bill=g.bill18;
+ if(!bill)return;
+ delete g.bill18;
+ const {sales,tips,cost,plates,bonus}=bill,s=G.stats;
+ const coins=plates+bonus;
+ G.cash+=sales+tips-cost;G.career.sales+=sales;
+ s.sales+=sales;s.cost+=cost;s.tips+=tips;
+ for(const key of ['marketTips','ftips17','seatBonus17','labTips18'])if(bill[key])s[key]=(s[key]||0)+bill[key];
+ G.tokens18+=coins;s.tokens18=(s.tokens18||0)+coins;g.tokens18=(g.tokens18||0)+coins;
+ const zone=G.service.areas[g.zone18??guestZone(g)]||G.service.areas[0];
+ if(zone)zone.sales+=sales;
+ parcelAlert(G.career.sales-sales,level());
+ mote(g,'+'+money(sales+tips)+'  币 +'+coins);
+}
+function checkout17(g){
+ if(!g.count){leave(g);return}
+ if(Register18.start(g))return;
+ g.state='checkout';g.act='checkout';g.checkoutAt=simTime;g.checkoutLeft=2.8;g.flash=0
 }
 function leave(g){
+ if(g.state==='out'||g.state==='fromTill')return;
+ collect18(g);
+ Receipts17.finish(g);
  g.longest=Math.max(g.longest||0,g.wait);
  if(invitedGuest(g.id))reviewVisit(g);else buzzLeave(g);
  const s=G.stats;
@@ -156,14 +195,16 @@ function leave(g){
   if(g.longest<=8)s.prompt=(s.prompt||0)+1;
   if(nice&&has('sakura'))s.blossom=(s.blossom||0)+1;
  }
+ if(Register18.exit(g))return;
  g.state='out';g.path=route(g.si).reverse().slice(1).concat([[8,.18]]);g.act='walk';g.flash=0;
 }
-function maxWait(g){return 15+(has('bamboo')?3:0)+(has('lamp')?5:0)+(g.tea?7:0)+(g.loungePatience||0)}
+function maxWait(g){return 15+ambiance17(g).patience+(has('bamboo')?3:0)+(has('lamp')?5:0)+(g.tea?7:0)+(g.loungePatience||0)}
 function tick(dt){
  simTime+=dt;G.elapsed+=dt;
  G.cooldown=Math.max(0,G.cooldown-dt);G.rush=Math.max(0,G.rush-dt);
  onLevels(i=>{
   if(!i){councilTick(dt);visitTick()}
+  if(G.lab18?.floor===i||(!i&&G.labBuild18))Lab18.tick(dt);
   officeTick();tickFloor(dt)
  });
  if(G.elapsed>=DAY-1e-7)closeDay();
@@ -185,7 +226,7 @@ function tickFloor(dt){
   spawnIn=spawn()?nextInterval():.46;
  }
  for(const g of [...guests]){
-  if(g.queued)continue;
+  if(g.queued||Register18.tick(g,dt))continue;
   g.flash=Math.max(0,g.flash-dt);
   if(g.path.length){
    stepWalker(g,dt)
@@ -198,15 +239,17 @@ function tickFloor(dt){
     if(p.zone!==station) return false;
     const delta=Math.abs(p.a-seats[g.si][3]);
     if(delta>.52&&delta<loop-.52)return false;
-    const r=p.r,ideal=matches(r,g.id),limit=1.08+(ideal?.22:0)+(g.tea?.08:0)+g.id%4*.05;
+    const r=p.r,ideal=matches(r,g.id),limit=1.08+budget18(g.id)+(ideal?.22:0)+(g.tea?.08:0)+g.id%4*.05;
     if(r.price>r.fair*limit||g.wait<.65)return false;
     if(ideal&&!g.liked)return true;
     return g.wait>(g.liked?1.45:4.8)+(r.price>r.fair?2:0);
    });
-   if(p){plates.splice(plates.indexOf(p),1);eat(g,p.r,false,p.maker,p.r.price,false)}
-   else if(g.wait>=maxWait(g))leave(g);
+   if(p){plates.splice(plates.indexOf(p),1);eat(g,p.r,false,p.maker,p.r.price,false,p.age)}
+   else if(g.wait>=maxWait(g))checkout17(g);
+  }else if(g.state==='checkout'){
+   g.checkoutLeft-=dt;if(g.checkoutLeft<=0)leave(g);
   }else if(g.state==='eat'){
-   g.timer-=dt;if(g.timer<=0){if(g.count>=g.full||G.elapsed>DAY-5)leave(g);else{g.state='wait';g.act='sit';g.flash=g.liked?0:2.3}}
+   g.timer-=dt;if(g.timer<=0){if(g.count>=g.full||G.elapsed>DAY-5)checkout17(g);else{g.state='wait';g.act='sit';g.flash=g.liked?0:2.3}}
   }
  }
 }
@@ -215,10 +258,10 @@ function closeDay(){
  G.elapsed=DAY;
  onLevels(()=>{
  G.stats.dropped+=G.service.tickets.length;G.service.tickets=[];loungeClose();
- for(const g of guests)if(g.state!=='out'){if(g.count||invitedGuest(g.id))leave(g);else G.stats.missed++}
+ for(const g of guests)if(g.state!=='out'&&g.state!=='fromTill'){if(g.count||invitedGuest(g.id))leave(g);else {Receipts17.finish(g);G.stats.missed++}}
  });
- talentEnd();const s=G.stats;
- s.rent=Math.min(G.cash,rent());
+ talentEnd();Almanac18.close();const s=G.stats;
+ s.rent=Math.min(G.cash,rent());s.seatFee18=Math.min(s.rent,seatFees18());
  G.cash-=s.rent;
  finishContest();pressClose();councilClose();
  if(!G.daily&&objective()[1]>=objective()[2]){s.bonus+=1200;G.cash+=1200;G.daily=true}
@@ -235,6 +278,6 @@ function scene(now){
  dineTransfers(people,dishes,now);
  const zones=allZones().map((z,i)=>({index:i,t:now,tier:z.tier,route:z.route,inside:floorPlan.parts[i].inside,belt:z.phase,people:people.filter(p=>p.zone===i)}));
  return {t:now,zones,bounds:G.estate.bounds,lot:G.estate.lot,route:floorPlan.route,inside:floorPlan.inside,belt,shopName:G.shopName,curtain:G.curtain,night:G.elapsed>=126,theme:G.theme,people,
- props:[...Object.entries(G.props).map(([slot,type])=>({...slots[slot],type,slot:+slot})),...seats.map(([x,z])=>({x,z,type:'stool'}))],
+ props:[...Object.entries(G.props).map(([slot,type])=>({...slots[slot],type,slot:+slot})),...seats.map(([x,z],si)=>({x,z,type:'stool',...Seats18.prop(si)}))],
  plates:dishes};
 }

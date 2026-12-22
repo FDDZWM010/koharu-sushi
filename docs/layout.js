@@ -402,12 +402,14 @@ function reseat(resetBelt=true){
  setFloor();
  // Leave paid bills intact. Overflow guests wait off the floor and get priority at the next vacant stool.
  guests=guests.filter(g=>g.state!=='out').sort((a,b)=>(+!!a.queued)-(+!!b.queued));
- for(let i=0;i<guests.length;i++){
-  const g=guests[i];g.queued=i>=capacity();g.si=g.queued?0:i;if(g.queued)continue;
+ const dining=guests.filter(g=>!Register18.active(g));
+ for(let i=0;i<dining.length;i++){
+  const g=dining[i];g.queued=i>=capacity();g.si=g.queued?0:i;if(g.queued)continue;
   const [x,z,dir]=seats[i];
   if(g.state==='in'){g.x=8;g.z=.35;g.path=route(i);g.act='walk'}
   else {g.x=x;g.z=z;g.dir=dir;g.path=[]}
  }
+ Register18.reseat();
  if(resetBelt){belt=0;for(const z of allZones())z.phase=0}
  serviceRefresh(resetBelt);resetOrders(true);loungeReset();
  fx=[];resetCamera()

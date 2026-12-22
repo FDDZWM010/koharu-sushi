@@ -194,6 +194,7 @@ function planAction(code){
   case 'undo':case 'redo':undoRail(op);break;
   case 'erase':editRail([],'pencil');break;
   case 'original':multiPlan('restore');break;
+  case 'divide':divideIsland(+id);break;
   case 'split':case 'switch':case 'remove':case 'append':multiPlan(op,+id);break;
   case 'reverse':editRail(r.slice().reverse());break;
   case 'turn':{

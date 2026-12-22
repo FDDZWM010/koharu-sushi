@@ -11,12 +11,12 @@ function describeRecipe(r){
 function menu(keep=false){
  const on=active().length;
  let a='<div class="wrap">'+btn('cook','研发新品','primary')+btn('station','分区派遣','mint')+btn('orders','查看单点')+'</div>';
- a+=Market.promo();
+ a+=Rail17.mini(0)+Lab18.mini()+Market.promo();
  a+='<div class="notice">'+(towerCount()>1?'全店共用菜单，以下显示 '+(floorNo+1)+' 楼厨师的能力。':'')+'回转菜仅在有合格厨师的分区上带。单点可在同层跨区送达。两用菜同时接受这两种订单。<div class="sub">今日人气 · '+fishNames[trend()]+'每盘多赚 '+money(50+seasonTip(level()))+'。未上架时也可预设供应方式。</div></div>';
  const indices=G.recipes.map((r,i)=>i).sort((a,b)=>Number(G.recipes[b].active)-Number(G.recipes[a].active));
  for(let i of indices){
   const r=G.recipes[i];
-  a+='<div class="recipeTicket '+(!r.active?'stored':'')+'"><div class="row">'+food(r,59)+info(esc(r.name)+(r.fish===trend()?' <em class="tag">人气</em>':''),money(r.price)+' · 风味 '+r.taste+(Market.premium(r.fish)?' · 鲜味小费 +'+money(Market.premium(r.fish)):'')+' · 已售 '+r.sales+' 盘')+btn('edit:'+i,'编辑')+btn('toggle:'+i,r.active?'下架':'上架',r.active?'':'mint')+'</div>'+
+  a+='<div class="recipeTicket '+(!r.active?'stored':'')+'"><div class="row">'+food(r,59)+info(esc(r.name)+(r.fish===trend()?' <em class="tag">人气</em>':''),money(r.price)+' · 风味 '+r.taste+(r.artisan18?' · 试作 +'+money(r.artisan18):'')+(Market.premium(r.fish)?' · 鲜味小费 +'+money(Market.premium(r.fish)):'')+' · 已售 '+r.sales+' 盘')+btn('edit:'+i,'编辑')+btn('toggle:'+i,r.active?'下架':'上架',r.active?'':'mint')+'</div>'+
    dishProgress(r)+'<div class="row recipeOptions"><div class="sub">'+describeRecipe(r)+'</div><div class="wrap">'+serviceModes.map((txt,k)=>btn('mode:'+i+':'+k,txt,r.mode===k?'mint':'')).join('')+'</div></div></div>'
  }
  panel('menu','菜单规划 · '+on+' / '+maxDishes(),'book',a,false,keep)
@@ -28,11 +28,12 @@ function stationPage(i=0,keep=false){
  if(!allZones()[i])i=0;
  const z=allZones()[i],p=floorPlan.parts[i],c=G.career,s=G.service,rank=ability(i),staff=zoneCrew(i),next=z.tier+1;
  let a=serviceTabs('station')+areaSelector(i);
- const day=s.areas[i],occupied=guests.filter(g=>!g.queued&&g.state!=='out'&&guestZone(g)===i).length;
+ const day=s.areas[i],occupied=guests.filter(g=>!g.queued&&g.state!=='out'&&!Register18.active(g)&&guestZone(g)===i).length;
  const items=G.recipes.filter(r=>isCommon(r)&&canMake(r,i)),x=G.recipes.filter(r=>isCustom(r)&&!canMake(r,i)&&kitchens(r).length);
  a+='<div class="stationBox"><div class="row">'+zoneTag(i)+info(tracks[z.tier]+' · '+z.route.length+' 格',(z.route.length/sectionSpeed(i)).toFixed(1)+' 秒一圈 · '+p.places.length+' 席 · '+staff.length+' 位在岗')+btn('design:'+i,'改布局')+'</div>'+
    '<div class="sectionReport"><span>当前占座 <b>'+occupied+' / '+p.places.length+'</b>　已售 <b>'+day.plates+' 盘 · '+money(day.sales)+'</b></span><span>单点 <b>'+day.count+'</b>　跨区送入 <b>'+day.cross+'</b>　平均送达 <b>'+(day.count?(day.seconds/day.count).toFixed(1)+' 秒':'—')+'</b></span></div>'+
    '<div class="row"><div class="sub">'+(items.length?'本区回转　'+items.map(r=>esc(r.name)).join('、'):'<span class="red">本区暂时无回转菜</span>')+'<br>'+(x.length?'跨区点单　'+x.map(r=>esc(r.name)).join('、'):'客人可点 '+G.recipes.filter(r=>isCustom(r)&&kitchens(r).length).length+' 道菜')+'</div>'+btn('menu','配菜单','mint')+'</div>';
+ a+=Rail17.mini(i);
  a+='<div class="stationUpgrade">'+icon('express',41)+info(z.tier===3?'跨区特急已开通':tracks[next]+' · 店铺 Lv.'+serviceTier[next],z.tier===1?'下层回转，上层专送本区单点。店铺 Lv.29 可再升级，接收跨区单点。':z.tier===2?'升级后，其他分区的厨师可把单点送上本区快轨。':'接收其他厨房的单点，再由上层送到客人面前。')+(z.tier<3?btn('upgrade:'+i,'升级 '+money(tierCost[next]),'primary',level()<serviceTier[next]||G.cash<tierCost[next]):'')+'</div>';
  a+='<div class="row sub">店铺 Lv.'+level()+'<b>可用资金 '+money(G.cash)+'</b></div></div>';
  a+='<div class="row"><b>派遣厨师 · '+z.crew.length+' / '+sectionCapacity(i)+' 人</b>'+'<div class="wrap">'+btn('talent','面试','mint')+btn('crew','职人名册')+'</div>'+'</div>';
@@ -41,8 +42,8 @@ function stationPage(i=0,keep=false){
  a+='<div class="staffRoster">'+chefs.map((h,j)=>{
   const lv=c.staff[j],here=z.crew.includes(j),from=cookArea(j),away=campAway(j),full=z.crew.length>=sectionCapacity(i);
   if(!lv)return '';
-  const status=away?'外出修行':foreignChef(j)?floorNameFor(j):from===-1?'待命':sectionName(from)+' · '+(here?'在岗 '+postArrow(cookPost(j,i).dir)+' '+(cookPost(j,i).drop+1)+' 号口':'可调动');
-  return '<div class="item">'+portrait(chefFace(j),44)+info(h.name+' · Lv.'+chefLevel(j),status+(workMood(j)?' · '+workMood(j):'')+(here&&!away?stationRhythm(j):''))+(here?btn('workpost:'+j,'站位','mint'):'')+btn('sendChef:'+i+':'+j,here?'待命':foreignChef(j)?'跨楼调入':full?'换班':'调入',here?'':'mint',away||here&&onDuty().length===1)+'</div>'
+  const status=j===Lab18.chef()?'研究台试作中':away?'外出修行':foreignChef(j)?floorNameFor(j):from===-1?'待命':sectionName(from)+' · '+(here?'在岗 '+postArrow(cookPost(j,i).dir)+' '+(cookPost(j,i).drop+1)+' 号口':'可调动');
+  return '<div class="item">'+portrait(chefFace(j),44)+info(h.name+' · Lv.'+chefLevel(j),status+' · 体力 '+chefEnergy(j)+'/20'+(workMood(j)?' · '+workMood(j):'')+(here&&!away?stationRhythm(j):''))+(here?btn('workpost:'+j,'站位','mint'):'')+btn('sendChef:'+i+':'+j,here?'待命':foreignChef(j)?'跨楼调入':full?'换班':'调入',here?'':'mint',away||here&&onDuty().length===1)+'</div>'
  }).join('')+'</div>';
  a+='<div class="sub">每名厨师只能在一个分区工作。换班会与本区等级最低的在岗厨师对调。空岗分区可由其他厨房接单。</div>';
  if(!staff.length||!rank)a+='<div class="notice">本站暂无厨师，建议调入一人或保证其他分区有可单点菜品。</div>';
@@ -117,7 +118,7 @@ function guestTicket(g){
  const rs=G.recipes.map((r,k)=>[r,k]).filter(([r])=>isCustom(r));
  return '<div class="row"><b>'+sectionName(i)+' · 帮忙点单</b>'+btn('menu','规划菜单')+'</div>'+
  (rs.length?rs.map(([r,k])=>{
-  const via=planTicket(r,i,g.si),expensive=r.price>r.fair*(matches(r,g.id)?1.3:1.14);
+  const via=planTicket(r,i,g.si),expensive=r.price>r.fair*((matches(r,g.id)?1.3:1.14)+budget18(g.id));
   return '<div class="item">'+food(r,38)+info(esc(r.name)+' · '+money(r.price),via?chefs[via.cook].name+' · '+sectionName(via.source)+' · '+dispatchNames[via.kind]:'缺少 Lv.'+dishNeed(r)+' 厨师')+btn('takeOrder:'+k,expensive?'超预算':matches(r,g.id)?'心愿单':'下单','mint',!via||expensive)+'</div>'
  }).join(''):'<div class="sub">暂无可单点的在售菜品。</div>')
 }

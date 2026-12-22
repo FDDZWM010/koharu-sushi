@@ -80,14 +80,14 @@ function commonMenu(i,id,part){
   const match=list.find(r=>matches(r,g.id));
   if(match)wish.push(match)
  }
- return rand(wish.length&&Math.random()<.54?wish:list)
+ return wish.length&&Math.random()<.54?rand(wish):(Rail17.selection(i,list)||rand(list))
 }
 function openingStock(i,crew,part){
  // A small opening batch is prepared before the doors open. Leave large
  // gaps for the first live cycle of every station, even on small loops.
  const local=G.recipes.filter(r=>isCommon(r)&&crew.some(id=>G.career.staff[id]>=dishRank(r)));
  if(!local.length)return;
- const n=part.route.length,count=Math.max(1,Math.min(18,Math.floor(n*.24)));
+ const n=part.route.length,count=Math.max(1,Math.min(18,Rail17.cap(i,part),Math.floor(n*.24)));
  for(let k=0;k<count;k++){
   const r=local[k%local.length],eligible=crew.filter(id=>G.career.staff[id]>=dishRank(r));
   plates.push({zone:i,a:(k+.5)*n/count,age:k*.39,display:(k+1)*n/(count+1),r,maker:eligible[k%eligible.length]})
@@ -116,7 +116,7 @@ function refill(i,seed=false,serve=true){
  const s=G.service,crew=zoneCrew(i),part=floorPlan.parts[i];
  if(!crew.length||!part)return;
  if(seed&&!plates.some(v=>v.zone===i))openingStock(i,crew,part);
- let available=part.cap;
+ let available=Rail17.cap(i,part);
  for(const plate of plates)if(plate.zone===i)available--;
  for(const id of crew){
   const j=s.jobs?.[id];

@@ -14,6 +14,57 @@ function switchTrack(i){
  if(!plot.paths[i])return;
  plot.track=i;plot.tool=plot.rail.length?'hand':'pencil';plot.hover=null;syncPlan()
 }
+// Cut only the selected rectangle. Append its second half so the other
+// counters keep their letters, motor licenses, routes and workstations.
+function islandCut(axis){
+ if(plot.mode!=='belt'||plot.paths.length>=4||plot.preview?.error||![0,1].includes(axis))return null;
+ const r=plot.rail,box=findRun(r,null,0);
+ if(box?.bends.length!==4)return null;
+ const edge=[0,1].map(k=>box.bends.map(p=>p[k]));
+ const lo=edge.map(a=>Math.min(...a)),hi=edge.map(a=>Math.max(...a));
+ const span=hi[axis]-lo[axis]+1,depth=hi[1-axis]-lo[1-axis]+1;
+ // Keep at least two usable prep cells inside each half. The small
+ // opening layout can reach that minimum by extending one tile per end.
+ const min=depth===3?4:3;
+ if(span<min*2||depth<3)return null;
+ const extend=span===min*2?1:0,gap=span%2?1:2;
+ lo[axis]-=extend;hi[axis]+=extend;
+ const size=(span+extend*2-gap)/2;
+ const end=hi.slice(),start=lo.slice();
+ end[axis]=lo[axis]+size-1;start[axis]=hi[axis]-size+1;
+ const backward=r.reduce((n,[x,z],i)=>n+x*r[(i+1)%r.length][1]-z*r[(i+1)%r.length][0],0)<0;
+ const ring=(a,b)=>{
+  const loop=rectPath(...a,...b);
+  return backward?loop.reverse():loop
+ };
+ const paths=plot.paths.slice();
+ paths[plot.track]=ring(lo,end);paths.push(ring(start,hi));
+ return {paths,gap,extend,cost:railQuote(paths).cost}
+}
+function divideIsland(axis){
+ const offer=islandCut(axis);if(!offer)return;
+ const f=analyzeZones(G.estate.bounds,offer.paths.map(route=>({route})),G.seatCount);
+ if(f.error)return toast(f.error);
+ keepDrawing(drawingState());plot.paths=offer.paths;
+ plot.moveMap=false;switchTrack(plot.track);
+ const teams=plannedStaff(f);
+ const waiting=teams.findIndex(team=>!team.some(id=>!campAway(id)));
+ toast(waiting<0?'分岛预览 · 保留 '+offer.gap+' 格间隔，点应用后生效':sectionName(waiting)+' 缺厨师，应用后请在调度中派遣')
+}
+function cutControls(){
+ const choices=[islandCut(0),islandCut(1)];
+ if(!choices.some(Boolean))return '';
+ const buttons=choices.map((p,i)=>p?btn('divide:'+i,['左右分岛','上下分岛'][i]+' · '+(p.cost?money(p.cost):'免费'),'mint'):'').join('');
+ return '<div class="tools">'+buttons+'</div><div class="sub">仅切分 '+sectionName(plot.track)+'，自动闭合两圈。'+
+  (choices.some(p=>p?.extend)?'窄边分岛时两端各外延 1 格。':'')+'先预览，应用时结算。</div>'
+}
+function sectionTeams(){
+ const f=plot.preview;
+ if(f.error||plot.paths.length<2)return '';
+ const teams=plannedStaff(f);
+ const names=teams.map((team,i)=>sectionName(i)+' · '+(team.map(j=>esc(chefs[j].name)+(campAway(j)?'（外出）':'')).join('、')||'待派遣')+' · '+f.parts[i].places.length+' 席');
+ return '<div class="beltMessage">'+names.join('<br>')+'<div class="sub">各区独立出餐，应用后可调派厨师。</div></div>'
+}
 function multiPlan(type,i){
  if(type==='switch'){switchTrack(i);return}
  const b=G.estate.bounds,count=plot.paths.length,before=drawingState();
@@ -73,7 +124,7 @@ function splitControls(){
  a+='<div class="tools zonePick">'+plot.paths.map((p,i)=>btn('switch:'+i,zoneTag(i),i===plot.track?'active':'')).join('')+
   btn('append','＋','',n>=4)+btn('remove','−','',n<=1)+'</div>';
  a+='<div class="sub">上排重新分区。＋ 追加独立回路，− 移除最后一区。选中分区后可单独编辑。</div>';
- return a
+ return a+cutControls()+sectionTeams()
 }
 function applySections(){
  const q=railQuote(),f=planZones();

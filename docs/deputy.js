@@ -60,7 +60,7 @@ function officeFloor(){
  }
  for(const v of open){
   if(v.state!=='wait'||v.liked||ticketOf(v)||v.wait<1.2)continue;
-  const k=G.recipes.findIndex(r=>isCustom(r)&&matches(r,v.id)&&kitchens(r).length&&r.price<=r.fair*1.3);
+  const k=G.recipes.findIndex(r=>isCustom(r)&&matches(r,v.id)&&kitchens(r).length&&r.price<=r.fair*(1.3+budget18(v.id)));
   if(k>=0&&placeTicket(v,k,true))break
  }
  if(!G.cooldown&&G.elapsed>6&&G.elapsed<DAY-25&&open.length<capacity()*.45&&G.service.tickets.length<3){
@@ -209,7 +209,7 @@ function officeCity(){
   const k=celebrities.findIndex((_,i)=>visitorUnlocked(i)&&!p.signed[i]);
   if(k>=0){p.invite=k;officeNote('优先邀请'+celebrities[k].role+'到访')}
  }
- if(x.ad||o.done.ad||G.elapsed<25||G.elapsed>DAY-50||guests.filter(g=>g.state!=='out').length>=capacity()*.76)return;
+ if(x.ad||o.done.ad||G.elapsed<25||G.elapsed>DAY-50||guests.filter(g=>g.state!=='out'&&!Register18.active(g)).length>=capacity()*.76)return;
  const r=active().filter(r=>kitchens(r).length).sort((a,b)=>b.taste-a.taste||b.sales-a.sales)[0];
  if(!r)return;
  const plan=o.policy===2&&level()>=15?2:o.policy===1&&level()>=2?1:0;

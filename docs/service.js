@@ -50,6 +50,7 @@ function serviceValid(g,s,ix){
  if(!Array.isArray(z)||!z.length||z.length>4||!o||!ix(o.servers-1,2)||!['auto','walk','rail'].includes(o.policy)||!Number.isInteger(o.serial))return false;
  if(!Array.isArray(o.areas)||o.areas.length!==4||!o.areas.every(a=>a&&Object.keys(dailyAreas()[0]).every(k=>Number.isFinite(a[k])&&a[k]>=0)))return false;
  if(!Array.isArray(o.licenses)||o.licenses.length!==4||!o.licenses.every(x=>ix(x-1,3)))return false;
+ if(!Rail17.valid(g,s)||!Seats18.valid(g)||!Register18.valid(g,s))return false;
  if(!z.every((p,i)=>p&&Array.isArray(p.crew)&&p.crew.every(j=>ix(j,g.career.staff.length)&&g.career.staff[j])&&p.tier===o.licenses[i]&&Number.isFinite(p.phase)&&Array.isArray(p.route)&&p.route.length<=4096&&p.route.every(t=>Array.isArray(t)&&t.length===2&&t.every(Number.isInteger))))return false;
  const chefs=z.flatMap(p=>p.crew);
  if(new Set(chefs).size!==chefs.length||!chefs.length||z.reduce((n,p)=>n+p.route.length,0)>g.estate.railOwned)return false;
@@ -228,7 +229,7 @@ function requestOrder(g){
  const i=guestZone(g),n=allZones()[i].route.length,reach=freshSeconds*sectionSpeed(i);
  const nearbyRank=Math.max(0,...zoneCrew(i).map(id=>railRun(cookPost(id,i).drop,seats[g.si][3],n)<reach?G.career.staff[id]:0));
  const common=G.recipes.some(r=>isCommon(r)&&dishRank(r)<=nearbyRank);
- const options=G.recipes.filter(r=>isCustom(r)&&r.price<=r.fair*(matches(r,g.id)?1.30:1.14)&&kitchens(r).length);
+ const options=G.recipes.filter(r=>isCustom(r)&&r.price<=r.fair*((matches(r,g.id)?1.30:1.14)+budget18(g.id))&&kitchens(r).length);
  if(!options.length)return;
  const wanted=options.filter(r=>!g.liked&&matches(r,g.id)),limited=options.filter(r=>!isCommon(r)||dishRank(r)>nearbyRank);
  const chance=wanted.length&&wanted.some(r=>limited.includes(r))?.92:limited.length?.55:wanted.length?.37:.21;
@@ -349,7 +350,7 @@ function serviceTick(dt){
   const n=allZones()[p.zone].route.length;
   p.a=(p.a+dt*speeds[p.zone])%n;p.age+=dt
  }
- plates=plates.filter(p=>p.age<freshSeconds);
+ plates=plates.filter(p=>{if(p.age<freshSeconds)return true;Rail17.expire(p);return false});
  ticketTick(dt,speeds)
 }
 function orderSprites(people,dishes){

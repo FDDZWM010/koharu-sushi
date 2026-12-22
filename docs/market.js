@@ -23,12 +23,12 @@ const Market=(()=>{
  const calendar=()=>('第 '+(1+Math.floor((G.day-1)/28))+' 年 · '+birds[quarter()]+' · 余 '+(7-(G.day-1)%7)+' 天');
  const isFresh=i=>special[quarter()].includes(i);
  const stock=i=>Math.max(0,[2,2,1,1,1][i]+Number((G.day-1)%5===i)-G.market.bought[i]);
- const price=i=>Math.round(goods[i][2]*((G.day-1)%5===i?.8:1));
+ const price=i=>Math.round(goods[i][2]*((G.day-1)%5===i?.8:1)*(1+G.market.bought[i]*.15));
  const premium=f=>G.market.grade[f][0]*2;
  const target=f=>12+4*f,prize=f=>2400+350*f;
  function sale(f){
   const m=G.market,s=G.stats,tips=premium(f)+(isFresh(f)?12:0);
-  s.marketTips=(s.marketTips||0)+tips;
+  // Added to the cash ledger on payment.
   if(m.pact===f&&m.count<target(f)&&++m.count===target(f)){
    G.cash+=prize(f);s.bonus+=prize(f);s.marketWon=f+1;m.fulfilled++;m.bag[4]++;
    toast(sayings[quarter()]+'交货完成！奖励 '+money(prize(f))+' 和职人小刀')
@@ -74,7 +74,7 @@ const Market=(()=>{
   return a
  }
  function stall(){
-  return '<p class="sub">每天补货，一种道具打八折。将道具带去「强化」用于任一已解锁食材，背包可以跨天保留。</p>'+goods.map(([name,desc,,t,c],i)=>{
+  return '<p class="sub">每天补货，一种道具打八折。同日每多进一件同种道具，单价增加首件价格的 15%，次日恢复。将道具带去「强化」用于任一已解锁食材，背包可以跨天保留。</p>'+goods.map(([name,desc,,t,c],i)=>{
    const n=stock(i);
    return '<div class="mkCard"><div class="mkFlex">'+art(i)+info(name+((G.day-1)%5===i?' <em class="tag">八折</em>':''),'鲜味 +'+t+'　节材 +'+c+'<br>库存 '+n+'　背包 '+G.market.bag[i])+btn('market:buy:'+i,n?money(price(i)):'售罄','mint',!n||G.cash<price(i))+'</div><div class="sub">'+desc+'　适配 '+goods[i][5].map(f=>fishNames[f]).join('、')+'</div></div>'
   }).join('')

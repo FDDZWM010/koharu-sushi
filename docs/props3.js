@@ -14,13 +14,15 @@
    const type=p.type;
    // Cache locally, including the shadows at the bottom of each model.
    B.at(0,0,0,0,()=>{
-     B.cache('sushi:fixture:'+type,()=>fixed(B,type));
-     if(type==='soda')vend(B,p,t);
+     const grade=type==='stool'?p.grade||0:0;
+     B.cache('sushi:fixture:'+type+(grade?':'+grade:''),()=>fixed(B,type,grade));
+     if(type==='lab18')research(B,t);
+     else if(type==='soda')vend(B,p,t);
      else if(movers.has(type))motion(B,type,t);
    },.01)
  }
  const movers=new Set(['cat','tank','lamp','arcade','game','catcafe','tea']);
- function fixed(B,type){
+ function fixed(B,type,grade){
   const box=(...a)=>B.box(...a),round=(x,y,z,w,h,c,n=10)=>B.cyl(x,y,z,w,h,w,c,n),
     orb=(x,y,z,w,h,d,c)=>B.ball(x,y,z,w,h,d,c,8,5),
     beam=(...a)=>B.beam(...a),rod=(...a)=>B.rod(...a),
@@ -258,6 +260,7 @@
    })
   }
   function stool(){
+   if(grade)return upholstered(grade);
    shade(0,0,0,26,25,.36);
    round(0,2,0,17,4,ink,12);
    round(0,4,0,15,2,cedar);
@@ -269,6 +272,73 @@
    round(0,21,0,23.1,1,clay,12);
    round(0,22.5,0,22,3,red,12);
    for(let i=0;i<6;i++)round(22*cos(i*pi/3),18.9,22*sin(i*pi/3),1.4,1.6,sand,5)
+  }
+  // All three seats retain the same sitting height and face their own rail.
+  // The upholstery, piping, braces, metalwork and backs are separate solids.
+  function upholstered(rank){
+   const high=rank===3,frame=high?lacquer:wood,trim=high?gold:sand,
+    cloth=[red,teal,navy,plum][rank],edge=[clay,mint,mist,peach][rank];
+   shade(0,0,0,32,29,.34);
+   for(const s of pairs){
+    for(const t of pairs){
+     box(17*s,8,15*t,5,16,5,frame);
+     box(17*s,2.5,15*t,5.5,2,5.5,trim)
+    }
+    box(17*s,7,0,3,3,31,cedar);
+    box(0,9,15*s,33,3,3,frame)
+   }
+   if(rank===1){
+    round(0,15,0,24,4,frame,12);
+    round(0,17.6,0,24.6,2,trim,12);
+    round(0,20,0,25,4,cloth,12);
+    round(0,22.2,0,24,1.2,edge,12);
+    round(0,23,0,23,2.1,cloth,12);
+    for(let i=0;i<6;i++)round(14*cos(i*pi/3),24,14*sin(i*pi/3),1.3,1,edge,6);
+    round(0,24,0,2,1,gold,6);
+    return
+   }
+   box(0,15,0,49,5,44,frame,2);
+   box(0,17.5,0,49,1.2,44,trim);
+   box(0,20,0,47,5,40,cloth,2);
+   box(0,21.8,0,47,1.1,40,edge);
+   box(0,22.6,0,46,3,39,cloth,1);
+   for(const s of pairs){
+    for(const t of pairs)round(10*s,24,9*t,1.2,1,edge,6);
+    box(s*21,26,-22,4,32,4,frame);
+    box(s*21,39,-22,5,2.5,5,trim);
+    if(high){
+     box(s*24,24,12,3,16,4,frame);
+     box(s*24,32,-4,5,4,38,frame,1);
+     box(s*24,34,-4,4,1,35,trim);
+    }
+   }
+   for(let k=-2;k<=2;k++)box(k*7,32,-22,2.5,23,2.5,cedar);
+   box(0,42,-22,50,5,5,frame,1);
+   box(0,44.5,-22,48,1.3,5,trim);
+   if(!high){
+    box(0,40,-20,37,8,4,cloth,1);
+    for(const x of [-10,0,10])for(const r of [2,4]){
+     for(let k=0;k<4;k++){
+      const a=k*pi/4,b=a+pi/4;
+      rod(x+r*cos(a),37+r*sin(a),-17.7,x+r*cos(b),37+r*sin(b),-17.7,.5,mist)
+     }
+    }
+    box(0,42,-25,23,2,1,trim);
+    return
+   }
+   box(0,42,-23,41,21,6,frame,2);
+   box(0,42,-20,37,17,4,cloth,1);
+   box(0,42,-26,36,16,2,plum,1);
+   for(const s of pairs){
+    box(0,42+7*s,-27,32,1,1,trim);
+    box(15*s,42,-27,1,13,1,trim)
+   }
+   for(const z of [-27.5,-17.75]){
+    for(let i=0;i<5;i++)top(4*cos(i*tau/5),42+4*sin(i*tau/5),z,2.3,1,edge,6);
+    top(0,42,z,1.9,1,gold,8)
+   }
+   box(0,53,-23,38,2,5,gold);
+   box(0,54.5,-23,32,2,5,lacquer)
   }
   function bench(){
    shade(0,0,0,49,28,.33);
@@ -491,6 +561,74 @@
    box(0,112,24,61,14,2,red);
    for(const s of [-1,0,1])roll(17*s,112,26,.785,()=>box(0,0,0,7,7,2,s?gold:milk))
   }
+  function hedge(){
+   // Glazed trough with fitted cedar feet, brass bands, dark soil and
+   // a clipped evergreen crown that reads equally well from either aisle.
+   shade(0,0,0,49,23,.32);
+   for(const s of pairs)box(s*32,4,0,13,8,36,lacquer,1);
+   box(0,8,0,89,5,35,teal,1);
+   box(0,19,0,90,19,36,ivory,1);
+   box(0,27,0,95,5,40,teal,1);
+   box(0,29,0,88,2,35,'#493532');
+   for(const s of pairs){
+    box(0,13,18*s,87,2,1.5,sand);
+    for(const x of [-37,-18,0,18,37]){
+     roll(x,20,18*s,pi/4,()=>box(0,0,0,5,5,2,teal));
+     box(x,20,19*s,2,2,1.5,gold)
+    }
+    for(const x of [-45,45])box(x,19,13*s,2,17,4,cedar)
+   }
+   for(let j=0;j<7;j++){
+    const x=(j-3)*12,dy=sin(j*2.3)*3;
+    round(x,36,0,2.5,14,wood,6);
+    B.ball(x,44+dy,0,12,13,17,'#276b4e',7,4);
+    for(const s of pairs)B.ball(x-1,49+dy,8*s,10,10,11,j%2?moss:fern,6,4);
+    for(let a=0;a<3;a++)leaves(x-4+a*4,55+dy,0,6+a%2,3.4,2*a+j,fern,leaf);
+    for(const s of pairs){
+     const h=45+dy+4*(j%2);
+     leaves(x-2,h-6,s*15,9,3,.9*s,moss,leaf);
+     if((j+(s+1)/2)%2)continue;
+     for(let a=0;a<5;a++){
+      const angle=tau*a/5;
+      top(x+cos(angle)*3.6,h+sin(angle)*3.6,19*s,3.2,2.8,j%3?rose:milk,6)
+     }
+     top(x,h,21*s,2.45,2.2,gold,6)
+    }
+   }
+  }
+  function screen(){
+   // Open hinoki lattice, two lacquered feet and a little circular window.
+   // The brass moon and flowering plum relief are constructed on both sides.
+   shade(0,0,0,48,19,.27);
+   for(const s of pairs){
+    box(37*s,3,0,13,6,38,lacquer,1);
+    box(37*s,7,0,10,3,27,cedar,1);
+    box(42*s,49,0,6,86,8,wood,1);
+    box(42*s,90,0,8,5,10,sand,1);
+    box(42*s,92,0,9,3,11,lacquer,1);
+    box(23*s,52,0,4,72,5,cedar);
+    for(const x of [28,34])box(x*s,52,0,2,72,3,sand);
+    for(const y of [27,42,57,72])box(32*s,y,0,16,2.5,4,wood);
+    for(const y of [17,84])top(42*s,y,0,1.8,9,gold,7)
+   }
+   for(const y of [14,23,86])box(0,y,0,85,5,7,wood);
+   box(0,19,0,80,6,4,cedar);
+   box(0,54,0,40,59,3,teal);
+   for(const y of [27,81,89])box(0,y,0,81,2,6,sand);
+   top(0,57,0,18,5,cedar,20);
+   top(0,57,0,16,5.6,paper,20);
+   for(const s of pairs){
+    top(5*s,63,s*3,5,1,gold,12);
+    beam(-15*s,42,s*4,-5*s,56,s*4,2,1.6,lacquer);
+    beam(-7*s,53,s*4,12*s,57,s*4,1.4,1.5,wood);
+    beam(-6*s,54,s*4,-8*s,66,s*4,1.3,1.6,wood);
+    for(const [x,y] of [[-8,63],[-5,56],[7,56],[-11,49]]){
+     for(let a=0;a<5;a++)top((x+2*cos(a*tau/5))*s,y+2*sin(a*tau/5),5*s,1.7,1.2,rose,5);
+     top(x*s,y,6*s,1.2,1.5,amber,6)
+    }
+    for(let j=-1;j<2;j++)box(j*11,33,2*s,8,1.4,1.6,mist)
+   }
+  }
   function soda(){
    // Enamel, an inset chilled display and a collection bin open at the front.
    shade(0,0,0,47,37,.32);
@@ -541,8 +679,108 @@
    for(const i of [-1,0,1])top(-11+i*10,47,32,2.7,2,i===0?gold:clay);
    for(let i=0;i<6;i++)box(0,14+i*8,-29,65,2,2,slate)
   }
-  const actions={soda,bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
+  function lab18(){
+   // A raised pair of rush mats, a tasting bench and an embroidered
+   // salmon banner. The working tile remains clear behind the counter.
+   shade(0,0,0,52,52,.37);
+   box(0,5,0,94,10,91,wood,2);
+   box(0,1,0,95,2,91,lacquer);
+   for(const d of pairs){
+    for(let i=-5;i<=5;i++){
+     box(i*8,6,d*45,8,8,2,i%2?ivory:red);
+     box(d*47,6,i*8,2,8,8,i%2?ivory:red)
+    }
+    box(d*23,11.5,0,45,3,90,moss);
+    box(d*23,13,0,41,1,85,'#dfde9a');
+    for(let k=-5;k<=5;k++)box(d*23,13.51,k*7,41,.2,1,'#bfc37c')
+   }
+   for(const s of pairs){
+    box(37*s,27,20,6,27,33,wood);
+    box(37*s,16,20,7,3,36,lacquer)
+   }
+   box(0,26,36,76,21,4,cedar);
+   for(let k=-5;k<=5;k++)box(7*k,26,38,5,20,3,k%2?red:ivory);
+   box(0,28,40,29,15,3,teal,1);
+   for(const s of pairs)box(9*s,28,42,1,10,1,gold);
+   top(0,28,41.7,5.5,1.7,paper,8);
+   top(0,28,42.8,3.4,1,clay,8);
+   box(0,38,20,85,4,41,wood,1);
+   box(0,41,20,87,3,43,sand,1);
+   box(2,43.5,18,44,2,34,ivory,1);
+   // Four sample trays, pickled ginger, and a bottle of soy.
+   box(33,43,16,16,2,31,ink);
+   for(const j of [0,1,2,3]){
+    const x=j%2?36.5:29.5,z=j<2?9:23;
+    box(x,45,z,6,3,12,alum);
+    for(let i=-1;i<=1;i++)box(x,47,z+3*i,5,2,2.8,[clay,red,leaf,peach][j])
+   }
+   bottle(30,42.5,36,3.5,14,ink,red);
+   yaki(39,42.5,36,3.5,6,teal);
+   // Open recipe journal on an angled lectern, with a cloth bookmark.
+   box(-31,45,22,19,5,24,wood);
+   pitch(-31,49,23,.54,()=>{
+    box(0,0,0,20,2,22,teal);
+    for(const s of pairs){
+     box(s*4.7,1.6,0,9,2,20,ivory);
+     for(const k of [-6,-3,0,3,6])box(s*4.8,2.7,k,k===6?4:6,.4,.7,k===-6?red:slate)
+    }
+    box(1,3,6,1.3,.4,13,red)
+   });
+   plates(-31,42.5,6,6,3,navy);
+   // Freestanding banner carrying a relief nigiri and seal on both sides.
+   round(-43,15,-32,6,4,ink);
+   round(-43,69,-32,1.8,110,wood);
+   round(-43,123,-32,3,5,gold);
+   rod(-47,119,-32,-14,119,-32,1.4,wood);
+   for(const x of [-37,-29,-21])box(x,117,-32,3,7,2,ivory);
+   box(-29,87,-32,24,56,2,teal);
+   box(-29,92,-32,22,43,2.6,milk);
+   box(-29,113,-32,24,3,3,gold);
+   for(const s of pairs){
+    const z=-32+s*2;
+    top(-29,102,z,7.5,2,amber,10);
+    box(-29,91,z,17,7,3,navy,1.5);
+    box(-29,90,z+s,14,4,3,paper,1);
+    box(-29,94,z+s,19,5,3,red,1);
+    for(let j=-1;j<=1;j++)beam(-30+5*j,92,z+s*2.5,-28+5*j,96,z+s*2.5,1.2,.8,peach);
+    for(let j=0;j<3;j++)box(-29,83-j*4,z,j===2?9:14,1.5,1,teal);
+    top(-29,65,z,3.5,1,ivory,6)
+   }
+   // Brass lamp with an indicator for idle, in progress and ready.
+   round(37,16,-24,7,5,ink);
+   round(37,41,-24,2,51,wood);
+   round(37,65,-24,8,3,ink);
+   round(37,81,-24,8,3,ink);
+   round(37,84,-24,4,4,gold)
+  }
+  const actions={lab18,hedge,screen,soda,bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
   (actions[type]||stool)()
+ }
+ function research(B,t){
+  const lab=typeof Lab18==='undefined'?null:Lab18;
+  const state=lab?.status()||'idle',id=state==='working'?lab.chef():-1;
+  const dish=lab?.recipe?.()||{fish:0,base:0,extra:1};
+  const signal=state==='ready'?mint:id>=0?gold:paper;
+  B.cyl(37,73,-24,8,14,8,signal,10);
+  for(let k=-1;k<=1;k++)B.cyl(37,73+4*k,-24,8.3,1,8.3,id>=0?amber:teal,10);
+  if(id>=0){
+   // The board sits 31 cm in model units above the mat. Reuse the chef's
+   // real chopping, moulding and plating cycle without a rail handoff.
+   const progress=(t%11)/11;
+   B.at(2,13.6,-17,0,()=>{
+    modelActor(B,{id:chefFace(id),staffed:true,act:'cook',tableY:.35,reach:0,job:{recipe:dish,progress}},t);
+    if(progress>=.78){
+     const lower=Math.min(1,(progress-.78)/.17);
+     B.at(0,.405-.052*lower,.42,0,()=>modelDish(B,dish,1,true))
+    }
+   },88)
+  }else if(state==='ready'){
+   B.at(2,44.6,18,0,()=>modelDish(B,dish,1,true),97);
+   for(let k=0;k<3;k++){
+    const a=t*1.4+k*tau/3,h=69+5*sin(a*2),x=2+14*cos(a),z=18+13*sin(a);
+    B.box(x,h,z,2,11,2,gold);B.box(x,h,z,7,2,2,milk)
+   }
+  }
  }
  // At 44% the actor takes ownership of the same can at the lip of the bin.
  function vend(B,p,t){

@@ -410,6 +410,31 @@
     }
     c.restore()
   }
+  function hedge(){
+    for(const x of [4,23])gem(x,37,5,5,wood,pine);
+    gem(1,28,30,11,milk,sand);r(2,36,28,2,jade);
+    for(let x=5;x<30;x+=5){v(x,32,3,jade);h(x-1,33,3,jade);p(x,33,gold)}
+    gem(0,26,32,5,jade,tea);
+    for(let j=0;j<6;j++){
+      const x=1+j*5,y=[16,14,15,13,15,16][j];
+      box(x-1,y,7,28-y,ink,2);box(x,y+1,5,26-y,forest);
+      box(x,y+1,5,8,leaf);h(x+1,y+1,3,lime);p(x+2,y+4,tea);h(x,y+6,3,jade);
+      if(j%2===0){h(x,22,5,rose);r(x+1,21,3,3,rose);p(x+1,21,white);p(x+2,22,sun)}
+    }
+  }
+  function screen(){
+    for(const x of [1,24])gem(x,37,7,5,wood,pine);
+    r(3,7,26,30,wood);r(5,10,22,20,milk);
+    for(const x of [6,25])v(x,10,20,oak);
+    for(const y of [13,19,25])h(4,y,24,oak);
+    gem(7,8,18,24,jade,tea,wood);gem(9,12,14,14,milk,sand,oak);
+    box(16,14,4,4,gold);for(let j=0;j<7;j++)p(11+j,24-j,wood);
+    for(let y=15;y<22;y++)p(13,y,wood);
+    for(const [x,y] of [[13,16],[14,21],[18,19]]){v(x,y-1,3,rose);h(x-1,y,3,peony);p(x,y,sun)}
+    for(const x of [1,27])gem(x,5,4,34,oak,pine);
+    gem(0,4,32,5,wood,pine);gem(2,31,28,5,wood,oak);
+    for(const x of [3,28]){p(x,6,sun);p(x,33,sun)}
+  }
   function soda(f){
     for(const x of [6,22])r(x,38,4,4,ink);
     gem(3,2,26,38,red,white);h(5,4,22,salmon);v(26,5,32,plum);
@@ -428,7 +453,52 @@
     r(6,28,12,6,ink);r(7,29,10,3,denim);h(7,32,10,ice);
     h(6,36,19,plum);h(6,38,19,dark)
   }
-  const shelf={soda,catcafe:cafe,play:slide,library:bookcase,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
+  function lab18(f,state,id,dish){
+    gem(0,24,32,18,wood,sand);
+    r(1,25,30,11,leaf);r(2,26,28,7,'#e2dc9b');v(15,25,8,forest);
+    for(let i=0;i<10;i++)r(1+3*i,37,3,4,i%2?red:milk);
+    r(1,1,3,31,ink);v(2,2,28,oak);p(2,1,gold);h(0,3,14,ink);
+    gem(3,4,11,19,jade,mint);
+    r(5,6,7,12,milk);r(7,7,3,3,gold);
+    box(5,10,7,5,ink);h(6,11,5,coral);h(6,13,5,white);
+    h(6,16,5,forest);h(7,20,3,sun);
+    r(27,16,2,12,wood);
+    gem(24,12,8,9,state==='ready'?mint:id>=0?gold:milk,white);
+    for(let i=0;i<2;i++)h(25,15+i*2,6,oak);
+    if(id>=0){
+      c.save();c.translate(19,31);c.scale(.6,.6);
+      actor(c,0,0,chefFace(id),'down','cook',f/3);
+      c.restore()
+    }
+    gem(3,26,28,11,oak,pine);r(4,27,26,5,sand);r(11,27,11,4,milk);
+    gem(2,24,10,8,jade,milk);r(3,25,8,5,milk);v(7,25,5,wood);
+    for(const y of [26,28]){h(4,y,2,oak);h(8,y,2,oak)}
+    r(23,26,7,6,ink);
+    for(let i=0;i<4;i++)r(24+(i%2)*3,27+Math.floor(i/2)*2,2,2,[coral,rose,leaf,white][i]);
+    h(4,33,25,wood);gem(11,32,11,6,jade,tea);h(14,34,5,sand);h(15,35,3,sun);
+    if(state==='ready'){
+      c.save();c.translate(17,27);c.scale(.45,.45);
+      dishArt(c,0,0,dish?.fish||0,dish?.base||0,dish?.extra||0,true);c.restore();
+      spark(14+f,20-f%3,sun)
+    }else if(id>=0){
+      h(14,28,6,coral);h(15,29,4,white);
+      box(12,24+(f%2),4,4,skin);box(18,24,4,4,skin)
+    }
+  }
+  function upholstered(grade){
+    const cloth=[null,jade,blue,grape][grade],trim=[null,mint,ice,pink][grade];
+    for(const x of [7,20])gem(x,30,5,12,wood,oak);
+    if(grade>=2){
+      for(const x of [6,24])gem(x,18,3,15,wood,pine);
+      gem(5,grade===3?9:15,23,grade===3?14:8,cloth,sand);
+      if(grade===3){spark(16,16,pink);h(14,16,5,rose);p(16,16,sun)}
+      else for(const x of [10,15,20])h(x,19,3,ice)
+    }
+    gem(4,26,24,11,wood,pine);gem(4,24,24,10,cloth,trim);
+    for(const x of [10,20])for(const y of [27,30])p(x,y,milk);
+    if(grade===3)for(const x of [3,25])gem(x,20,4,12,wood,sun)
+  }
+  const shelf={hedge,screen,soda,catcafe:cafe,play:slide,library:bookcase,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
   const marks={orders,express,training};
   const cache=new Map();
   // Only eight animation phases per furnishing. Never key the cache by time.
@@ -442,7 +512,15 @@
     }
     ctx.drawImage(tile,Math.round(x),Math.round(y))
   }
-  globalThis.propArt=function(ctx,x,y,type,t=0){
+  globalThis.propArt=function(ctx,x,y,type,t=0,grade=0){
+    if(type==='stool'&&grade)return draw(ctx,x-16,y-42,32,42,'stool/'+grade,()=>upholstered(grade));
+    if(type==='lab18'){
+      const lab=typeof Lab18==='undefined'?null:Lab18,state=lab?.status()||'idle';
+      const id=state==='working'?lab.chef():-1,dish=state==='ready'?lab.recipe():null;
+      const f=state==='idle'?0:Math.floor(t*3)&7;
+      const k=[type,state,id,dish?.fish,dish?.base,dish?.extra,f].join('/');
+      return draw(ctx,x-16,y-42,32,42,k,()=>lab18(f,state,id,dish))
+    }
     if(!Object.hasOwn(shelf,type))return prop(ctx,x,y,type,t);
     const f=Math.floor(t*(type==='game'?6:3))&7;
     draw(ctx,x-16,y-42,32,42,type+'/'+f,()=>shelf[type](f))

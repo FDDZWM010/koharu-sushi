@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" sizes="192x192" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>小春寿司屋 · 四季朝市 V16</title>
+<title>小春寿司屋 · 匠心商店街 V18</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="planner.css">
 <link rel="stylesheet" href="camp.css">
@@ -36,13 +36,17 @@
 <link rel="stylesheet" href="camera.css">
 <link rel="stylesheet" href="showroom.css">
 <link rel="stylesheet" href="market.css">
+<link rel="stylesheet" href="receipts17.css">
+<link rel="stylesheet" href="islands17.css">
+<link rel="stylesheet" href="seats18.css">
+<link rel="stylesheet" href="almanac18.css">
 </head>
 <body>
 <canvas id="world" aria-label="小春寿司屋，点厨师安排工位，点顾客招待，拖动地图查看店面"></canvas>
 <div id="hud">
  <div class="edge left">
   <div class="frame status">
-   <button class="raw date" data-go="ledger" aria-label="今天的经营状况"><span id="weather"></span><span><b id="day"></b><strong id="clock"></strong></span></button>
+   <button class="raw date" data-go="almanac18" aria-label="四季手帐与店铺评榜"><span id="weather"></span><span><b id="day"></b><strong id="clock"></strong></span></button>
    <i></i>
    <button id="hold" aria-label="暂停或继续" class="raw" data-go="pause"><span></span></button>
    <button id="speed" class="raw" data-go="speed" aria-label="切换速度">1×</button>
@@ -50,7 +54,7 @@
  </div>
  <div class="edge right">
   <div class="frame status capital">
-   <button class="raw money" data-go="ledger"><span data-ic="coin"></span><strong id="cash"></strong></button><i></i>
+   <button class="raw money" data-go="ledger"><span data-ic="coin"></span><b class="purse18"><strong id="cash"></strong><small id="coins18"></small></b></button><i></i>
    <button class="raw lv" data-go="growth" title="店铺成长与解锁日程"><span data-ic="star"></span><span><b id="level"></b><span class="bar"><u id="repute"></u><u id="estimate"></u></span></span></button>
   </div>
   <button class="frame options" id="case" data-go="advisors" aria-label="顾问" title="顾问招聘与经营建议"><span data-ic="advisor"></span></button>
@@ -182,6 +186,13 @@
 <script defer src="camera.js"></script>
 <script defer src="showroom.js"></script>
 <script defer src="market.js"></script>
+<script defer src="decor17.js"></script>
+<script defer src="receipts17.js"></script>
+<script defer src="islands17.js"></script>
+<script defer src="seats18.js"></script>
+<script defer src="almanac18.js"></script>
+<script defer src="register18.js"></script>
+<script defer src="lab18.js"></script>
 <script defer src="game.js"></script>
 </body>
 </html>

@@ -88,7 +88,7 @@
   for(let j=types.length-1;j>0;j--){
    const i=Math.floor(Math.random()*(j+1));[types[j],types[i]]=[types[i],types[j]]
   }
-  const memory=chefs.map(()=>({exp:[0,0,0],recent:[0,0,0],habit:-1,focus:-1,days:0,total:0,fatigue:0,notes:[],...emptyShift()}));
+  const memory=chefs.map(()=>({exp:[0,0,0],recent:[0,0,0],habit:-1,focus:-1,days:0,total:0,fatigue:0,notes:[],...emptyShift(),...newEnergy()}));
   return {...deal(g),mode:chefs.map(()=>0),changed:chefs.map(()=>0),types,memory,returnAt:chefs.map(()=>0),settled:0}
  }
  function talentDismiss(i){
@@ -99,7 +99,7 @@
  function talentDay(){
   const t=G.talent;
   Object.assign(t,deal(G,t));
-  for(const m of t.memory)Object.assign(m,emptyShift())
+  for(const m of t.memory)Object.assign(m,emptyShift(),newEnergy())
  }
  function talentValid(g){
   const t=g.talent,nat=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
@@ -109,6 +109,9 @@
   if(!arr(t.types,chefs.length-1)||new Set(t.types).size!==chefs.length||!arr(t.returnAt,g.day+2)||!nat(t.settled,g.day))return false;
   if(!Array.isArray(t.memory)||t.memory.length!==chefs.length||!t.memory.every(m=>m
     &&['days','total',...Object.keys(emptyShift())].every(k=>nat(m[k],Number.MAX_SAFE_INTEGER))
+    &&(m.energy18===undefined||Number.isFinite(m.energy18)&&m.energy18>=0&&m.energy18<=20)
+    &&(m.rest18===undefined||Number.isFinite(m.rest18)&&m.rest18>=0&&m.rest18<=12)
+    &&(m.rested18===undefined||typeof m.rested18==='boolean')&&(!(m.rest18>0)||m.rested18===true)
     &&nat(m.fatigue,3)&&[-1,0,1,2].includes(m.habit)&&[-1,0,1,2].includes(m.focus)
     &&[m.exp,m.recent].every(a=>Array.isArray(a)&&a.length===3&&a.every(n=>nat(n,99)))
     &&Array.isArray(m.notes)&&m.notes.length<=3&&m.notes.every(n=>typeof n==='string'&&n.length<160)))return false;
@@ -121,8 +124,26 @@
   return t.caller===-1||ids.has(t.caller)
  }
  function talentBadge(){return !!(G?.talent&&!G.talent.seen&&G.talent.list.length)}
+ // The roster belongs to the whole restaurant. serviceTick calls us once on
+ // the ground floor, so charge each pair of hands once, even on upper floors.
+ // Multi-day fatigue is separate from this shift's replenishable stamina.
+ const newEnergy=()=>({energy18:20,rest18:0,rested18:false});
+ const exertion=[1,.95,1.06,.96,1.08,.96,.83,1.18,.93,1.05,1.1,.88];
+ function chefEnergy(i){return Math.round(mind(i)?.energy18??20)}
+ const strain=i=>Math.max(0,9-chefEnergy(i));
+ const easing=i=>mind(i)?.rest18>0;
+ function energyTick(i,m,dt){
+  const floor=staffFloor(i),away=campAway(i);
+  const job=floor<0||away?null:(floor===floorNo?G.service:annex[floor].service).jobs?.[i];
+  const rest=Math.min(m.rest18||0,dt);
+  if(rest)m.rest18=m.rest18-rest<1e-8?0:m.rest18-rest;
+  const working=job&&!job.hold&&job.progress<handRelease;
+  const rate=away||floor<0?.18:dozing(i)?.16:working?-(job.ticket==null?.128:.153)*exertion[type(i)]:.048;
+  m.energy18=clamp((m.energy18??20)+rest*.5+(dt-rest)*rate,0,20)
+ }
  function talentTick(dt){
   const t=G.talent;
+  if(dt>0&&!G.pending)for(let i=0;i<t.memory.length;i++)if(G.career.staff[i])energyTick(i,t.memory[i],dt);
   if((t.tier<5||t.many===2)&&(grade(G)>t.tier||floorOf(G)>=220&&t.many===2)){
    const prev=t.list.length;
    Object.assign(t,deal(G,t,true));
@@ -169,11 +190,11 @@
    if(m.habit===2&&m.praise>0)speed+=8;
    speed-=m.fatigue*4
   }
-  return Math.min(150,speed)/100
+  return Math.min(150,speed)/100*(1-strain(i)*.02)*(easing(i)?.75:1)
  }
  function beltHand(i){
   const m=mind(i);
-  return dozing(i) ? .2 : Math.min(150,profile(i)[3]+(m?.habit===1&&teammates(i).length?18:0))/100
+  return dozing(i) ? .2 : Math.min(150,profile(i)[3]+(m?.habit===1&&teammates(i).length?18:0))/100*(1-strain(i)*.01)
  }
  function studyRate(i){return Math.max(.55,(profile(i)[4]-(master(mind(i),1)?15:0))/100)}
  function traitSkills(i){
@@ -183,7 +204,9 @@
  }
  function workMood(i){
   const m=mind(i),k=type(i);
+  if(easing(i))return '缓班';
   if(dozing(i))return '摸鱼';
+  if(chefEnergy(i)<=5)return '乏力';
   if(m?.fatigue>=2)return '疲惫';
   if(m?.habit===0&&(G.rush>0||rushing(i)))return '提速';
   if(m?.habit===2&&m.praise>0)return '振奋';
@@ -212,7 +235,10 @@
   const m=mind(i);
   if(!m||!G.career.staff[i]||G.talent.settled===G.day)return;
   m.n++;m.total++;
-  if(liked)m.praise++;
+  if(liked){
+   m.praise++;
+   m.energy18=Math.min(20,(m.energy18??20)+.15)
+  }
   if(custom)m.orders++;
   if(G.rush>0||rushing(i)||m.n>=18)m.pressure++;
   const others=teammates(i);
@@ -277,9 +303,28 @@
   finishHire(i);return true
  }
 
+ function energyMeter(i){
+  const n=chefEnergy(i),color=n>8?'#347b60':n>4?'#be7629':'#b44336';
+  const label='体力 '+n+'/20';
+  return '<div class="sub" style="display:flex;align-items:center;gap:7px;margin:5px 0"><b style="color:'+color+';white-space:nowrap">'+label+'</b>'+
+   '<span class="tal-meter" style="flex:1;min-width:44px;max-width:205px" role="meter" aria-label="体力" aria-valuemin="0" aria-valuemax="20" aria-valuenow="'+n+'"><i style="width:'+n*5+'%;background:'+color+'"></i></span></div>'
+ }
+ function canEase(i){
+  const m=mind(i);
+  return !G.pending&&G.career.staff[i]&&!m.rested18&&!campAway(i)&&staffFloor(i)>=0&&chefEnergy(i)<20
+ }
+ function energyPanel(i){
+  const m=mind(i),loss=strain(i),drain=Math.round(exertion[type(i)]*100)-100;
+  const label=easing(i)?'缓班中 · 剩 '+Math.ceil(m.rest18)+' 秒':m.rested18?'今日已缓班':campAway(i)||staffFloor(i)<0?'未在岗':chefEnergy(i)===20?'体力充沛':'缓班 12 秒';
+  const cost=!drain?'体力消耗正常':personality(i)[0]+'，体力消耗'+(drain>0?'多 ':'少 ')+Math.abs(drain)+'%';
+  const result=loss?'当前制作速度降低 '+loss*2+'%，回转贡献减少 '+loss+'%。':'体力低于 9 时，制作和回转会稍慢。';
+  return '<div class="tal-paper"><div class="row"><div class="fill">'+energyMeter(i)+'</div>'+btn('talentEase:'+i,label,'mint',!canEase(i))+'</div>'+
+   '<div class="sub">'+cost+'。'+result+'空闲和满足心愿都能恢复体力，次日回满。</div>'+
+   '<div class="tal-next">每天可缓班一次，12 秒内恢复 6 点体力。期间照常接单，制作速度降低 25%，与摸鱼不叠加。</div></div>'
+ }
  function traitLine(i){
   if(!G.career.staff[i])return '';
-  return '<div class="tal-who"><button data-go="talentPlan:'+i+'">'+talentTrait(i)+' · '+profile(i)[0]+'　带教</button></div>'
+  return energyMeter(i)+'<div class="tal-who"><button data-go="talentPlan:'+i+'">'+talentTrait(i)+' · '+profile(i)[0]+'　带教</button></div>'
  }
  const tabs=tab=>'<div class="tal-tabs">'+btn('talent','今日面试',tab===0?'mint':'')+btn('talentTeam','带教安排',tab===1?'mint':'')+btn('crew','职人名册')+btn('station','分区派遣')+'</div>';
  const face=(i,n)=>portrait(chefFace(i),n);
@@ -337,8 +382,10 @@
   panel('talent','面试 · '+name(i),'badge,staff',out)
  }
  function station(i){
+  if(typeof Lab18!=='undefined'&&Lab18.chef()===i)return '研发中';
+  if(campAway(i))return '外出修行';
   if(foreignChef(i))return floorNameFor(i);
-  return campAway(i)?'外出修行':cookArea(i)>=0?sectionName(cookArea(i)):'待命'
+  return cookArea(i)>=0?sectionName(cookArea(i)):'待命'
  }
  function team(){
   const t=G.talent;
@@ -346,13 +393,13 @@
   for(let i=0;i<chefs.length;i++){
    if(!G.career.staff[i])continue;
    const plan=profile(i);
-   out+='<div class="tal-card">'+face(i,52)+'<div class="fill"><b>'+name(i)+' · Lv.'+chefLevel(i)+' <span class="tag">'+station(i)+'</span></b><p>'+talentTrait(i)+' · '+plan[0]+'</p><div class="sub">'+plan[1]+'</div></div>'+btn('talentPlan:'+i,t.changed[i]===G.day?'已安排':'安排','mint')+'</div>'
+   out+='<div class="tal-card">'+face(i,52)+'<div class="fill"><b>'+name(i)+' · Lv.'+chefLevel(i)+' <span class="tag">'+station(i)+'</span></b><p>'+talentTrait(i)+' · '+plan[0]+'</p>'+energyMeter(i)+'<div class="sub">'+plan[1]+'</div></div>'+btn('talentPlan:'+i,t.changed[i]===G.day?'已安排':'安排','mint')+'</div>'
   }
   panel('talent','带教安排','badge,staff',out)
  }
  function training(i){
   const p=personality(i),lock=G.talent.changed[i]===G.day;
-  let out=tabs(1)+'<div class="tal-card">'+face(i,58)+info(name(i)+' · '+talentTrait(i),station(i)+'　'+p[1])+btn('hr:'+i,'雇佣管理')+'</div>'+growthPanel(i);
+  let out=tabs(1)+'<div class="tal-card">'+face(i,58)+info(name(i)+' · '+talentTrait(i),station(i)+'　'+p[1])+btn('hr:'+i,'雇佣管理')+'</div>'+energyPanel(i)+growthPanel(i);
   out+='<div class="tal-duo">'+p.slice(5).map((plan,j)=>{
    const current=plans(i)===j;
    return '<div class="tal-paper'+(current?' tal-current':'')+'"><b>'+plan[0]+'</b><p>'+plan[1]+'</p>'+report(plan)+btn('talentSet:'+i+':'+j,current?'正在执行':lock?'明天可换':'采用安排',current?'':'mint',lock||current)+'</div>'
@@ -366,7 +413,13 @@
   if(!op.startsWith('talent'))return false;
   if(!G.talent||G.pending)return true;
   const t=G.talent,a=candidate(i);
-  if(op==='talentFocus'&&G.career.staff[i]&&[0,1,2].includes(k)){
+  if(op==='talentEase'&&G.career.staff[i]){
+   if(canEase(i)){
+    const m=mind(i);m.rest18=12;m.rested18=true;
+    toast(name(i)+' 开始缓班，仍会接单')
+   }
+   training(i)
+  }else if(op==='talentFocus'&&G.career.staff[i]&&[0,1,2].includes(k)){
    const m=mind(i);m.focus=m.focus===k?-1:k;training(i)
   }else if(op==='talentTeam')team();
   else if(op==='talentPlan'&&G.career.staff[i])training(i);
@@ -389,5 +442,5 @@
   }
   return true
  }
- Object.assign(globalThis,{talentAuto,talentDismiss,talentCook,talentEnd,talentTrait,talentQuote,talentAction,talentPage,talentStart,talentValid,talentDay,talentTick,talentBadge,talentVisitor,traitLine,workRate,beltHand,traitSkills,studyRate,workMood})
+ Object.assign(globalThis,{chefEnergy,talentAuto,talentDismiss,talentCook,talentEnd,talentTrait,talentQuote,talentAction,talentPage,talentStart,talentValid,talentDay,talentTick,talentBadge,talentVisitor,traitLine,workRate,beltHand,traitSkills,studyRate,workMood})
 })();

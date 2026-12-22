@@ -32,6 +32,7 @@
   if(foreignChef(i))return '请先切换到'+(staffFloor(i)+1)+' 楼管理该员工。';
   if(annex.some(a=>a?.service.tickets.some(t=>t.cook===i)))return '其他楼层还有这位厨师的订单。';
   if(c.entry?.chef===i)return '已经报名大赛，请先改派其他厨师或等比赛结束。';
+  if(Lab18.chef()===i)return '试作期间保留岗位，完成后再解雇。';
   if(campBusy(i))return '修行期间保留岗位，结业后才能解雇。';
   if(G.service.tickets.some(t=>t.cook===i))return '还有订单没送到，请等本人的订单全部送达。';
   if(auto){
@@ -86,7 +87,7 @@
  function detail(i,confirm=false){
   const h=G.hr,c=G.career,lock=h.locked[i],area=cookArea(i),name=chefs[i].name;
   const reason=hrReason(i),main=c.chief===i;
-  const shift=campAway(i)?'外出修行':staffFloor(i)<0?'待命':floorNameFor(i)+' 在岗';
+  const shift=i===Lab18.chef()?'试作中':campAway(i)?'外出修行':staffFloor(i)<0?'待命':floorNameFor(i)+' 在岗';
   let a='<div class="box">'+face(i,58)+info(name+' · Lv.'+chefLevel(i)+' '+titles[c.staff[i]],(main?'领班 · ':'')+shift+' · '+esc(talentTrait(i))+'<br>本次在职 '+(G.day-h.joined[i]+1)+' 天')+'</div>';
   if(confirm&&!reason){
    const others=onDuty().filter(j=>i!==j);

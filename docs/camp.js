@@ -77,8 +77,8 @@
   const top=a.scale===100?100:5;
   return (a.scale==null||a.scale===100)&&Array.isArray(a.log)&&a.log.length<=24&&a.log.every(v=>record(v)&&nat(v.mode,3)&&nat(v.rank,top)&&v.rank>0&&nat(v.prev,v.rank)&&v.prev>0&&nat(v.cost)&&nat(v.xp,a.scale===100?3*lessonXP:3)&&nat(v.plus,4)&&nat(v.rep,120)&&typeof v.ok==='boolean')
  }
- function campAway(id){return !!G?.camp?.trips.some(t=>t.chef===id&&t.mode===0)}
- function campBusy(id){return !!G?.camp?.trips.some(t=>t.chef===id)}
+ function campAway(id){return id===Lab18.chef()||!!G?.camp?.trips.some(t=>t.chef===id&&t.mode===0)}
+ function campBusy(id){return id===Lab18.chef()||!!G?.camp?.trips.some(t=>t.chef===id)}
  function campBonus(id,k){return G?.camp?.bonus?.[id]?.[k]||0}
  function campBadge(){const a=G?.camp;return !!(a&&(a.unread||a.letter?.show<=G.day))}
  function campSummary(id){

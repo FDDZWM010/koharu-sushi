@@ -26,7 +26,7 @@ function crewPage(keep=false){
 }
 function leaguePage(){
  const c=G.career,entry=c.entry;
- let a=mgTabs('league');
+ let a=mgTabs('league')+Almanac18.mini();
  a+='<div class="notice">'+(entry?'<b>已报名 · 第 '+entry.day+' 天　'+ribbon(entry.tier)+'</b><p>'+chefs[entry.chef].name+' 出赛 · '+entry.dishes.map(i=>esc(G.recipes[i].name)).join('、')+'</p>':'<b>第 '+G.day+' 天 · '+season()+'季　店铺 Lv.'+level()+'</b><p>每季 7 天，每年 28 天。每次只报一场，比赛当天打烊后评审。进入前三即可晋级。</p>')+'</div>';
  a+=leagues.map((m,i)=>{
   const lock=meetLock(i),selected=entry?.tier===i,when=meetDate(i);

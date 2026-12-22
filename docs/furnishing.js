@@ -123,6 +123,7 @@ function furnishCell(x,z,type,from=-1){
  if(!Number.isInteger(x)||!Number.isInteger(z)||!inShop(G.estate.bounds,x,z))return '请选本层已建成的地板';
  if(furnishDoor(x,z))return '门口要留出通道';
  if(!Object.hasOwn(facilities,type))return '请选择要摆放的设施';
+ if(type==='lab18'&&from===-1&&Lab18.owner()>=0)return '全店限设一台研究台，可在原楼层移动';
  if(from!==-1&&G.props[from]!==type)return '这件设施已经移动，请重新选择';
  const {reserved,inventory,free}=furnishingIndex(),k=at(x,z),other=inventory.get(k);
  if(other!==undefined&&other!==+from)return '这里已有'+facilities[G.props[other]][0];
@@ -170,7 +171,7 @@ function applyFurnishing(b,plan){
  setFloor();
  const open=(x,z)=>floorPlan.from.has(at(Math.floor(x),Math.floor(z)));
  for(const g of guests){
-  if(g.queued||!g.path.length)continue;
+  if(Register18.active(g)||g.queued||!g.path.length)continue;
   const enter=g.state==='in',path=enter?g.path.slice(0,-1):g.path;
   if(open(g.x,g.z)&&path.every(p=>open(...p)))continue;
   if(enter){g.x=8;g.z=.35;g.path=route(g.si)}
@@ -179,6 +180,7 @@ function applyFurnishing(b,plan){
    else{g.x=8;g.z=.5;g.path=[[8,.18]]}
   }
  }
+ Register18.reseat();
  for(const t of G.service.tickets)if(t.step==='serving'&&(!open(t.x,t.z)||!t.path.every(p=>open(...p)))){
   const g=guests.find(v=>v.uid===t.uid);if(!g)continue;
   const start=open(t.x,t.z)?at(Math.floor(t.x),Math.floor(t.z)):pickupForOrder(t);
@@ -196,7 +198,7 @@ function furnishPlace(x,z,type,from=-1){
   if(!spend(q.price))return {...q,ok:false,error:'资金不足'};
   G.builds++
  }
- G.props[q.slot]=type;applyFurnishing(b,plan);
+ G.props[q.slot]=type;if(type==='lab18'&&q.price)G.labBuild18=10;applyFurnishing(b,plan);
  return q
 }
 function furnishRemove(id){
@@ -205,6 +207,8 @@ function furnishRemove(id){
  const {x,z}=slots[slot],furniture=furnishingSnapshot();delete furniture[slot];
  const b={...G.estate.bounds,furniture},plan=analyzeZones(b,allZones(),G.seatCount);
  if(plan.error)return {ok:false,error:plan.error};
- spend(-price/2);delete G.props[slot];applyFurnishing(b,plan);
+ if(type==='lab18'&&G.lab18)return {ok:false,error:'请先完成试作并收录菜谱'};
+ if(type==='lab18')delete G.labBuild18;
+ Seats18.release(slot);spend(-price/2);delete G.props[slot];applyFurnishing(b,plan);
  return {ok:true,error:'',slot,x:x-.5,z:z-.5,refund:price/2}
 }

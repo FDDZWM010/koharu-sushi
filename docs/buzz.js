@@ -5,7 +5,9 @@
  const plans=[
   {name:'街坊动态',spot:'网络推广',icon:'posts',days:.5,cost:2200,reach:35,lv:1},
   {name:'港报美食版',spot:'城市报纸',icon:'press',days:2,cost:7800,reach:24,lv:2},
-  {name:'港城美食特辑',spot:'网络＋报纸',icon:'ad',days:3,cost:18600,reach:45,lv:15}
+  {name:'港城美食特辑',spot:'网络＋报纸',icon:'ad',days:3,cost:18600,reach:45,lv:15},
+  {name:'街坊带朋友',spot:'街坊分享与剪报',icon:'posts',days:1,cost:1400,reach:22,lv:1,fans:1},
+  {name:'常客推荐周',spot:'常客联名专栏',icon:'press',days:7,cost:16800,reach:28,lv:1,fans:5}
  ];
  const pledges=[
   ['每个人的时间都很宝贵。我们会盯紧出餐速度。','让客人吃饱，每盘等候不超过 10 秒',6],
@@ -107,6 +109,10 @@
   const a=liveAd();
   return a?1+plans[a.plan].reach/100:1
  }
+ function buzzLure(id){
+  const a=liveAd();
+  return a&&G.recipes[a.dish].fish===favouriteFish(id)?(plans[a.plan].fans?3:1.5):0
+ }
  function buzzSeat(){
   const a=liveAd();if(a)a.seats++
  }
@@ -128,9 +134,10 @@
    dispatch('up',plans[a.plan].name+' 收官 · 期间接待 '+a.seats+' 人，主推菜售出 '+a.plates+' 盘')
   }
  }
+ const fansNeeded=p=>Math.max(0,(p.fans||0)-G.book.filter(v=>v.hearts>=3).length);
  function launch(i){
   const x=G.buzz,p=plans[i],k=x.pick,r=G.recipes[k];
-  if(G.pending||!p||level()<p.lv||x.ad||!available(r)||!spend(p.cost))return;
+  if(G.pending||!p||fansNeeded(p)||level()<p.lv||x.ad||!available(r)||!spend(p.cost))return;
   x.ad={plan:i,dish:k,day:G.day,left:p.days*DAY,seats:0,plates:0,last:r.sales,shop:clip(G.shopName,32),line:clip(r.name,48)};
   toast(p.name+' 已刊出 · 客流 +'+p.reach+'%')
  }
@@ -225,9 +232,9 @@
   if(a)h+=adSummary(a,true);
   else{
    if(!choices.some(c=>c.i===x.pick))x.pick=choices[0]?.i??-1;
-   h+='<div class="bz-guide">选一道在售的主推料理，再选刊位。广告增加进店需求，客人是否能坐下还要看空座和出餐速度。</div><div class="bz-picker">'+choices.map(({r,i})=>btn('buzz:pick:'+i,food(r,32)+esc(r.name),i===x.pick?'mint':'')).join('')+'</div>';
+   h+='<div class="bz-guide">选一道在售的主推料理，再选刊位。拥有 1 位和 5 位三心常客会解锁新刊位。投放期间，喜爱主推食材的路人更容易进店。</div><div class="bz-picker">'+choices.map(({r,i})=>btn('buzz:pick:'+i,food(r,32)+esc(r.name),i===x.pick?'mint':'')).join('')+'</div>';
    if(x.pick===-1)h+='<div class="red">请先安排能制作在售料理的厨师。</div>'+btn('station','分区派遣');
-   h+=plans.map((p,i)=>'<div class="bz-adplan">'+icon(p.icon,42)+'<div class="fill"><b>'+p.name+'</b><div class="sub">'+p.spot+' · '+(p.days===.5?'半天':p.days+' 天')+' · 客流 +'+p.reach+'%</div></div>'+btn('buzz:buy:'+i,level()<p.lv?'Lv.'+p.lv+' 解锁':'投放 '+money(p.cost),'primary',x.pick<0||level()<p.lv||G.cash<p.cost)+'</div>').join('');
+   h+=plans.map((p,i)=>'<div class="bz-adplan">'+icon(p.icon,42)+'<div class="fill"><b>'+p.name+'</b><div class="sub">'+p.spot+' · '+(p.days===.5?'半天':p.days+' 天')+' · 客流 +'+p.reach+'%</div></div>'+btn('buzz:buy:'+i,fansNeeded(p)?'还差 '+fansNeeded(p)+' 位常客':level()<p.lv?'Lv.'+p.lv+' 解锁':'投放 '+money(p.cost),'primary',x.pick<0||!!fansNeeded(p)||level()<p.lv||G.cash<p.cost)+'</div>').join('');
   }
   h+='<small>一次投放一个计划，按营业时间计算。推广不改变星级，期间数据包含自然客流。</small>';
   if(x.archive.length)h+='<b>最近投放</b>'+x.archive.map(v=>adSummary(v,false)).join('');
@@ -250,5 +257,5 @@
   else buzzPage(name);
   return true
  }
- Object.assign(globalThis,{buzzStart,buzzValid,buzzDay,buzzTick,buzzLeave,buzzAction,buzzPage,buzzTraffic,buzzPublish,buzzCount,buzzSeat})
+ Object.assign(globalThis,{buzzStart,buzzValid,buzzDay,buzzTick,buzzLeave,buzzAction,buzzPage,buzzTraffic,buzzPublish,buzzCount,buzzSeat,buzzLure})
 })();

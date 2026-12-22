@@ -12,7 +12,7 @@ function drawLesson(){
  const watching=t=>'<span class="watching">'+t+'<i></i><i></i><i></i></span>';
  switch(n){
   case 0:
-   title='早安，店长！';copy='我是春树，站在回转带旁边的白帽师傅。先选一幅暖帘挂在门口，让街坊知道我们开张啦。';
+   title='早安，店长！';copy=G.opening17!=null?'我是春树。点布局看看店里怎么摆，选好后挂上喜欢的暖帘就能迎客啦。':'我是春树，站在回转带旁边的白帽师傅。先选一幅暖帘挂在门口，让街坊知道我们开张啦。';
    action=['靛青','桃红','竹绿'].map((name,i)=>btn('learn:open:'+i,'<i class="cloth dye'+i+'"></i>'+name,'choose')).join('');
    break;
   case 1:
@@ -29,18 +29,22 @@ function drawLesson(){
    action=G.waitForMe?next('交给师傅制作','send',food(G.recipes[0],32)):watching('正在制作和配送');break;
   case 5:
    title='第一笔生意，赚了 '+money(balance(G.stats));
-   copy='菜价 '+money(G.stats.sales)+'，小费和茶饮 '+money(G.stats.tips)+'，食材花了 '+money(G.stats.cost)+'。满足心愿得一颗心，集满三颗就是常客啦。';
+   copy='菜价 '+money(G.stats.sales)+'，小费和茶饮 '+money(G.stats.tips)+'，食材花了 '+money(G.stats.cost)+'。这次得到 '+(G.stats.tokens18||0)+' 枚寿司币。用它改善客席，集满三颗心还能留住常客。';
    action=next('看看自家的地皮','yard',icon('build',25));break;
   case 6:
    title='从 B1 开始扩店';copy='整片街区有 16 块地。点「规划」可选左边 A1、右边 C1 或后方 B2。沿着自家土地一块块买，四个角都能到。';
    action=next(practiceReturn?'回到我的店':'半速开始营业','finish',icon('sun',25));break;
  }
- const demo=n===4&&!G.waitForMe;
+ const paying=n===4&&guests.some(g=>g.id===0&&g.count);
+ const demo=n===4&&!G.waitForMe&&!paying;
+ if(paying){
+  face=0;title='跟小铃去买单';copy='吃一盘，记一笔。客人起身后就能腾出座位，走到收银台付完钱，店里才会收到菜款和寿司币。';action=watching('等小铃吃完结账')
+ }
  if(demo){title='看师傅捏寿司';copy='从取料到递盘，都在这里看。';action='<b class="watching" id="demoPhase">准备接单</b>'}
  const step=[1,2,3,4,4,5,6][n];
  card.innerHTML='<div class="lesson-bar"><b>'+(practiceReturn?'练习开店':'开店第一课')+'</b><span>'+step+' / 6</span><span class="lesson-progress" aria-hidden="true">'+[1,2,3,4,5,6].map(k=>'<i class="'+(k<=step?'on':'')+'"></i>').join('')+'</span><button data-go="learn:skip">'+(practiceReturn?'退出练习':'跳过教学')+'</button></div>'+
  '<div class="lesson-body">'+(demo?'<canvas id="demoCam" width="400" height="210" aria-label="单点制作特写"></canvas>':'<div class="lesson-face">'+portrait(face,64)+'</div>')+'<div><h2>'+title+'</h2><p id="lessonCopy">'+copy+'</p></div></div>'+
- '<div class="lesson-buttons">'+action+'</div>';
+ Islands17.picker()+'<div class="lesson-buttons">'+action+'</div>';
  paintIcons(card)
 }
 function lessonStep(n){
@@ -73,6 +77,7 @@ function finishLesson(){
 }
 function lessonAction(op,i){
  const g=guests.find(g=>g.id===0);
+ if(op==='layout'&&G.lesson===0)return Islands17.choose(i);
  if(op==='skip'||op==='finish'&&G.lesson===6){finishLesson();return}
  if(G.lesson===0&&op==='open'&&[0,1,2].includes(i)){
   G.curtain=i;
@@ -110,8 +115,14 @@ function lessonTick(dt){
  }else if(G.lesson===4&&g&&!G.waitForMe){
   // Bring the order to her seat through the regular kitchen, without
   // advancing the wait timers, wages or opening hours.
-  ticketTick(dt,speeds);
-  if(g.count){sound('up');lessonStep(5)}
+  if(!g.count){
+   ticketTick(dt,speeds);
+   if(g.count){g.full=1;lessonStep(4)}
+  }else if(!Register18.tick(g,dt)){
+   if(g.state==='eat'&&(g.timer-=dt)<=0)checkout17(g);
+   else if(g.state==='checkout'&&(g.checkoutLeft-=dt)<=0)leave(g)
+  }
+  if(['fromTill','out'].includes(g.state)){sound('up');lessonStep(5)}
  }
  for(const f of fx)f.life-=dt;
  fx=fx.filter(f=>f.life>0)
@@ -152,8 +163,10 @@ function nextFirstJob(){
  const jobs=[
   [G.stats.invited||G.day>1,'招呼一位路人','点街上的人试着邀请。有人想吃还没解锁的食材，换个街坊再试试。','close','回到街边'],
   [G.loyalTea>=3,'试着送三杯茶','点吧台旁的客人，再点送茶。已送 '+Math.min(3,G.loyalTea)+' 杯。','close','回店试试'],
+  [G.service.stock17?.some(v=>v&&(v.dish>=0||v.second>=0)),'选一道推荐菜','点推荐栏位，师傅空闲时会优先补这道菜。每条回转带最多可以推荐两道。','rail17:0','调备餐'],
   [G.recipes.length>3,'做一道新寿司','从甜虾开始，选饭底和配料，研发后在菜单上架。','cook','去研发'],
   [G.arranged,'安排厨师站位','点师傅，选择紧贴回转带的绿色工位。转角处点相邻的带面，就能选出餐方向。','workpost','去排工位'],
+  [Object.keys(G.service.seating18?.tiles||{}).length>0,'升级一个座位','用寿司币换道具，再选座位使用。抹茶会延长等餐时间，魅力高了椅子会变样。','seat18','看客席'],
   [G.builds>0,'添一件设施','选好设施后点地板格预览，确认后才扣款。先留够今天的租金。','build','去装修'],
   [G.estate.works>0,'第一次扩店','在地契图上挑一块共边的邻地，先看地价和日租，再决定是否施工。','planner','看规划']
  ];

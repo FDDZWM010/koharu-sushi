@@ -11,6 +11,8 @@ function lessonCamera(){
  const sx=w/Math.max(1,world.clientWidth),sy=h/Math.max(1,world.clientHeight);
  const vw=Math.max(w*.43,w-(extraLeft+extraRight)*sx);
  const vh=Math.max(h*.33,h-(extraTop+extraBottom)*sy);
+ const diner=G.lesson>=4&&guests.find(g=>g.id===0&&g.count);
+ if(diner)return {...shopAngle,x:diner.x,z:diner.z,scale:Math.min(vw/6.8,vh/4.7),sx:(extraLeft-extraRight)*sx*.5,sy:(extraTop-extraBottom)*sy*.5};
  return {...shopAngle,x:8,z:door?4.55:5.3,scale:Math.min(vw/(door?11.6:10.7),vh/(door?9.6:7.9)),
   sx:(extraLeft-extraRight)*sx*.5,sy:(extraTop-extraBottom)*sy*.5}
 }
@@ -38,12 +40,31 @@ function angledOverlay(camera){
  // Guests' requests and reactions stay anchored to their heads in the
  // rotated view. Leave the plate and the chef opposite the guest visible.
  const scale=clamp(k/36,.84,1.42);
+ const taken=[];
+ for(const f of fx){
+  if(f.floorNo!==floorNo)continue;
+  const v=hit.find(p=>p.uid===f.uid);
+  if(v)taken.push([v.x,v.y-v.r-17*(1.65-f.life)-4,Math.max(22,4*f.text.length),8])
+ }
+ // Reserve actual projected positions each frame, including nearby faces.
+ for(const p of hit)if(p.uid<800000&&!p.prop)taken.push([p.x,p.y-.16*k,.2*k,.22*k]);
  for(const g of guests){
-  if(g.queued||g.state!=='wait'&&g.act!=='happy')continue;
+  if(g.queued||g.state!=='wait'&&g.act!=='happy'&&g.state!=='checkout'&&g.state!=='tillLine')continue;
   const v=hit.find(p=>p.uid===g.uid);
   if(!v)continue;
-  ctx.save();ctx.translate(Math.round(v.x),Math.round(v.y-.62*k));ctx.scale(scale,scale);
-  bubble({...g,dir:'down'},0,24);ctx.restore()
+  const x=Math.round(v.x),y=Math.round(v.y-.62*k);
+  const place=(w,h,top,u=7,b=-16)=>{
+   const half=w*scale/2+2,high=(h+top)*scale/2+2;
+   for(const [dx,dy] of [[u,b],[-u,b],[0,b-12],[u+9,b-6],[-u-9,b-6]]){
+    const cx=x+dx*scale,cy=y+(dy-top*.5)*scale;
+    if(cx<half||cx>world.width-half||cy<high||cy>world.height-high)continue;
+    if(taken.some(([a,c,r,s])=>Math.abs(cx-a)<half+r&&Math.abs(cy-c)<high+s))continue;
+    taken.push([cx,cy,half,high]);return [dx,dy]
+   }
+   return null
+  };
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+  bubble({...g,dir:'down'},0,24,place);ctx.restore()
  }
 }
 

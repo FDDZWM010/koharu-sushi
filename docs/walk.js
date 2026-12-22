@@ -146,6 +146,27 @@
       }
     })
   }
+  // The floor mat, extending counter and customer-facing display all turn
+  // toward the very same reachable square the navigation graph selected.
+  function cashDesk(B,slot,people,t){
+    const payer=people.find(p=>p.till18===slot&&p.state==='checkout');
+    const q=payer?checkoutPhase(payer,t):0;
+    B.cache('register18base',()=>{
+      B.box(0,.006,.885,.711,.012,.723,'#873337',.006);
+      B.box(0,.014,.885,.679,.004,.689,'#f5c580');
+      B.box(0,.018,.885,.647,.005,.658,'#aa3837');
+      for(let s of [-1,1])B.box(s*.264,.022,.872,.019,.003,.52,'#ed955a');
+      B.box(.062,.436,.35,.595,.077,.286,'#6b3227',.01);
+      B.box(.062,.473,.35,.609,.023,.296,'#f6c07e',.009);
+      B.box(.062,.437,.491,.546,.017,.012,'#e2974d');
+      for(let s of [-1,1])B.box(.055+s*.226,.383,.307,.043,.097,.116,'#8d4735',.008);
+      B.box(-.233,.538,.308,.176,.106,.127,'#312236',.014);
+      B.box(-.233,.545,.371,.148,.063,.012,'#304d61');
+      B.box(-.233,.592,.308,.129,.007,.024,'#15172c');
+    });
+    const accepted=q>.465&&q<.92;
+    for(let i=0;i<3;i++)B.box(-.273+.04*i,.552,.381,.024,.024,.011,accepted?'#7effb5':q?'#ffdf78':'#54a2a2');
+  }
   function walkDraw(ctx,w,h,camera,scene){
     if(camera.tilt==null)fitCamera(camera,scene);else prepare(scene);
     const view=solidView.project(camera,w,h,scene.night);
@@ -160,7 +181,7 @@
     // Keep the parcel, doorway and software depth caches on the same season.
     const quarter=typeof season==='function'&&typeof G!=='undefined'&&G?fastMax(0,'春夏秋冬'.indexOf(season())):0;
     const baseKey=[layoutKey,quarter,scene.theme,scene.night,scene.curtain,scene.shopName,
-      staff.map(p=>[p.x,p.z,p.dir]),seatsKey,!!close].join('|');
+      staff.map(p=>[p.x,p.z,p.dir]),seatsKey,props.filter(p=>p.type==='stool').map(p=>[p.grade,p.dir]),!!close].join('|');
     architecture(A,B,view,scene,quarter);
     for(const q of zones){
       if(!q.route?.length||!q.route.some(a=>visible(a[0]+.5,a[1]+.5))&&!q.inside?.some(a=>visible(a[0]+.5,a[1]+.5)))continue;
@@ -180,11 +201,16 @@
       const {x,z,type}=prop;
       if(!visible(x,z,1.42)||close)continue;
       if(type==='stool'){
-        A.at(x,0,z,0,()=>A.cache('stool:s',()=>modelProp(A,prop,t)));
+        A.at(x,0,z,facing[prop.dir]||0,()=>modelProp(A,prop,t));
+        if(over)mark(x,.24,z,{uid:1150000,prop},.24);
         continue
       }
-      const angle=type==='soda'?(sodaFront(prop.slot)?.angle??0):!built(x,z-1)?0:!built(x,z+1)?PI:!built(x-1,z)?PI/2:!built(x+1,z)?-PI/2:0;
-      B.at(x,0,z,angle,()=>modelProp(B,prop,t));
+      const desk=type==='till'&&typeof Register18!=='undefined'?Register18.front(prop.slot):null;
+      const angle=desk?desk.angle:type==='soda'?(sodaFront(prop.slot)?.angle??0):!built(x,z-1)?0:!built(x,z+1)?PI:!built(x-1,z)?PI/2:!built(x+1,z)?-PI/2:0;
+      B.at(x,0,z,angle,()=>{
+        modelProp(B,prop,t);
+        if(desk)cashDesk(B,prop.slot,scene.people,t)
+      });
       if(over)mark(x,.4,z,{uid:1100000,prop})
     }
     if(!floorNo&&!close)for(const passer of G.street?.people||[]){
@@ -220,15 +246,30 @@
       const staffed=onStation(p);
       if(!visible(x,z,staffed?1.46:1.05)||!over&&Math.hypot(x-camera.x,z-camera.z)<.39)continue;
       if(close&&!staffed)continue;
-      const seated=(act==='sit'||act==='eat'||act==='happy')&&(id<24||id>=42);
+      const seated=p.till18==null&&(act==='sit'||act==='eat'||act==='happy'||act==='checkout')&&(id<24||id>=42);
       const [dx,dz]=postVector[p.dir]||[0,1],yaw=facing[p.dir]||0;
       const give=staffed?handOff(p,p.dir):null;
       const reach=give?give.w:job?.progress>=handRelease?fastMax(0,(1-job.progress)/(1-handRelease)):0;
-      const offset=staffed?shopGrid.stance+.085*reach:seated?.065:0;
+      const offset=staffed?shopGrid.stance+.085*reach:seated?.065:p.state==='checkout'?.073*sin(PI*checkoutPhase(p,t)):0;
       const X=x+dx*offset,Z=z+dz*offset,y=staffed?apronHeight(x,z):seated?.24:.004;
-      const state={...p,staffed,seated,reach,tableY:shopGrid.bench-y,upper:job?.upper};
+      const state={...p,staffed,seated,reach,offset,tableY:shopGrid.bench-y,upper:job?.upper};
       if(!seated)B.shade(X,y,Z,.215,.165,.32);
       B.at(X,y,Z,yaw,()=>modelActor(B,state,t));
+      if(p.state==='checkout'&&p.liked){
+        const q=(checkoutPhase(p,t)-.51)/.49;
+        if(q>0&&q<1){
+          const size=fastMin(1,q*4.8,(1-q)*5)*(1+.075*sin(q*PI*4));
+          // Slightly offset the solid heart, so it cannot hide a visiting critic's crest.
+          const sx=(p.notable?.38:.21)+.052*sin(q*PI);
+          B.pose(X+sx*cos(camera.yaw),y+.82+.29*q,Z+sx*sin(camera.yaw),-camera.yaw,over?-.32:0,.07,()=>{
+            B.cache('pay17heart',()=>{
+              for(let s of [-1,1])B.box(.061*s,.064,0,.102,.056,.063,'#fa5360',.012);
+              for(let i=0;i<4;i++)B.box(0,.022-.038*i,0,.233-.055*i,.04,.066,i<2?'#fa5360':'#d7274f');
+              B.box(-.066,.055,.033,.038,.028,.009,'#fff7d8')
+            })
+          },size)
+        }
+      }
       if(give){
         const f=give.w,[a,b,c]=chefGrip(state);
         const ix=X+dx*c+dz*a,iz=Z+dz*c-dx*a;

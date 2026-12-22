@@ -128,24 +128,39 @@ function loungeReset(){
  });
  l.next=Math.min(l.next,.9)
 }
-function loungeInvite(){
+// On the street floor a reserved activity is only settled once the same
+// passer crosses the doorway. A remodel may change the available machine
+// while a guest is still approaching, so the tile is checked on arrival.
+function loungeInvite(arrival=null){
  const l=G.lounge;
  if(l.queue.length>=6)return false;
  const busy=new Set(l.queue.map(v=>v.dest)),occupied=new Set(l.queue.map(v=>v.slot));
+ if(!floorNo&&!arrival)for(const p of G.street.people)if(p.mode==='enter'&&p.bay17!=null)occupied.add(p.bay17);
  const candidates=loungeStations().filter(i=>!l.closed.includes(i)&&!occupied.has(i)).map(i=>({i,dest:loungeTarget(i,busy)})).filter(s=>s.dest!==null);
  if(!candidates.length)return false;
- const ids=vacantDiners(neighbours.map((_,i)=>i).filter(i=>fishOpen(faves[i])&&!hiddenSeat(i)&&!guests.some(g=>g.id===i)&&!l.queue.some(v=>v.id===i)&&!needSeat(i)&&i!==G.preferred));
+ const ids=arrival?[arrival.id]:vacantDiners(neighbours.map((_,i)=>i).filter(i=>fishOpen(faves[i])&&!hiddenSeat(i)&&!guests.some(g=>g.id===i)&&!l.queue.some(v=>v.id===i)&&!needSeat(i)&&i!==G.preferred));
  if(!ids.length)return false;
  // The featured station gets three tickets in the draw, and each character
  // favours activities that fit their biography.
- const {i,dest}=rand(candidates.flatMap(s=>s.i===l.focus?[s,s,s]:[s]));
- const type=G.props[i],f=loungeCatalog[type],fans=ids.filter(id=>f.fans.includes(id)),id=rand(fans.length&&Math.random()<.78?fans:ids);
- const bonus=loungePair(i)?40:0;
- const v={uid:500000+l.seq++%100000,id,slot:i,type,left:f.duration,duration:f.duration,price:f.earn+bonus,rest:f.rest,ready:false,delay:0};
+ const {i,dest}=candidates.find(s=>s.i===arrival?.bay17)||rand(candidates.flatMap(s=>s.i===l.focus?[s,s,s]:[s]));
+ const type=G.props[i],f=loungeCatalog[type],fans=ids.filter(id=>f.fans.includes(id));
+ if(!floorNo&&!arrival){
+  const approaching=G.street.people.filter(p=>p.mode==='walk'&&ids.includes(p.id)&&(entryX-p.x)*p.dir>=0&&(entryX-p.x)*p.dir<235);
+  if(!approaching.length)return false;
+  const liked=approaching.filter(p=>fans.includes(p.id));
+  const p=rand(liked.length&&Math.random()<.78?liked:approaching);
+  p.mode='enter';p.bay17=i;return true
+ }
+ const id=arrival?arrival.id:rand(fans.length&&Math.random()<.78?fans:ids);
+ // A ticket locks in this exact machine's fee and patience at the door.
+ // Later upgrades and moves affect only future tickets.
+ const bonus=loungePair(i)?40:0,upgrade=Seats18.facility(i);
+ const v={uid:500000+l.seq++%100000,id,slot:i,type,left:f.duration,duration:f.duration,price:upgrade.price+bonus,rest:upgrade.rest,ready:false,delay:0};
  if(type==='soda'){
   v.flavor=sodaPick();if(v.flavor===sodaSeason())v.price+=30;
   if(v.flavor===id%4)v.rest+=3
  }
+ if(arrival){v.street17=true;G.stats.visit17=(G.stats.visit17||0)+1}
  loungeWalk(v,dest);l.queue.push(v);return true
 }
 function loungeComplete(v){
@@ -221,6 +236,7 @@ function admitWaiting(openIndices){
   if(si!==undefined){
    const path=pathTo(from,k).slice(1);path.push(floorPlan.paths[si].at(-1).slice());
    const g=addGuest(v.id,si);g.x=v.x;g.z=v.z;g.path=path;g.dir=v.dir;g.loungePatience=v.rest;
+   if(v.street17){G.stats.turns=(G.stats.turns||0)+1;G.stats.fromLounge17=(G.stats.fromLounge17||0)+1}
    l.queue.splice(l.queue.indexOf(v),1);return true
   }
   for(const j of [k-tileStride,k+1,k+tileStride,k-1])if(!from.has(j)&&floorPlan.from.has(j)){q.push(j);from.set(j,k)}
@@ -255,7 +271,7 @@ function loungeVisitorCard(v){
 function loungeCard(type){
  const f=loungeCatalog[type],cost=furnishCost(f.price),on=loungeStations().filter(i=>G.props[i]===type);
  const full=Object.keys(G.props).length>=slots.length;
- const detail=f.earn?'每次 '+money(f.earn):'免费体验';
+ const detail=f.earn?'新设 '+money(f.earn)+'/次':'免费体验';
  return '<article class="lg-card lg-'+type+'"><button type="button" class="lg-image" data-go="showroom:'+type+'" aria-label="查看'+f.title+'详情">'+prop(type,44)+'</button><div class="lg-body">'+
   '<div class="lg-title"><b>'+f.title+'</b>'+(on.length?'<small class="lg-ready">已设 '+on.length+'</small>':'')+'</div>'+
   '<div class="sub">'+detail+' · 耐心 +'+f.rest+' 秒</div>'+
@@ -266,24 +282,30 @@ function loungeStatusRow(i){
  const type=G.props[i],l=G.lounge,v=l.queue.find(v=>v.slot===i),closed=l.closed.includes(i);
  const state=v?neighbours[v.id]+' · '+loungeStatus(v):closed?'暂停接待':loungeTarget(i)===null?'过道受阻，请移动设施':'空闲中';
  const pair=loungePair(i);
- return '<div class="item lg-station">'+prop(type,42)+info(facilities[type][0]+' <small>'+loungeSlot(i)+'</small>'+(l.focus===i?' <em class="tag">推荐</em>':''),state+(pair?'<br><span class="green">'+pair[2]+' · 体验 +¥40</span>':''))+
+ return '<div class="item lg-station">'+prop(type,42)+info(facilities[type][0]+' <small>'+loungeSlot(i)+'</small>'+(l.focus===i?' <em class="tag">推荐</em>':''),loungeSpec18(i)+'<br>'+state+(pair?'<br><span class="green">'+pair[2]+' · 体验 +¥40</span>':''))+
   btn('loungeSpot:'+i,'管理','mint')+'</div>'
 }
 function loungeSlot(i){
  const s=slots[i];return furnishLabel(s.x,s.z)
 }
-function loungeStationPage(i){
+function loungeSpec18(i){
+ const q=Seats18.facility(i);
+ return '品质 '+q.quality+' · '+(q.price?'基础收费 '+money(q.price):'免费')+' · 耐心 +'+q.rest+' 秒'
+}
+function loungeStationPage(i,keep=false){
  if(!isLounge(G.props[i])||!slots[i])return loungePage();
  const type=G.props[i],f=loungeCatalog[type],l=G.lounge,v=l.queue.find(v=>v.slot===i);
  const pair=loungePair(i),closed=l.closed.includes(i),active=l.focus===i;
  const partners=loungePairs.filter(p=>p.includes(type)).map(([a,b])=>facilities[a===type?b:a][0]);
- const body='<div class="box">'+prop(type,54)+info(f.title+' · '+loungeSlot(i),facilities[type][2]+'<br>本店累计体验 '+(l.records[type]||0)+' 次')+'</div>'+
+ const q=Seats18.facility(i),fee=q.price+(pair?40:0)+(type==='soda'&&sodaPick()===sodaSeason()?30:0);
+ const body='<div class="box">'+prop(type,54)+info(f.title+' · '+loungeSlot(i),loungeSpec18(i)+'<br>本层同类体验 '+(l.records[type]||0)+' 次 · 新券 '+money(fee))+'</div>'+
   (type==='soda'?sodaMenu(i):'')+
+  Seats18.fixtureTools(i)+
   (v?'<div class="item">'+portrait(v.id,41)+info(neighbours[v.id],loungeStatus(v))+btn('loungeGuest:'+v.uid,'招待','mint')+'</div>':'<div class="sub">'+(closed?'暂停接待新客。':loungeTarget(i)===null?'附近没有可达的过道，请移动设施。':'正在等下一位客人。')+'</div>')+
   '<div class="notice">'+(pair?'<b class="green">'+pair[2]+' · 联动中</b><p>两处新接待的客人每次各多付 ¥40。</p>':'与'+partners.join('或')+'相距不超过 3 格且同时开放，新体验可多收 ¥40。')+'</div>'+
   '<div class="wrap">'+btn('loungeFocus:'+i,active?'取消推荐':'设为推荐',active?'':'mint',closed)+btn('loungeToggle:'+i,closed?'恢复接待':'暂停接待')+btn('move:'+i,'移动')+btn('sell:'+i,'回收')+'</div>'+
   '<div class="sub">推荐位获得 3 倍抽选权重，同一时间可推荐一处。暂停只影响新客。</div>'+btn('lounge:manage','返回设施管理');
- panel('loungeSpot','休闲设施','build',body,true)
+ panel('loungeSpot','休闲设施','build',body,true,keep)
 }
 function loungePage(keep=false,tab='all'){
  const l=G.lounge,placed=loungeStations(),open=slots.length-Object.keys(G.props).length;
@@ -299,7 +321,7 @@ function loungePage(keep=false,tab='all'){
   loungePairs.map(([a,b,pair])=>row(facilities[a][0]+' ＋ '+facilities[b][0],pair)).join('')+'</div>';
   if(!open)body+='<div class="row"><span class="sub">设施位已满，扩建或回收后再摆放。</span>'+btn('planner:land','扩建','mint')+'</div>'
  }else if(tab==='manage'){
-  body+='<div class="sub">每处都可单独营业或暂停。给一处设施挂上推荐牌，可吸引更多客人。</div>'+
+  body+='<div class="sub">点管理，可使用道具提升品质及收费。每处都可单独营业或暂停，挂上推荐牌可吸引更多客人。</div>'+
     (placed.length?placed.map(loungeStatusRow).join(''):'<div class="box">'+prop('catcafe',52)+info('还没有休闲设施','在店内空格布置一处，旁边留出过道，街坊就能来体验。')+btn('lounge','去布置','mint')+'</div>')
  }else{
   body+='<div class="sub">最多同时接待 6 位候位客人。体验结束后，按候位券顺序优先前往空座。</div>'+

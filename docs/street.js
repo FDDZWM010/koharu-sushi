@@ -33,7 +33,7 @@ function needSeat(id){
  return G.street?.people.some(p=>p.id===id&&p.mode==='enter')
 }
 function streetFree(){
- return seats.map((_,i)=>i).filter(i=>!guests.some(g=>!g.queued&&g.si===i&&g.state!=='out'))
+ return seats.map((_,i)=>i).filter(i=>!guests.some(g=>!g.queued&&!Register18.active(g)&&g.si===i&&g.state!=='out'))
 }
 function newPasser(dir){
  const a=G.street.people,origin=dir>0?streetMin:streetMax;
@@ -55,7 +55,7 @@ function newPasser(dir){
 }
 function turnIn(pool,open){
  const a=G.street.people;
- if(a.filter(p=>p.mode==='enter').length>=open.length)return false;
+ if(a.filter(p=>p.mode==='enter'&&p.bay17==null).length>=open.length)return false;
  const prefer=pool.includes(G.preferred)?G.preferred:-1;
  // The next passer decides while still on the pavement. Prefer regulars
  // and people who can see a favourite on today's menu.
@@ -66,7 +66,7 @@ function turnIn(pool,open){
   if(p.mode!=='walk'||d<0||d>range||!pool.includes(p.id))continue;
   if(prefer>=0&&p.id!==prefer)continue;
   const fan=loungeStations().some(i=>!G.lounge.closed.includes(i)&&loungeCatalog[G.props[i]].fans.includes(p.id));
-  const value=+active().some(r=>r.fish===favouriteFish(p.id))*2+(fan?1.5:0)+Math.min(3,G.book[p.id]?.hearts||0)*.45+Math.random()*2-d*.006;
+  const value=buzzLure(p.id)+ +active().some(r=>r.fish===favouriteFish(p.id))*2+(fan?1.5:0)+Math.min(3,G.book[p.id]?.hearts||0)*.45+Math.random()*2-d*.006;
   if(value>score){score=value;best=p}
  }
  // A direct invitation reserves a visitor even if nobody matching is
@@ -122,10 +122,14 @@ function streetTick(dt){
     p.y+=dt*(p.y>6&&p.y<73?195:72);
     if(p.y>=109){
      const open=streetFree();
-     if(!open.length||guests.some(g=>g.id===p.id)||hiddenSeat(p.id)||loungeIds().includes(p.id)){
+     const blocked=guests.some(g=>g.id===p.id)||hiddenSeat(p.id)||loungeIds().includes(p.id);
+     if(!blocked&&!inLesson()&&G.elapsed<DAY-12&&p.id<24&&(p.bay17!=null||!open.length)&&loungeInvite(p)){
+      p.done=true;continue
+     }
+     if(!open.length||blocked){
       p.mode='out';p.lane=-28;p.y=105;continue
      }
-     const si=inLesson()&&open.includes(8)?8:rand(open);
+     const si=Islands17.seat(open,p.id);
      addGuest(p.id,si);G.stats.turns=(G.stats.turns||0)+1;p.done=true
     }
    }
@@ -174,7 +178,7 @@ function drawStreet(now){
 function nextInterval(){
  const pace=G.gentle?([0,11.4,7.5,5.25][G.day]||3.95):3.95;
  const normal=pace*(.84+Math.random()*.32)*(busyHour()?.84:1.06);
- return (G.rush>0?1.35:normal)*(has('tank')?.88:1)*(1-(level()-1)*.0025)*(partner(3)?.85:1)/footfall(G.estate.bounds)/shopTraffic()/buzzTraffic()
+ return (G.rush>0?1.35:normal)*(has('tank')?.88:1)*(1-(level()-1)*.0025)*(partner(3)?.85:1)/footfall(G.estate.bounds)/shopTraffic()/buzzTraffic()/Almanac18.traffic()
 }
 function streetCall(x,y){
  const p=G.street.people.filter(v=>v.y<0&&v.mode==='walk'&&Math.hypot(v.x-x,v.y-y-18)<23).sort((a,b)=>Math.abs(x-a.x)-Math.abs(x-b.x))[0];
@@ -184,7 +188,12 @@ function streetCall(x,y){
  else if((G.street.bell||0)>G.elapsed)toast('稍等 '+Math.ceil(G.street.bell-G.elapsed)+' 秒再跟街坊打招呼');
  else if(!fishOpen(favouriteFish(p.id)))toast(name+' 想吃'+fishNames[favouriteFish(p.id)]+'，等食材解锁再邀请吧');
  else if(guests.some(v=>v.id===p.id)||needSeat(p.id)||loungeIds().includes(p.id)||hiddenSeat(p.id))toast(name+' 已在店里或正在赶来');
- else if(G.street.people.filter(v=>v.mode==='enter').length>=streetFree().length)toast('客满啦，等空出座位再招呼街坊吧');
+ else if(G.street.people.filter(v=>v.mode==='enter'&&v.bay17==null).length>=streetFree().length){
+  const bay=loungeStations().find(i=>!G.lounge.closed.includes(i)&&!G.lounge.queue.some(q=>q.slot===i)&&!G.street.people.some(q=>q.mode==='enter'&&q.bay17===i)&&loungeTarget(i)!=null);
+  if(bay==null||p.id>=24||G.lounge.queue.length>=6)return toast('座位和候位区都满了，稍后再邀请吧');
+  p.mode='enter';p.bay17=bay;p.dir=p.x<entryX?1:-1;p.v=Math.max(p.v,60);
+  G.street.bell=G.elapsed+12;G.stats.invited++;sound('call');toast(name+' 先去候位区歇一歇');save()
+ }
  else {
   p.mode='enter';p.dir=p.x<entryX?1:-1;p.v=Math.max(p.v,60);G.street.bell=G.elapsed+12;
   G.stats.invited++;sound('call');toast(name+' 要来了，想吃'+wishName(p.id)+'！');save()

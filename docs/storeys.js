@@ -35,9 +35,9 @@ function onLevels(fn){
 }
 function towerInfo(i){
  const a=atLevel(i),stats=a.service.areas;
- return {area:areaOf(a.estate.bounds),seats:a.fp.places.length,occupied:a.guests.filter(v=>!v.queued&&v.state!=='out').length,
+ return {area:areaOf(a.estate.bounds),seats:a.fp.places.length,occupied:a.guests.filter(v=>!v.queued&&v.state!=='out'&&!Register18.active(v)).length,
   orders:stats.reduce((n,x)=>n+x.plates,0),sales:stats.reduce((n,x)=>n+x.sales,0),crew:a.estate.zones.flatMap(z=>z.crew),
-  zones:a.estate.zones.length,rent:floorRent(a.estate.bounds,a.seatCount),theme:a.theme}
+  zones:a.estate.zones.length,rent:floorRent(a.estate.bounds,a.seatCount)+20*a.fp.places.length,theme:a.theme}
 }
 function towerGo(i){
  if(!Number.isInteger(i)||i<0||i>=towerCount()||G.pending)return false;
@@ -112,9 +112,13 @@ function towerBuild(){
   service:{areas:dailyAreas(),tickets:[],recent:[],serial:0,policy:'auto',servers:1,licenses:[1,1,1,1]},guests:[],plates:[],belt:0,spawnIn:.15});
  G.builds++;swapLevel(idx);serviceRefresh(true);if(officeRunning)swapLevel(origin);else towerGo(idx);sound('up');return true
 }
+function seatFees18(){
+ let cost=0;for(let i=0;i<annex.length;i++)cost+=atLevel(i).fp.places.length*20;
+ return cost
+}
 function buildingRent(){
  let v=0;for(let i=0;i<annex.length;i++){
-  const t=atLevel(i);v+=floorRent(t.estate.bounds,t.seatCount)
+  const t=atLevel(i);v+=floorRent(t.estate.bounds,t.seatCount)+20*t.fp.places.length
  }
  return v
 }
