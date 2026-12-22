@@ -1,0 +1,40 @@
+#moreDesk{display:contents}
+#manager.auto{--base:#b7ecd4;--light:#e0ffeb;--low:#81ceb1;--foot:#398074}
+#backToShop{position:fixed;z-index:99;inset:0;display:grid;place-items:center;background:#30122aa8;text-align:center}
+#backToShop[hidden]{display:none}
+#backToShop .frame{padding:28px;display:block;max-width:90vw}
+#backToShop b{font-size:1.25rem}
+#backToShop p{margin:12px 0}
+@media(max-width:1250px){
+ #frontDesk{gap:7px}
+ .deskLink{padding:0 7px 4px;gap:4px}
+ .deskLink canvas{width:27px!important}
+ .deskLink b,.deskLink span{font-size:.93rem}
+}
+@media(max-width:1090px) and (min-width:781px){
+ .deskLink{min-width:52px;gap:2px;padding:0 6px 3px}
+ .deskLink canvas{display:none}
+ #frontDesk{gap:6px}
+ #media b{font-size:.96rem}
+}
+@media(max-width:880px) and (min-width:781px){
+ #frontDesk{left:var(--m);top:76px}
+ #visitNow{left:unset;right:var(--m)}
+}
+@media(max-width:780px){
+ #frontDesk{left:var(--m);top:60px;gap:6px}
+ #frontDesk .deskLink{font-size:.85rem;padding:0 5px 3px}
+ #frontDesk .deskLink b,#frontDesk .deskLink span{font-size:.85rem}
+ #frontDesk .deskLink canvas{width:22px!important}
+ #visitNow{left:auto;right:var(--m);top:60px;max-width:43vw}
+}
+@media(max-width:620px){
+ #frontDesk{width:calc(100% - 2 * var(--m))}
+ .deskLink{flex:1}
+ #visitNow{top:114px;max-width:80vw;right:auto;left:var(--m);min-height:33px}
+}
+@media(max-width:405px){
+ #frontDesk .deskLink canvas{display:none}
+ #frontDesk .deskLink{padding:0 3px 3px}
+ #media{flex:1.4}
+}

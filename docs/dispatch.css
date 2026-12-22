@@ -1,0 +1,37 @@
+#nav-station{--base:#ffe4bc;--low:#e8a26b}
+#nav-station[data-count]:not(.ready):after{content:attr(data-count);position:absolute;right:-4px;top:-6px;padding:0 5px;font:900 15px/21px "Trebuchet MS",sans-serif;background:#208374;color:#fff5ce;border-radius:5px;border:2px solid var(--ink);box-shadow:0 2px #562536}
+.dispatchTabs,.dispatchAreas{display:flex;align-items:center;gap:8px}
+.dispatchAreas button,.dispatchTabs button{flex:1}
+.zoneTag,.rankNeed{display:inline-block;padding:2px 8px;color:#fff9dc;text-shadow:0 1px #45212e;border:2px solid #3e2533;border-radius:5px;font-size:.9rem;white-space:nowrap}
+.rankNeed{background:#855240;border:0;font-size:.83rem}
+.chosenZone{--base:#ffce6b;--light:#fffaa9;--low:#ee933f}
+.stationBox,.recipeTicket,.orderSlip{padding:12px 14px;background:#fffaf0;border-radius:8px;border:2px solid #cd9054;box-shadow:0 2px #97512530}
+.stationBox{background:#ffe7b7}
+.stationBox>*+*,.recipeTicket>*+*,#orderLive>*+*{margin-top:10px}
+.stationUpgrade,.orderSlip{display:flex;align-items:center;gap:10px}
+.stationUpgrade,.recipeOptions{border-top:2px dashed #dca56b;padding-top:9px}
+.staffRoster{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.staffRoster .item{margin:0;gap:6px;padding:9px}
+.recipeOptions .action{min-height:32px;padding:3px 12px 5px}
+.recipeTicket.stored{background:#efddb3}
+.orderSlip{border-left:6px solid #427864;overflow-wrap:anywhere}
+.orderEta{display:flex;align-items:center;flex-direction:column;color:#226659}
+#planSide .zonePick button{padding:4px 2px;min-height:34px}
+#planSide .zonePick b{padding:1px 6px}
+#planSide .zonePick button.active{--base:#ffcf70;--low:#e99343}
+#planSide .zoneTools button{font-size:.87rem;padding:4px 3px}
+#planSide .planActionLine{position:sticky;bottom:-3px;z-index:2;padding:6px 0 8px;background:#ffefcc;box-shadow:0 -4px 6px #ffefcc,0 7px #ffefcc}
+#planSide .stationMini{display:flex;gap:7px;align-items:center}
+#planSide .stationMini small{flex:1}
+#planSide .stationMini .action{padding:3px 6px;min-height:29px;font-size:.83rem}
+@media(min-width:581px){nav .navbtn{width:clamp(45px,6.6vw,112px)}}
+@media(max-width:650px){
+ .staffRoster{grid-template-columns:1fr}.recipeOptions{flex-wrap:wrap;gap:7px}.recipeOptions .wrap{width:100%}.recipeOptions button{flex:1}
+ .dispatchAreas .action,.dispatchTabs .action{padding:4px;font-size:.83rem}.dispatchAreas button{gap:2px;flex-direction:column}.dispatchAreas button span{font-size:.75rem}
+ .recipeTicket,.stationBox,.orderSlip{padding:9px}.recipeTicket>.row{gap:5px}.recipeTicket>.row canvas{max-width:39px}
+ .stationUpgrade canvas{display:none}
+}
+@media(max-width:580px){nav .navbtn{width:10.5%;font-size:.76rem;letter-spacing:0}nav{gap:2px}.navbtn canvas{width:29px!important}}
+.sectionReport{background:#fffbeb;border:1px solid #d89c56;border-radius:6px;color:#774734;display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:space-between;padding:7px 10px;font-size:.85rem}
+.sectionReport b{color:#295c4e}
+#serverInfo{flex:1}

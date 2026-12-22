@@ -1,0 +1,9 @@
+.dish6{font-size:.88rem;line-height:1.4;color:#6b4532;font-variant-numeric:tabular-nums}
+.dish6>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+.dish6 b{color:#175b51}
+.dish6 span:last-of-type{margin-left:auto}
+.dish6-track{display:flex;margin-top:5px;height:8px;background:#eed8ac;border-radius:3px;overflow:hidden;box-shadow:inset 0 2px #d0ac78}
+.dish6-track i{background:#2b8678;box-shadow:inset 0 2px #51b49a}
+.dish6-track i+i{background:#dd812c;box-shadow:inset 0 2px #ffb841}
+.dish6-detail{display:grid;gap:7px;line-height:1.5}
+@media(max-width:470px){.dish6 span:last-of-type{margin-left:0}}

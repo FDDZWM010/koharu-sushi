@@ -1,0 +1,185 @@
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const navs=[['cook','menu','研发'],['menu','book','菜单'],['planner','plan,map','规划'],['station','orders','调度'],['build','build','装修'],['guests','guests','常客'],['league','badge,cup','大赛'],['ledger','ledger','账本'],['quest','quest','目标']];
+const icon=(kind,size=36)=>'<canvas class="art" data-draw="'+kind+'" style="width:'+size+'px"></canvas>';
+const food=(r,size=54)=>icon('food,'+r.fish+','+r.base+','+r.extra,size),portrait=(id,size=60)=>icon('face,'+id,size),prop=(type,size=42)=>icon('prop,'+type,size);
+const btn=(go,title,style='',disabled=false)=>'<button class="action '+style+'" data-go="'+go+'" '+(disabled?'disabled':'')+'>'+title+'</button>';
+const info=(a,b)=>'<div class="fill"><b>'+a+'</b><div class="sub">'+b+'</div></div>';
+const stat=(a,b)=>'<div class="stat"><small>'+a+'</small><strong>'+b+'</strong></div>';
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
+const hearts=i=>'<span class="hearts">'+('♥'.repeat(Math.min(3,G.book[i].hearts))+'♡'.repeat(Math.max(0,3-G.book[i].hearts)))+'</span>';
+const balance=s=>s.sales+s.tips-s.cost-s.rent;
+let draft,selectedGuest=-1,edited=-1,curTab=0,toastTimer=0;
+function paintIcons(root=document){
+ root.querySelectorAll('[data-ic]').forEach(el=>{el.innerHTML=icon(el.dataset.ic==='advisor'?'badge,advisor':el.dataset.ic,el.dataset.ic==='bell'?43:36);el.removeAttribute('data-ic')});
+ root.querySelectorAll('canvas[data-draw]').forEach(c=>{
+  const [k,a,b,d]=c.dataset.draw.split(',');c.removeAttribute('data-draw');
+  c.width=k==='badge'||k==='plan'?32:k==='face'||k==='prop'?32:24;c.height=k==='badge'||k==='plan'?32:k==='face'?38:k==='prop'?48:k==='food'?18:24;
+  const p=c.getContext('2d');p.imageSmoothingEnabled=false;
+  if(k==='plan')layoutArt(p,16,16,a);
+  else if(k==='badge')badgeArt(p,16,16,a);
+  else if(k==='face')person(p,16,38,+a,'down','idle',.9);
+  else if(k==='food')dishArt(p,12,9,+a,+b,+d,true);
+  else if(k==='prop')propArt(p,16,48,a,.2);
+  else iconArt(p,12,12,k)
+ })
+}
+function toast(text){if(offlineRun||officeRunning)return;$('tip').textContent=text;$('tip').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('tip').classList.remove('show'),2550)}
+function viewLabel(){
+ $('view').innerHTML=(view3?icon('build',39):portrait(24,34))+'<b>'+(view3?'上帝视角':'店内漫步')+'</b>';
+ paintIcons($('view'));$('pad').hidden=!view3||!touchScreen();toolbarCopy();
+}
+function initHud(){
+ $('nav').innerHTML=navs.map(([id,i,label])=>'<button id="nav-'+id+'" class="navbtn" data-go="'+id+'">'+icon(i,44)+'<span>'+label+'</span></button>').join('');
+ paintIcons();viewLabel();hud();
+}
+function hud(){
+ cameraHud();
+ const first=G.gentle&&G.day===1&&!G.fullDesk&&!G.pending&&!inLesson();
+ $('morning').hidden=!first;
+ document.body.classList.toggle('opening',!!first);
+ if(first){
+  const job=nextFirstJob(),tea=G.loyalTea;
+  $('smallTask').textContent=job&&job[1]==='试着送三杯茶'?'给客人送茶 '+tea+'/3':job?.[1]||'领取开店奖励'
+ }
+ $('guideOffer').hidden=!G.guideOffer||!!modal||view3||!!placement||offlineRun||G.pending;
+ let elapsed=Math.floor(G.elapsed/DAY*600)+660;
+ $('day').textContent=season()+' · 第 '+G.day+' 天';
+ $('clock').textContent=Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');
+ $('cash').textContent=shortMoney(G.cash);$('cash').setAttribute('aria-label','余额 '+money(G.cash));$('level').textContent='Lv. '+level();
+ let pc=level()===levels.length?100:100*(G.rep-levels[level()-1])/(levels[level()]-levels[level()-1]);
+ $('repute').style.width=pc+'%';growthMeter(pc);$('speed').textContent=mult+'×';
+ $('hold').classList.toggle('play',paused);$('paused').hidden=!paused||!!modal||!!placement;
+ let wt=G.elapsed<126?'sun':'moon';
+ if($('weather').dataset.mode!==wt){$('weather').innerHTML=icon(wt,37);$('weather').dataset.mode=wt;paintIcons($('weather'))}
+ $('calltxt').textContent=G.rush>0?(handset()?'热闹中':'热闹中 '+Math.ceil(G.rush)):G.cooldown>0?Math.ceil(G.cooldown)+' 秒':handset()?'招揽':'招揽客人';
+ $('call').classList.toggle('wait',G.cooldown>0&&!G.rush);
+ $('case').classList.toggle('ready',councilBadge());
+ towerHud();$('managerLabel').textContent=G.office.on?'托管中':'托管';$('manager').classList.toggle('auto',G.office.on);
+ pressHud();
+ const desk=$('nav-station');desk.classList.toggle('ready',campBadge());
+ if(G.service.tickets.length)desk.dataset.count=G.service.tickets.length;else delete desk.dataset.count;
+ $('nav-league').classList.toggle('ready',(G.career.entry?.day===G.day)||(!G.career.entry&&leagues.some((m,i)=>meetDate(i)===G.day&&!meetLock(i))));
+ let a=objective();$('nav-quest').classList.toggle('ready',(!G.daily&&a[1]>=a[2])||tasks().some((t,i)=>!G.claimed.includes(i)&&t[2]>=t[3]));
+}
+function panel(key,title,kind,body,small=false,keep=false){
+ if(officeRunning||offlineRun)return;
+ const y=keep?$('body').scrollTop:0;
+ modal=key;if(!['cook','course','edit'].includes(key))returnToCourse=false;resetKeys();$('shade').hidden=false;$('xbtn').hidden=key==='end';$('shade').firstElementChild.classList.toggle('small',small);
+ $('heading').innerHTML=icon(kind,34)+title;$('body').innerHTML=body;paintIcons($('shade'));$('body').scrollTop=y;
+ hud();
+}
+function dismiss(){returnToCourse=false;if(G.pending){endPanel();return}modal='';$('shade').hidden=true;save();hud()}
+function cook(seed={}){
+ const pick=makeRecipe(seed.fish??3,Math.max(0,seed.base??0),Math.max(0,seed.extra??0));
+ draft={...pick,custom:''};kitchen()
+}
+function kitchen(keep=false){
+ const t=draft,k=t.fish;
+ const chip=(action,title,sel,disabled=false)=>'<button class="choice '+(sel?'sel':'')+'" data-go="'+action+'" '+(disabled?'disabled':'')+'>'+title+'</button>';
+ const line=(data,key)=>'<div class="choices">'+data.map((n,i)=>chip('mix:'+key+':'+i,n,t[key]===i)).join('')+'</div>';
+ const dup=G.recipes.findIndex(r=>r.fish===k&&r.base===t.base&&r.extra===t.extra);
+ const hints=t.taste>=95?'绝妙搭配！':t.base!==pairings[k][0]?'师傅建议试试'+bases[pairings[k][0]]:'师傅建议试试'+extras[pairings[k][1]];
+ let cost=recipeCost(t);
+ let a='<div class="box">'+food(t,89)+'<div class="fill"><input id="dishname" type="text" aria-label="料理名称" maxlength="12" value="'+esc(t.custom)+'" placeholder="'+esc(t.name)+'"><p class="sub">风味 '+t.taste+' / 99　'+hints+'</p>'+describeRecipe(t)+'</div></div>';
+ a+='<div class="chips">'+fishNames.map((n,i)=>chip('mix:fish:'+i,food({fish:i,base:0,extra:0},45)+(!fishOpen(i)?'Lv.'+lvReq[i]+' '+n:n),i===k,!fishOpen(i))).join('')+'</div>';
+ a+=line(bases,'base')+line(extras,'extra')+priceBlock(t);
+ if(returnToCourse)a+='<div>'+btn('course:'+courseIndex,'返回参赛选菜')+'</div>';
+ a+='<div class="row"><div class="sub">余额 '+money(G.cash)+(dup<0&&active().length>=maxDishes()?'<br>菜单位已满，先存入菜谱':'')+'</div>'+(dup>=0?btn('edit:'+dup,returnToCourse?'选用此配方':'已有配方 · 编辑','mint'):btn('create','研发 '+money(cost),'primary'))+'</div>';
+ panel('cook','寿司研究所','menu',a,false,keep)
+}
+function recipeCost(r){return 480+lvReq[r.fish]*180+r.base*100+(r.extra?120:0)}
+function priceBlock(r){
+ return '<div class="row"><div class="fill"><b>定价 '+money(r.price)+'</b> <span class="'+(r.price>r.fair*1.15?'red':'green')+'">'+(r.price>r.fair*1.15?'容易劝退客人':'每盘赚 '+money(r.price-foodCost(r)))+'</span><div class="sub">成本 '+money(foodCost(r))+' · 建议 '+money(r.fair)+'</div></div>'+btn('price:-30','−')+btn('price:30','＋')+'</div>'
+}
+function editing(i,keep=false){
+ if(!keep){edited=i;draft={...G.recipes[i],custom:G.recipes[i].name}}
+ const r=draft;
+ panel('edit','编辑菜品','book','<div class="center">'+food(r,113)+'</div><input id="dishname" type="text" maxlength="12" value="'+esc(r.custom)+'" placeholder="'+esc(r.name)+'" aria-label="菜品名称"><div class="center">'+extras[r.extra]+' · '+fishNames[r.fish]+' · '+bases[r.base]+'</div>'+describeRecipe(r)+recipeDetail(G.recipes[i])+priceBlock(r)+'<div class="row">'+btn('menu','返回菜单')+btn('update','保存改动','primary')+'</div>',true,keep)
+}
+function build(tab=0,keep=false){
+ curTab=tab;
+ let a='<div class="row"><div class="wrap">'+['设施','店面','移动','扩店','休闲区'].map((s,i)=>btn('build:'+i,s,tab===i?'mint':'')).join('')+'</div><b>'+money(G.cash)+'</b></div>';
+ if(tab===0){
+  a+='<div class="item">'+icon('plan,map',45)+info('地皮与回转带','店面 '+areaOf(G.estate.bounds)+' 格 · 地皮 '+areaOf(G.estate.lot)+' 格')+btn('planner:land','扩建')+btn('planner:belt','改传送带','mint')+'</div>';
+  a+='<div class="item">'+prop('stool',37)+info('回转吧台 · '+capacity()+' / '+seatAllowance(G.estate.bounds,G.seatCount)+' 席在用','当前路线最多容纳 '+floorPlan.maxSeats+' 席。'+(capacity()<seatAllowance(G.estate.bounds,G.seatCount)?'调整路线可启用闲置座椅。':'扩建可获赠座椅。'))+btn('seat',canBuyStool()?money(seatCost()):'满席','primary',!canBuyStool())+'</div>';
+  a+='<div class="sub">点地板格预览摆放，确认后扣款。相同设施的效果不叠加。</div>';
+  a+='<div class="grid">'+Object.entries(facilities).filter(([k,f])=>f[1]&&!isLounge(k)).sort((a,b)=>has(a[0])-has(b[0])).map(([k,[name,cost,desc]])=>'<div class="item" style="margin:0">'+prop(k,36)+info(name,desc)+btn('buy:'+k,money(furnishCost(cost)),has(k)?'':'mint')+'</div>').join('')+'</div>';
+ }else if(tab===1){
+  a+='<div class="box"><div class="fill"><label for="shopname">手作招牌 · 1 到 6 个字</label><input id="shopname" type="text" maxlength="6" value="'+esc(G.shopName)+'"></div>'+btn('rename','挂上招牌','mint')+'</div>';
+  a+='<div class="wrap"><b>暖帘</b>'+['靛青','桃红','竹绿'].map((v,i)=>btn('curtain:'+i,v,G.curtain===i?'mint':'')).join('')+'</div>';
+  a+=themes.map((name,i)=>'<div class="item"><span style="background:'+['#df9857','#eaa0a0','#415577'][i]+';padding:5px 10px;border:2px solid var(--ink);border-radius:6px">'+icon('build',57)+'</span>'+info(name,['日光落在暖色木地板上。','粉色暖帘，春日樱花的颜色。','深色木地板和竹绿暖帘。'][i])+btn('skin:'+i,i===G.theme?'使用中':G.skins.includes(i)?'换上':money(i*i*12500),'mint',i===G.theme)+'</div>').join('');
+ }else{
+  a+='<div class="notice">点选设施，再在店内选一个新位置。可按原价的一半回收付费设施。</div>';
+  a+=Object.entries(G.props).map(([slot,t])=>'<div class="item">'+prop(t,36)+info(facilities[t][0],furnishLabel(slots[slot].x,slots[slot].z)+' · '+facilities[t][2])+btn('move:'+slot,'移动','mint')+(facilities[t][1]?btn('sell:'+slot,'回收'):'')+'</div>').join('')
+ }
+ panel('build','店铺装修','build',a,false,keep)
+}
+function canBuyStool(){return G.seatCount<14&&capacity()<Math.min(floorPlan.maxSeats,seatAllowance(G.estate.bounds,14))}
+function seatCost(){return furnishCost(5500+8200*(G.seatCount-10))}
+function place(type,from=-1){
+ if(from<0&&G.cash<furnishCost(facilities[type][1]))return toast('资金不足，再卖几盘吧');
+ if(from<0&&Object.keys(G.props).length>=slots.length)return toast('店里摆满啦，请先回收一件设施');
+ openPlanner('decor',undefined,{type,from})
+}
+function finishPlace(){if(plot?.mode==='decor')cancelGrid()}
+function guestBook(){
+ let seen=G.book.filter(p=>p.visits).length;
+ let entries=G.book.map((p,id)=>({p,id})).sort((a,b)=>(+!!b.p.visits)-(+!!a.p.visits)||a.id-b.id);
+ panel('guests','街坊图鉴 · '+seen+' / 24','guests','<div class="row"><b>来自远方</b>'+btn('stamps','旅人印章 '+stampCount()+' / 24','mint')+'</div><div class="notice">每次来访，满足一次心愿就能收获一颗心。三心常客每盘多付 ¥60，还能指定邀请。现有 '+regulars()+' 位常客。</div><div class="guests">'+entries.map(({p,id})=>'<button class="choice" data-go="profile:'+id+'"><span style="'+(p.visits?'':'filter:brightness(.35);opacity:.6')+'">'+portrait(id,54)+'</span><b>'+(p.visits?neighbours[id]:'未遇见')+'</b>'+(p.visits?hearts(id):'<small>'+(!fishOpen(faves[id])?'Lv.'+lvReq[faves[id]]+' 来访':fishNames[faves[id]])+'</small>')+'</button>').join('')+'</div>')
+}
+function profile(id){
+ if(invitedGuest(id))return visitorCard(id);
+ selectedGuest=id;let g=guests.find(g=>g.id===id),p=G.book[id],w=wishes(id),r=G.recipes.find(r=>matches(r,id)&&isCustom(r)&&kitchens(r).length);
+ const waiting=g?.state==='wait'&&!g.queued&&!ticketOf(g),complete=g?.liked;
+ const journey=traveller(id);
+ let a=journey?'<div class="box">'+portrait(dinerFace(id),80)+info(dinerName(id),G.stamps?.includes(id)?'已留下家乡印章':'旅行客 · 满足心愿获得家乡印章')+'</div>':'<div class="box">'+portrait(id,80)+info((p.visits?neighbours[id]:'未遇见的街坊')+'　'+hearts(id),(p.visits?stories[id]+'<br>':'')+'到访 '+p.visits+' 次 · 心愿达成 '+p.hearts+' 次')+'</div>';
+ if(p?.last)a+='<div class="notice">'+(p.hearts>=3?'「老样子！上次的':'「还记得那盘')+'<b>'+esc(p.last)+'</b>'+(p.hearts>=3?'，我一直惦记着。」':'吗？那天吃得好开心。」')+'</div>';
+ a+='<div class="item">'+food({fish:w.fish,base:Math.max(0,w.base),extra:Math.max(0,w.extra)},66)+info((complete?'下次心愿':'想吃')+' · '+wishName(id),w.extra<0?(w.base<0?'做法和配料都可以。':'配料不限。'):'认准这个味道。')+(!r&&fishOpen(w.fish)?btn('wish','去配菜','mint'):'')+'</div>';
+ if(g){
+  const state={in:'正在入座',out:'正要回家',eat:'正在享用',wait:'正在等餐'}[g.state];
+  a+='<div class="notice">'+(complete?'今天的心愿实现了！':state)+'　已吃 '+g.count+' 盘 · 已付 '+money(g.tip)+'</div>';
+  if(g.state!=='out'){
+   const expensive=r&&r.price>r.fair*1.3;
+   a+='<div class="wrap">'+btn('tea',g.tea?'已送茶':'送一杯茶','mint',g.tea)+(r&&!complete?btn('serve',expensive?'定价过高':waiting?'心愿单 +¥50':state,'primary',!waiting||expensive):'')+'</div><div class="sub">送茶会增加耐心和小费机会。单点由合格厨师制作，送达后结算。</div>';
+  }
+  a+=guestTicket(g);
+ }else if(p?.hearts>=3)a+=btn('invite',G.preferred===id?'已预约':'邀请下次到店','mint',G.preferred===id);
+ else if(!fishOpen(w.fish))a+='<div class="sub">达到 Lv.'+lvReq[w.fish]+' 后会来到店里。</div>';
+ a+='<div>'+(journey?btn('stamps','旅人印章册'):btn('guests','街坊图鉴'))+'</div>';panel('profile',journey?dinerName(id):p.visits?neighbours[id]:'街坊的心愿','guests',a,true)
+}
+function ledgerBlock(s){
+ let top=Object.keys(s.top).sort((a,b)=>s.top[b]-s.top[a])[0],best=top===undefined?'暂无':esc(G.recipes[top].name)+' × '+s.top[top];
+ return '<div class="kpis">'+stat('接待',s.guests+' 人')+stat('卖出',s.orders+' 盘')+stat('经营净利',money(balance(s)))+'</div><div class="notice">'+row('畅销第一',best)+(s.passed!=null?row('门前经过 / 进店用餐',s.passed+' / '+(s.turns||0)+' 人'):'')+(s.tourists?row('其中旅行客',s.tourists+' 人'):'')+row('心愿达成',s.hits+' 次')+row('单点送达 / 跨区',s.custom+' / '+s.cross+' 盘')+row('普通带 / 人工 / 特急',s.ordinary+' / '+s.manual+' / '+s.express+' 盘')+row('高级料理',s.premium+' 盘')+row('休闲收入（已计入附加收入）',money(s.leisure))+(s.dropped?row('订单未送达',s.dropped+' 单'):'')+row('空手离店',s.missed+' 人')+'</div><div>'+row('寿司销售',money(s.sales))+row('小费和附加收入',money(s.tips))+row('食材支出','−'+money(s.cost))+row('当日租金','−'+money(s.rent))+'<div class="line"></div>'+row('置地、装修、研发、人才与推广净支出',money(s.invest))+row('额外奖励',money(s.bonus))+row('现金变动',money(balance(s)+s.bonus-s.invest))+'</div>'
+}
+function ledger(){
+ let a=row('当前余额',money(G.cash))+'<div class="row">'+info('累计营业额 '+money(G.career.sales),'累计寿司销售，含今日，不含小费。')+btn('advisors','顾问招聘','mint')+'</div>'+ledgerBlock(G.stats)+'<div class="sub">租金打烊时扣除。净利只计营业收支，研发、装修与奖励另列。</div>';
+ if(G.history.length)a+='<div class="line"></div><b>最近 28 天</b><div>'+G.history.map(s=>row('第 '+s.day+' 天 · '+s.orders+' 盘',money(balance(s))+(s.shopXP!=null?' · 经验 +'+s.shopXP:''))).join('')+'</div>';
+ panel('ledger','第 '+G.day+' 天的账本','ledger',a,true)
+}
+function prize(n,desc,i,total,amt,id,claimed){
+ return '<div class="item">'+info(n,desc+' · '+Math.min(i,total)+' / '+total)+btn('claim:'+id,claimed?'已领取':(i>=total?'领取 ':'')+money(amt),'mint',i<total||claimed)+'</div>'
+}
+function quests(keep=false){
+ const d=objective();
+ let a=firstSteps()+growthMini();
+ a+='<div class="wrap">'+btn('league','寿司大赛','mint')+btn('crew','厨师进修')+btn('advisors','顾问招聘')+btn('build:3','扩店')+'</div>';
+ a+=prize('今日委托',d[0],d[1],d[2],1200,-1,G.daily);
+ a+=tasks().map((t,i)=>prize(...t,i,G.claimed.includes(i))).join('');
+ panel('quest','经营目标','quest',a,false,keep)
+}
+function endPanel(){
+ let a=(G.guideOffer?openingHelp():'')+growthNote()+pressEvening()+ledgerBlock(G.stats);
+ if(G.career.results[0]?.day===G.day)a=matchRecap(G.career.results[0])+a;
+ else if(G.career.entry)a+='<div class="notice">已报名第 '+G.career.entry.day+' 天的'+ribbon(G.career.entry.tier)+'，由'+chefs[G.career.entry.chef].name+'出赛。</div>';
+ a+='<div class="row"><b>余额 '+money(G.cash)+'</b>'+btn('next','第 '+(G.day+1)+' 天开店','primary')+'</div>';
+ a+='<div class="center">'+btn('settings','设置与存档')+'</div>';
+ panel('end','打烊啦 · 第 '+G.day+' 天','moon',a,true)
+}
+function settings(){
+ const full=document.fullscreenEnabled&&document.documentElement.requestFullscreen&&!installedApp();
+ const a=openingHelp()+(G.fullDesk&&G.gentle&&G.day===1&&!G.pending?btn('simpleDesk','切换到入门工具栏'):'')+appRibbon()+storeControls()+'<div class="wrap">'+btn('sound','音乐与音效 '+(audioOn?'开':'关'),audioOn?'mint':'')+(full?btn('full',document.fullscreenElement?'退出全屏':'全屏'):'')+'</div>'+
+ '<details class="notice manual"><summary><b>店长手记 · 玩法与操作</b></summary><p>点上方星星查看百级成长。打烊才结算，三层合计每天最多 100 点。菜单中的熟练度增加小费，厨艺门槛决定能否制作。</p><p>点店内厨师，或进入「规划 → 厨师站位」。只有紧贴本区回转带的绿色工位能出餐。点绿色格移动，面前的金色箭头标出出餐口。转角可点相邻带面选择朝向，也可点本人或按 R 切换。设施也能按格摆放，门口和座位旁要留出过道。</p><p>在「规划」里点选地块。新店从 B1 起步，沿上下左右购地，角落也能买。已买空地不收日租，施工时须与本层店面共边，楼上还需下层支撑。在「回转带设计」里选双区或添加独立回路，点应用后去「调度」分派厨师。</p><p>厨师等级必须达到料理要求。在「菜单」切换回转、单点、两用。店铺 Lv.12 可安装上层专送，Lv.29 可开跨区快轨。在「装修 → 休闲区」给候位客人安排活动。</p><p>点击「面试」约谈应聘者。店面越大、等级与名气越高，来面试的师傅就越出色。点击「名气」看网络留言、城市报纸和来访日程。食评有明访也有暗访，影响名气和客流。所有报道、广告和名人均为游戏内虚构内容。</p><p>点击右上角公文包查看顾问招聘条件。点楼层按钮切换与加盖楼层，共用资金与菜单，每层需配置厨师。点击「托管」授权副店长。「大赛」可以管理厨师、参赛和查战绩。</p><p>新店首日默认半速，点速度可以在半速、正常、两倍和四倍之间切换。点街上的行人可以单独招揽，账本会记录经过与进店人数。</p><p>每天 11:00 到 21:00 营业。师傅会自动补菜，点顾客可以送茶或帮忙点单。研发时试着搭配师傅推荐的配料。</p><p>点击上方时钟旁的按钮暂停或加速。手机上单指拖动、双指缩放。漫步时左手控制摇杆，右手拖动环顾。电脑上按 V 切换视角、空格暂停、Esc 返回，滚轮缩放，WASD 行走。</p></details>'+
+ '<div class="row"><span class="sub">小春寿司屋 · V15</span>'+btn('reset','重新开店')+'</div>';
+ panel('settings','小春寿司屋 · 设置','build',a,true);showConnection()
+}

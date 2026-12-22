@@ -1,0 +1,6 @@
+.craft-row{display:block;padding:5px 0;margin:2px 0;font-size:.875rem;font-variant-numeric:tabular-nums;color:#70412e;line-height:1.35}
+.craft-label{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:space-between;align-items:center}
+.craft-label b,.craft-note b{color:#216556}
+.craft-track{display:block;margin:4px 0;overflow:hidden;border:1px solid #935c3e;border-radius:3px;background:#f7e0bb;box-shadow:inset 0 2px #be834c3d}
+.craft-track i{display:block;height:6px;background:#33816f;box-shadow:inset 0 2px #82d2a0}
+.craft-note{padding:8px 12px;background:#e6f4dc;border:2px solid #58906c;border-radius:7px;color:#66362b;font-size:.94rem}

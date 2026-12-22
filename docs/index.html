@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#472437">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小春寿司屋">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" sizes="192x192" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>小春寿司屋 · 职人工坊</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="planner.css">
+<link rel="stylesheet" href="camp.css">
+<link rel="stylesheet" href="lounge.css">
+<link rel="stylesheet" href="dispatch.css">
+<link rel="stylesheet" href="talent.css">
+<link rel="stylesheet" href="buzz.css">
+<link rel="stylesheet" href="press.css">
+<link rel="stylesheet" href="council.css">
+<link rel="stylesheet" href="insight.css">
+<link rel="stylesheet" href="office.css">
+<link rel="stylesheet" href="towerui.css">
+<link rel="stylesheet" href="life.css">
+<link rel="stylesheet" href="apprentice.css">
+<link rel="stylesheet" href="recipe6.css">
+<link rel="stylesheet" href="growth.css">
+<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="lesson.css">
+<link rel="stylesheet" href="deeds.css">
+<link rel="stylesheet" href="workgrid.css">
+<link rel="stylesheet" href="camera.css">
+</head>
+<body>
+<canvas id="world" aria-label="小春寿司屋，点厨师安排工位，点顾客招待，拖动地图查看店面"></canvas>
+<div id="hud">
+ <div class="edge left">
+  <div class="frame status">
+   <button class="raw date" data-go="ledger" aria-label="今天的经营状况"><span id="weather"></span><span><b id="day"></b><strong id="clock"></strong></span></button>
+   <i></i>
+   <button id="hold" aria-label="暂停或继续" class="raw" data-go="pause"><span></span></button>
+   <button id="speed" class="raw" data-go="speed" aria-label="切换速度">1×</button>
+  </div>
+ </div>
+ <div class="edge right">
+  <div class="frame status capital">
+   <button class="raw money" data-go="ledger"><span data-ic="coin"></span><strong id="cash"></strong></button><i></i>
+   <button class="raw lv" data-go="growth" title="店铺成长与解锁日程"><span data-ic="star"></span><span><b id="level"></b><span class="bar"><u id="repute"></u><u id="estimate"></u></span></span></button>
+  </div>
+  <button class="frame options" id="case" data-go="advisors" aria-label="顾问" title="顾问招聘与经营建议"><span data-ic="advisor"></span></button>
+  <button id="gearBtn" class="frame options" data-go="settings" aria-label="设置与存档"><span class="gear"></span></button>
+ </div>
+
+ <div id="morning" hidden>
+  <button class="frame" data-go="smallGoal"><span data-ic="quest"></span><b id="smallTask"></b><span aria-hidden="true">›</span></button>
+  <button class="frame" data-go="fullDesk">全部功能</button>
+ </div>
+ <div id="frontDesk">
+  <button class="frame deskLink" id="recruit" data-go="talent" title="面试与职人性格"><span data-ic="talent"></span><b>面试</b></button>
+  <button class="frame deskLink" id="media" data-go="press" title="知名度、食评、名人和广告"><span data-ic="press"></span><span>名气 <b id="fameScore"></b></span></button>
+ <div id="moreDesk">
+  <button id="manager" class="frame deskLink" data-go="office" title="副店长和顾问"><span data-ic="office"></span><b id="managerLabel">托管</b></button>
+  <button id="storeys" class="frame deskLink" data-go="tower" title="楼层与加建"><span data-ic="build"></span><b id="floorValue">1 楼</b></button>
+ </div>
+ </div>
+ <button hidden id="visitNow" class="frame" data-go="press"></button>
+ <div id="paused" class="frame" hidden>休息中</div>
+ <div id="walkHelp" hidden>WASD 移动 · 拖动环顾 · V 返回</div>
+ <div id="pad" hidden><div></div></div>
+ <div id="cameras" role="group" aria-label="观察店铺">
+  <div id="orbitKeys" hidden>
+   <button data-go="camera:left" aria-label="向左转动镜头" title="左转 45° · Q">↶</button>
+   <button data-go="camera:home" id="yaw" title="重置镜头" aria-label="重置镜头">45°</button>
+   <button data-go="camera:right" aria-label="向右转动镜头" title="右转 45° · E">↷</button>
+   <button data-go="camera:pan" id="shiftMap">平移</button>
+  </div>
+  <button data-go="camera:orbit" id="ringView" title="切换旋转视角 · R">
+   <svg width="24" height="22" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 8l7-5 7 5v9H6Z" fill="#e17b44" stroke="#ffe6ab"/><path d="M11 17v-5h4v5" stroke="#ffe8ac"/><path d="M3 11C-3 17 7 22 16 20c9-2 10-6 6-9M4 16l-1-5 5 1"/></svg><b id="ringText">旋转</b>
+  </button>
+  <button data-go="camera:watch" id="watchCook" title="观察师傅做寿司 · C"><span data-ic="face,24"></span><b>看师傅</b></button>
+ </div>
+ <aside id="closeUp" hidden aria-label="厨师特写">
+  <div class="watchHeader"><span id="cookTitle"></span><button data-go="camera:hide" aria-label="收起特写">×</button></div>
+  <canvas id="counterCam" width="400" height="210" aria-label="师傅的实时料理台"></canvas>
+  <div class="watchBottom"><button data-go="camera:prev" aria-label="上一位厨师">‹</button><div><span id="mealName"></span><b id="workPhase"></b></div><button data-go="camera:next" aria-label="下一位厨师">›</button></div>
+  <div class="workBar"><i id="workPC"></i></div>
+ </aside>
+ <div id="dock">
+  <button class="frame view" data-go="view" title="V 切换视角" id="view"></button>
+  <button id="lens" class="frame" data-go="lens" aria-label="缩小到全景"><svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><path d="M8 12h8m-4-4v8" id="lensMark"/></svg><b>全景</b></button>
+  <nav id="nav" aria-label="店铺管理"></nav>
+  <button class="frame call" data-go="call" id="call"><span data-ic="bell"></span><b id="calltxt">招揽客人</b></button>
+ </div>
+</div>
+<aside id="guideOffer" class="frame" hidden><button data-go="practice">体验开店教学</button><button data-go="later" aria-label="收起教学提示">×</button></aside>
+<section id="lesson" class="frame" hidden aria-live="polite" aria-label="开店教学"></section>
+<div id="backToShop" hidden><div class="frame"><b>副店长正在整理离店账本</b><p id="awayStatus"></p><button class="action" data-go="backNow">现在接管</button></div></div>
+<div id="tip" role="status"></div>
+<div id="placebar" hidden class="frame"><span id="placetxt"></span><button class="action" data-go="cancel">取消</button></div>
+<section id="planner" hidden role="dialog" aria-modal="true" aria-label="店铺规划">
+ <div id="planHead"></div>
+ <div id="planDesk">
+  <div id="planMap">
+   <canvas id="planBoard" aria-label="店铺和相邻地皮规划图"></canvas>
+   <div id="planMarks"></div>
+  </div>
+  <aside id="planSide" class="frame"></aside>
+ </div>
+</section>
+<div id="shade" hidden>
+ <section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <header><div id="heading"></div><button id="xbtn" data-go="close" class="action" aria-label="关闭">×</button></header>
+  <div class="body" id="body"></div>
+ </section>
+</div>
+<input type="file" accept=".json,application/json" id="import" hidden>
+<script defer src="art.js"></script>
+<script defer src="people.js"></script>
+<script defer src="extras.js"></script>
+<script defer src="room.js"></script>
+<script defer src="model.js"></script>
+<script defer src="render3.js"></script>
+<script defer src="actors3.js"></script>
+<script defer src="dishes3.js"></script>
+<script defer src="garden3.js"></script>
+<script defer src="interior3.js"></script>
+<script defer src="props3.js"></script>
+<script defer src="track3.js"></script>
+<script defer src="walk.js"></script>
+<script defer src="trophies.js"></script>
+<script defer src="growth.js"></script>
+<script defer src="core.js"></script>
+<script defer src="career.js"></script>
+<script defer src="layout.js"></script>
+<script defer src="furnishing.js"></script>
+<script defer src="parcels.js"></script>
+<script defer src="layoutart.js"></script>
+<script defer src="belt.js"></script>
+<script defer src="map.js"></script>
+<script defer src="ui.js"></script>
+<script defer src="management.js"></script>
+<script defer src="editdraw.js"></script>
+<script defer src="atlas.js"></script>
+<script defer src="deedmap.js"></script>
+<script defer src="planner.js"></script>
+<script defer src="floors.js"></script>
+<script defer src="stations.js"></script>
+<script defer src="workgrid.js"></script>
+<script defer src="service.js"></script>
+<script defer src="kitchen.js"></script>
+<script defer src="dispatch.js"></script>
+<script defer src="sections.js"></script>
+<script defer src="camp.js"></script>
+<script defer src="lounge.js"></script>
+<script defer src="faces5.js"></script>
+<script defer src="talent.js"></script>
+<script defer src="buzz.js"></script>
+<script defer src="press.js"></script>
+<script defer src="headlines.js"></script>
+<script defer src="hr.js"></script>
+<script defer src="deputy.js"></script>
+<script defer src="storeys.js"></script>
+<script defer src="towerui.js"></script>
+<script defer src="council.js"></script>
+<script defer src="office.js"></script>
+<script defer src="insight.js"></script>
+<script defer src="away.js"></script>
+<script defer src="apprentice.js"></script>
+<script defer src="recipe6.js"></script>
+<script defer src="phone.js"></script>
+<script defer src="street.js"></script>
+<script defer src="lesson.js"></script>
+<script defer src="craft.js"></script>
+<script defer src="dining.js"></script>
+<script defer src="detail.js"></script>
+<script defer src="camera.js"></script>
+<script defer src="game.js"></script>
+</body>
+</html>

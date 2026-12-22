@@ -1,0 +1,101 @@
+/* Shared square-tile studio. The same layout is used for furnishing and posts. */
+#planHead .planToggle button {gap:6px;white-space:nowrap;line-height:1.1}
+#planHead .planToggle button span {margin-left:-6px}
+#planHead .planToggle canvas {max-height:31px;object-fit:contain}
+#planHead .decorTitle{color:var(--paper);text-shadow:0 2px var(--ink);font-size:1.15rem}
+.workGrid #planSide{padding:clamp(12px,1.2vw,18px);background:linear-gradient(#fff6d8,#ffedc5)}
+.workGrid #planSide>*+*{margin-top:15px}
+.gridMapBar,.gridMapBar>div,.gridBtns,.crewLine,.dropInfo,.facingRow,.gridCrew,.cookChip{display:flex;align-items:center;gap:8px}
+.gridMapBar{position:absolute;top:9px;left:9px;right:9px;justify-content:space-between}
+.gridMapBar>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#422338ed;color:#fff2c6;padding:6px 12px;border:2px solid #281328;border-radius:6px;font-size:.93rem;box-shadow:0 2px #3219276b}
+#planMarks .gridMapBar .action{padding:3px 9px 5px;min-height:34px;font-size:.89rem;border-width:2px;box-shadow:inset 0 2px var(--light),inset 0 -4px var(--low),0 3px var(--ink)}
+#planMarks .gridMapBar button[aria-label]{width:37px;font-size:1.19rem}
+.workGrid .crewLine{justify-content:space-between;font-weight:800;font-size:1.1rem}
+.crewLine small,.crewLine span{font-size:.87rem;color:#924328}
+.workGrid .gridCrew{align-items:stretch;gap:7px;overflow-x:auto;position:relative;scrollbar-width:thin;padding:0 0 5px;max-width:100%;touch-action:pan-x}
+.gridCrew .cookChip{padding:4px 8px 5px 6px;flex:1;min-width:109px;justify-content:center;gap:6px;line-height:1.25;font-weight:900;color:var(--ink);background:#ffe5ac;border:2px solid #865237;box-shadow:inset 0 2px #fff8d4,inset 0 -3px #f4c176,0 2px #813f31;border-radius:7px;cursor:pointer;font-size:.94rem;white-space:nowrap}
+.gridCrew .cookChip small{display:block;font-size:.78rem;margin-top:3px}
+.gridCrew .cookChip.chosen{background:#a4e4c6;box-shadow:inset 0 2px #e4ffe9,inset 0 -3px #74c59e,0 2px #275c58;border-color:#286352;color:#153e37}
+.workGrid .cookPlace{border-top:2px dashed #d7a86d;padding-top:14px}
+.workGrid .facingRow{margin:12px 0 17px}
+#planSide .facingRow .action{flex:1;font-size:1rem;gap:4px;min-width:0;min-height:43px;line-height:1;padding-inline:4px}
+.facingRow strong{font:900 1.3em/1 system-ui}
+.workGrid .dropInfo{display:flex;line-height:1.4;gap:7px;background:#fff9df;border-radius:6px;border:1px solid #e5bd84;font-size:.91rem;padding:9px 8px;flex-wrap:wrap}
+.dropInfo .zoneTag{font-size:.86rem;line-height:1.45;white-space:nowrap}
+.dropInfo span{color:#176757;font-size:.8rem;margin-left:auto}
+.workGrid .gridBtns>.action{flex:1;white-space:nowrap}
+#planSide .gridSave .action.primary{flex:2.35;padding-inline:7px}
+#planSide .gridSave .action{min-height:42px;padding-inline:6px}
+.workGrid .gridHint,.gridAsk{font-size:.91rem;line-height:1.65}
+.gridHint{color:#69442d;font-weight:700}
+.gridHint.red{color:#9a2628}
+.workGrid .rideNote{background:#d8f1cf;color:#175949;border:1px solid #7fb492;border-radius:5px;font-size:.86rem;padding:6px 8px;font-weight:700;line-height:1.5}
+.workGrid .rideNote.longRide{background:#ffe2c7;color:#8f331b;border-color:#db8b59}
+#planSide .distanceText{border-block:2px dashed #d6a56d;padding:8px 0;font-size:.89rem}
+.distanceText .row{margin:3px 0}
+.gridAsk{padding:13px;border:2px solid #d9a46d;border-radius:7px;background:#fffaf0}
+.gridAsk>*+*{margin-top:13px}
+.gridObject{background:#fff8e4}
+@media(min-width:811px) and (max-width:1100px){
+ #planHead .planToggle button{font-size:.9rem;padding-inline:9px}
+ #planHead .planToggle button canvas{display:none}
+}
+@media(max-width:810px),(max-height:540px){
+ #planHead .planToggle button span,#planHead .planToggle button canvas{display:none}
+ .workGrid #planSide{padding:10px 11px 16px}
+ .workGrid #planSide>*+*{margin-top:10px}
+ .workGrid .crewLine{font-size:1rem}
+ .workGrid .crewLine small,.workGrid .crewLine span{font-size:.8rem}
+ .workGrid .cookPlace{padding-top:8px}
+ .workGrid .facingRow{margin:9px 0 12px}
+ .workGrid .dropInfo{padding:6px;font-size:.86rem;gap:5px}
+ .workGrid .gridHint{font-size:.82rem}
+ #planSide .gridSave .action,#planSide .facingRow .action{min-height:38px;padding-block:3px 5px}
+ .workGrid .gridBtns{gap:6px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #planner.workGrid #planDesk{grid-template-rows:min(101vw,49%) minmax(0,1fr);gap:11px}
+ #planner.furnishGrid #planDesk{grid-template-rows:min(118vw,58%) minmax(0,1fr)}
+ #planHead .planToggle{gap:5px}
+ #planHead .planToggle button{padding-inline:8px;font-size:.84rem}
+ #planHead .deedCount{display:none}
+ #planHead .planCoins{font-size:.78rem}
+ #planner .gridMapBar{top:6px;left:6px;right:6px}
+ .gridMapBar>b{font-size:.81rem;padding-inline:7px}
+ .workGrid .gridCrew{gap:6px}
+ .gridCrew .cookChip{min-width:99px;font-size:.92rem}
+ .workGrid .gridCrew+.cookPlace{margin-top:3px!important}
+ .workGrid #planSide>.crewLine:first-child{display:none}
+ .workGrid #planSide>.gridCrew{margin-top:0}
+}
+@media(max-width:380px){
+ #planHead .planToggle button{font-size:.78rem;padding-inline:5px}
+ #planHead .planCoins{font-size:.69rem}
+ #planHead .planToggle{gap:4px}
+ #planMarks .gridMapBar .action{padding-inline:6px}
+ .gridMapBar>b{font-size:.74rem;padding-inline:5px}
+ .gridMapBar,.gridMapBar>div{gap:4px}
+}
+@media(max-height:500px){
+ #planner.workGrid #planDesk{grid-template-columns:minmax(0,1fr) clamp(248px,37%,350px)}
+ .workGrid #planSide>.crewLine:first-child{display:none}
+ .workGrid #planSide>.gridCrew{margin-top:0}
+ .workGrid .gridCrew+.cookPlace{margin-top:3px!important}
+ .gridCrew .cookChip canvas{max-width:27px}
+ .gridCrew .cookChip{min-width:94px;font-size:.86rem}
+ #planSide .gridSave .action.primary{font-size:.86rem}
+}
+#planSide .facingRow .action:disabled {
+ background:#e0dacf;color:#72685d;border-color:#aa9f8d;
+ box-shadow:inset 0 -3px #cdc5b9;opacity:1
+}
+@media(max-width:380px) and (max-height:650px),(max-height:360px) {
+ .workGrid .cookPlace{padding-top:5px}
+ .workGrid .facingRow{margin:6px 0 9px}
+ .workGrid .dropInfo{padding:4px 6px}
+ .workGrid #planSide>.gridSave{margin-top:7px}
+}
+
+#planSide .dropInfo .action{margin-left:auto;min-height:33px;padding:4px 10px;font-size:.87rem;line-height:1.2}
+.workGrid .dropInfo{min-height:46px}
+@media(max-width:370px){#planSide .dropInfo .action{padding-inline:5px;font-size:.8rem}}

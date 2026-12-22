@@ -1,0 +1,233 @@
+/* Keep the artwork full bleed and place controls inside the usable screen. */
+:root{
+ --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+ --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+ --side-l:max(var(--m),var(--sal));--side-r:max(var(--m),var(--sar));
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+html,body{overscroll-behavior:none;-webkit-user-select:none}
+body{position:fixed;inset:0}
+#world,#hud,#planBoard,button{-webkit-touch-callout:none}
+#world,#hud,#shade,#planner{height:100dvh}
+#lens{display:none}
+#lens svg{pointer-events:none;flex:none}
+input[type=text]{font-size:16px;-webkit-user-select:text;user-select:text}
+#shade{padding: max(6px,var(--sat)) max(6px,var(--sar)) max(14px,var(--sab)) max(6px,var(--sal));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.panel{max-width:100%;max-height:min(90dvh,100%);min-width:0}
+.body,#planSide{-webkit-overflow-scrolling:touch;touch-action:pan-y;overflow-wrap:anywhere}
+#planner{padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+#planHead .planCoins{white-space:nowrap}
+#placebar{bottom:calc(var(--sab) + 14px);width:max-content;max-width:calc(100% - var(--sal) - var(--sar) - 14px)}
+#tip{top:max(13%,calc(var(--sat) + 8px));max-width:calc(100vw - var(--sal) - var(--sar) - 20px)}
+#walkHelp,#paused{pointer-events:none}
+#backToShop{padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+#gearBtn{flex:none}
+#lens[data-wide=yes]{--base:#a1e2c1;--low:#52ae8b;--light:#e5fff0}
+@media(pointer:coarse){button:hover:not(:disabled){filter:none}.navbtn:hover:not(:disabled){transform:none}.navbtn:active:not(:disabled){transform:translateY(2px)}}
+@media(max-width:1024px),(max-height:540px){
+ :root{--m:7px;--top:calc(var(--sat) + 6px);--bottom:calc(var(--sab) + 11px);--row:clamp(44px,6.7dvh,58px)}
+ .left{left:var(--side-l)}.right{right:var(--side-r)}
+ .edge{top:var(--top);gap:5px}
+ .status,.options{height:44px;gap:1px;padding:0 3px 2px}
+ .options,#case{width:42px}.gear{scale:.84}
+ .raw{padding:0 2px;gap:3px}
+ .date b{font-size:.77rem;white-space:nowrap}.date strong,#speed{font-size:1rem}
+ .money strong{font-size:.93rem;letter-spacing:0}
+ .capital .lv{display:flex}.lv b{font-size:.85rem;white-space:nowrap}
+ .lv span.bar{width:43px}
+ #hold,#speed{min-width:38px}
+ #hold span{height:16px;width:14px;border-inline-width:5px}
+ #case canvas,.options canvas{width:28px!important}
+ .raw canvas{width:23px!important;height:auto!important}
+ #frontDesk .deskLink{gap:4px;min-height:42px;height:44px;padding:0 6px 3px}
+ #frontDesk .deskLink b,#frontDesk .deskLink span,#media b{font-size:.9rem}
+ #dock{
+  left:var(--side-l);right:var(--side-r);bottom:var(--bottom);
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:stretch
+ }
+ #dock #nav{display:contents}
+ #dock #lens,#dock .view,#dock .call,#dock .navbtn{
+  width:100%;min-width:0;height:var(--row);display:flex;flex-direction:column;
+  font-size:.875rem;letter-spacing:0;line-height:1.15;gap:0;padding:0 1px 3px;white-space:nowrap;
+  border-width:2px;box-shadow:inset 0 2px var(--light),inset -2px -3px var(--low),0 2px var(--foot),0 4px var(--ink)
+ }
+ #dock .call b,#dock .view b,#dock #lens b{font-size:inherit;line-height:1.15}
+ #dock .navbtn .art,#dock .view .art,#dock .call span .art,#lens svg{width:clamp(21px,3.5dvh,31px)!important;height:auto!important}
+ #dock .view .art{max-height:calc(var(--row) - 22px);object-fit:contain}
+ #dock .call span{display:flex}
+ #nav-station[data-count]:not(.ready):after,.navbtn.ready:after{top:-6px;right:-4px;z-index:1;font:900 13px/16px Arial;min-width:17px;width:auto;height:auto;padding:0 3px}
+ #pad{left:calc(var(--side-l) + 8px);bottom:calc(var(--bottom) + var(--row) + 14px);scale:.88;transform-origin:bottom left}
+ #walkHelp{bottom:calc(var(--bottom) + var(--row) + 15px);max-width:60vw;font-size:.88rem}
+ #visitNow{min-height:38px;top:calc(var(--top) + 54px);left:var(--side-l);right:auto;max-width:42vw;font-size:.875rem;padding:3px 8px 5px;line-height:1.2}
+ #visitNow canvas{width:21px!important}
+ #xbtn{width:42px;height:40px;min-height:40px;flex:none}
+ .panel{max-height:100%}header{padding:5px 10px 9px}
+ .body .action{min-height:41px}
+ #planHead .planExit{min-width:38px;min-height:38px}
+ #planSide .action{min-height:38px}
+}
+@media(min-width:601px) and (max-width:1024px),(min-width:521px) and (max-height:540px) and (orientation:landscape){
+ #frontDesk{width:auto;top:var(--top);gap:5px;left:calc(var(--side-l) + 155px);right:calc(var(--side-r) + 230px)}
+ #frontDesk .deskLink{flex:1;min-width:0;padding-inline:1px}
+ #frontDesk #media{flex:1.55}
+ #frontDesk .deskLink canvas,.date>span:first-child,.status i{display:none}
+ .status .date>span+span{display:grid}
+ .capital .lv span:first-child,.money>span{display:none}
+ .status:not(.capital){width:149px;justify-content:space-around}
+ .date b{font-size:.72rem}
+ #hold,#speed{min-width:34px}
+ .capital{width:130px;justify-content:space-between}
+ #storeys{margin:0}
+ #lens svg,#dock .view .art,#dock .call span .art,#dock .navbtn .art{max-width:25px!important}
+}
+@media(min-width:521px) and (max-width:754px) and (orientation:landscape){
+ #frontDesk .deskLink b,#frontDesk .deskLink span,#media b{font-size:.81rem}
+ .options,#case{width:37px}
+ #frontDesk{right:calc(var(--side-r) + 217px);left:calc(var(--side-l) + 149px);gap:4px}
+ .status:not(.capital){width:144px}
+ #dock{gap:4px}
+}
+@media(max-height:450px){
+ #planHead{height:auto;padding:4px 8px 7px}
+ #planHead #planTitle{display:none}#planSide .action{min-height:36px}
+ #planDesk{--p:7px;grid-template-columns:minmax(0,1fr) minmax(237px,36%)}
+ #planSide{padding:8px 7px 15px}
+ #planSide .planHeading{font-size:1rem}
+ #planSide .planActionLine{position:relative}
+ #planSide .templates button,#planSide .tools.slim button{flex-direction:row}
+ #planSide .planHeading canvas{max-width:22px!important}
+ #planSide .templates canvas{max-width:42px}
+ #planSide .modeRow button canvas{display:none}
+ #pad{scale:.75;bottom:calc(var(--bottom) + var(--row) + 10px)}
+ #walkHelp{padding:4px 8px}
+ #heading{font-size:1.03rem}
+ header{padding:3px 8px 7px}
+ #visitNow{font-size:.81rem;max-width:31vw}
+ .zoneFlag{font-size:.77rem}
+ .planStamp,.planLegend,.planFinish{font-size:.75rem;line-height:1.1}
+}
+@media(max-width:600px) and (orientation:portrait),(max-width:520px){
+ :root{--row:clamp(49px,7.1dvh,59px)}
+ .capital .lv,.capital .money,.raw.date{flex:0 1 auto}
+ .capital .lv{display:flex;min-width:44px}
+ .status i,.capital .lv span:first-child,.capital .money>span,.date>span:first-child{display:none}
+ .status{gap:0;padding-inline:2px}
+ .status:not(.capital){width:clamp(142px,40vw,179px);justify-content:space-evenly}
+ #speed,#hold{min-width:clamp(33px,9.8vw,44px)}
+ .date b{font-size:.72rem}.lv b{font-size:.82rem}
+ .capital{justify-content:space-around;flex:1;min-width:0}
+ .money strong{font-size:.94rem}
+ .right{left:calc(var(--side-l) + clamp(142px,40vw,179px) + 6px)}
+ #frontDesk{top:calc(var(--top) + 53px);left:var(--side-l);right:calc(var(--side-r) + 48px);width:auto;gap:6px}
+ #frontDesk .deskLink{flex:1;min-width:0;height:42px;padding-inline:2px;gap:2px}
+ #frontDesk .deskLink canvas{display:inline-block;width:22px!important;height:auto!important}
+ #frontDesk #media{flex:1.5}
+ #frontDesk .deskLink b,#frontDesk .deskLink span,#media b{font-size:.875rem}
+ #case{position:absolute;top:53px;right:0;height:42px}
+ #visitNow{top:calc(var(--top) + 105px);max-width:80vw;padding:3px 8px 6px;min-height:36px}
+ #dock{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 5px}
+ #dock .view{grid-column:1;grid-row:2}
+ #dock #lens{grid-column:2;grid-row:2}
+ #dock .call{grid-column:6;grid-row:2}
+ #dock #nav-league{grid-column:3;grid-row:2}
+ #dock #nav-ledger{grid-column:4;grid-row:2}
+ #dock #nav-quest{grid-column:5;grid-row:2}
+ #pad{bottom:calc(var(--bottom) + var(--row)*2 + 22px);scale:.88}
+ #walkHelp{bottom:calc(var(--bottom) + var(--row)*2 + 26px);left:65%;width:59vw;max-width:none}
+ #tip{top:calc(var(--top) + 112px)}
+ #paused{top:calc(var(--top) + 145px)}
+ #placebar{gap:6px;font-size:.9rem}
+ #planDesk{grid-template-rows:minmax(0,46%) minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+ #planHead .planCoins{font-size:.82rem}
+ #planHead .action{min-height:38px}
+ #planSide{padding:9px 10px 15px}
+ #planSide .templates button,#planSide .tools.slim button{flex-direction:column}
+ .planLegend,.planFinish{font-size:.78rem;line-height:1.25}
+ .panel,.panel.small{width:100%}
+ .body{padding:12px 10px 21px}
+ #heading{font-size:1.08rem;gap:6px;letter-spacing:0}
+ .kpis .stat{min-width:0}
+ .kpis .stat strong{white-space:normal;overflow-wrap:anywhere;font-size:.93rem}
+ .body .action{font-size:.9rem}
+ .sub,small{font-size:.875rem}
+ .body .row{gap:6px}
+ .item .art{max-width:44px}
+ .stat small{white-space:normal}
+}
+@media(max-width:379px){
+ :root{--m:5px}
+ .right{gap:4px;left:calc(var(--side-l) + 139px)}
+ .options,#case{width:38px}
+ #frontDesk{right:calc(var(--side-r) + 42px);gap:4px}
+ #frontDesk .deskLink canvas{display:none}
+ #frontDesk .deskLink{padding-inline:0}
+ .status:not(.capital){width:134px}
+ .money strong{font-size:.82rem}
+ .lv b,.date b{font-size:.71rem}
+ .capital .lv{min-width:38px}.lv span.bar{width:35px}
+ #hold,#speed{min-width:31px}
+ #planHead .planCoins{font-size:.74rem}
+ #planHead .action{font-size:.77rem;padding-inline:4px}
+ #planHead .planExit{font-size:1.2rem}
+ .planLegend,.planFinish{font-size:.72rem}
+ .body .action{padding-inline:6px}
+ #dock{gap:8px 4px}
+}
+.pocket,.installGuide,.localSave{border:2px solid #c78a56;border-radius:8px;padding:12px;background:#fff9e9;box-shadow:0 2px #9e64482b}
+.pocket,.installGuide{display:flex;gap:12px;align-items:center}
+.pocket{background:#ffe6b2}
+.pocket img{flex:none;border:2px solid #642b29;border-radius:12px;image-rendering:pixelated}
+.pocket b{font-size:1.08rem}
+.pocket small,.qrcode small{display:block;font-size:.875rem}
+.pocket small{color:#265e54;margin-top:2px}
+.localSave .row span,.localSave .sub{font-size:.89rem;color:#754632}
+.localSave .wrap{margin-top:10px}
+.localSave .wrap .action{flex:1}
+.qrcode{text-align:center;flex:none}
+.qrcode img{display:block;image-rendering:pixelated;border-radius:4px;background:white;width:180px;height:180px}
+.installGuide ol{padding-left:1.3em;margin:0;font-size:.95rem;line-height:1.5}
+.installGuide li+li{margin-top:7px}
+.installGuide li::marker{color:#a5392f;font-weight:800}
+details.manual summary{font-size:1rem;cursor:pointer;padding:4px 0;color:#693123}
+details.manual{font-size:.94rem}
+@media(max-width:600px) and (orientation:portrait),(max-width:520px){
+ .pocket,.installGuide,.localSave{padding:10px;gap:8px}
+ .pocket img{width:48px;height:48px}
+ .pocket b{font-size:1rem}
+ .installGuide{display:block}.qrcode{display:none}
+ .localSave .wrap{gap:9px 6px}
+ .localSave .wrap .action{min-width:75px;padding-inline:5px}
+ .localSave .wrap .action:only-child{min-width:100%}
+}
+
+@media(max-height:450px) and (min-width:521px){
+ #planSide .tools.slim button,#planSide .templates button{flex-direction:column;white-space:normal}
+ #planSide .modeRow button{min-width:0;padding-inline:1px;white-space:normal}
+ #planSide .templates canvas{width:44px}
+ #planSide .tools.slim .action{font-size:.81rem}
+ #planSide .zoneTools button,#planSide .templates button{font-size:.8rem}
+ #planSide .zoneTools{gap:4px}
+ #planSide .modeRow button canvas{display:none}
+ .planLegend{gap:4px;max-width:100%;font-size:.71rem}
+ .planLegend span{gap:2px}.planLegend i{width:8px;height:9px;border-width:1px}
+ .planStamp{font-size:.73rem;left:4px;top:4px}
+ .planFinish{bottom:4px}
+ #walkHelp{width:max-content;max-width:49vw;line-height:1.4}
+}
+@media(min-width:521px) and (max-width:600px) and (orientation:landscape){
+ #frontDesk{width:auto;right:calc(var(--side-r) + 211px)}
+ #frontDesk .deskLink{font-size:.82rem;padding:0 1px 2px}
+ #frontDesk .deskLink b,#frontDesk .deskLink span,#media b{font-size:.8rem}
+ #dock{gap:3px}
+ #dock #lens,#dock .view,#dock .call,#dock .navbtn{font-size:.8rem}
+ .right{left:auto}.capital{width:122px}
+ .capital .lv{display:flex}
+ #pad{scale:.66}
+ #walkHelp{font-size:.8rem}
+}
+.planLens{position:absolute;right:6px;top:5px;display:flex;gap:5px;z-index:2}
+#planMarks .planLens .action{min-height:36px;font-size:.88rem;padding:3px 10px 5px}
+@media(max-width:360px),(max-height:430px){
+ #planMarks .planLens .action{min-height:33px;padding:2px 8px 4px}
+ #planMarks .zoomStamp{display:none}
+}

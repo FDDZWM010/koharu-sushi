@@ -1,0 +1,65 @@
+#cameras,#closeUp{position:absolute;right:var(--side-r);color:#fff5d5;background:#3d2230f5;border:2px solid #271822;box-shadow:0 3px 0 #24141bd9,inset 0 0 0 1px #a2634c;border-radius:9px;font-size:.94rem;line-height:1.2}
+#cameras{display:flex;bottom:var(--dock-h,110px);align-items:center;padding:4px;gap:4px}
+#cameras button,#closeUp button{color:inherit;min-height:37px;min-width:37px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+#cameras button:hover,#closeUp button:hover{background:#865038}
+#cameras button.lit{color:#ffeeb8;background:#247567;box-shadow:inset 0 2px #60ad88}
+#orbitKeys{display:flex;align-items:center;border-right:1px solid #865347;padding-right:3px}
+#orbitKeys button:is(:first-child,:nth-child(3)){font:900 24px/1 Arial;color:#ffda87}
+#orbitKeys #yaw{font:bold 15px/1 system-ui;min-width:47px;padding-inline:2px;background:#251725;color:#ffe698}
+#watchCook span{display:flex}
+#watchCook canvas{width:24px!important}
+#closeUp{top:var(--top-h,86px);width:min(27vw,368px);overflow:hidden;padding:0 4px 4px;pointer-events:auto;touch-action:none}
+#counterCam{width:100%;display:block;background:#8a422c;border-radius:4px;image-rendering:pixelated}
+.watchHeader,.watchBottom,.watchBottom div{display:flex;align-items:center}
+.watchHeader,.watchBottom{justify-content:space-between}
+.watchHeader{padding-left:10px;color:#ffdf97}
+.watchHeader button,.watchBottom button{font:900 23px/1 sans-serif}
+.watchBottom div{flex-wrap:wrap;justify-content:center;min-width:0;gap:2px 8px;font-size:.90rem}
+#mealName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#workPhase{color:#a6f3c5}
+.workBar{height:5px;background:#140e1c;border-radius:3px;overflow:hidden;margin:0 4px 4px}
+.workBar i{display:block;width:0;height:100%;background:#ffc757}
+body.learning #cameras,body.learning #closeUp{display:none!important}
+body #guideOffer{bottom:calc(2 * var(--row,44px) + var(--sab) + 88px)}
+@media(max-width:1024px),(max-height:540px){
+ #cameras,#closeUp{font-size:.84rem}
+ #closeUp{width:clamp(210px,31vw,285px)}
+ #cameras{padding:3px;gap:2px}
+ #cameras button{padding:1px 5px;min-width:34px;min-height:35px;gap:4px}
+ #watchCook canvas{width:20px!important}
+ .watchBottom div{font-size:.79rem}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #closeUp{width:min(69vw,268px)}
+ #cameras #orbitKeys:not([hidden])~button svg,#cameras #orbitKeys:not([hidden])~button span{display:none}
+ #cameras #orbitKeys button{padding-inline:3px}
+ #cameras #orbitKeys #yaw{min-width:41px}
+ #cameras{max-width:calc(100vw - var(--side-r) - var(--side-l))}
+ #cameras #orbitKeys:not([hidden])~button{padding-inline:4px}
+}
+@media(orientation:landscape) and (max-height:485px){
+ #closeUp{width:min(34vw,calc(100dvh - 184px));min-width:174px}
+ #closeUp button{min-height:30px;min-width:27px;padding-inline:4px}
+ #closeUp .watchBottom div{font-size:.74rem;max-width:calc(100% - 58px);padding:3px 0}
+ #cameras{font-size:.82rem}
+ #cameras button{min-height:32px}
+}
+@media(max-height:356px) and (orientation:landscape){
+ #closeUp{right:var(--side-r);top:var(--top-h)}
+ #closeUp .workBar{display:none}
+ .watchBottom div{line-height:1}
+}
+#demoCam{width:44%;height:auto;border:2px solid var(--ink);border-radius:5px;flex:none}
+#demoPhase{font-size:1rem;color:#1b6559}
+@media(orientation:portrait) and (max-width:600px){
+ body:has(#closeUp:not([hidden])) #visitNow{display:none}
+ #closeUp{width:min(64vw,254px)}
+ #cameras #orbitKeys:not([hidden])~button{min-width:39px}
+ #tip{top:calc(var(--sat) + 111px)}
+}
+@media(orientation:portrait) and (max-height:737px){
+ body:has(#closeUp:not([hidden])) :is(#frontDesk,#morning,#visitNow,#case){visibility:hidden}
+ #closeUp{top:calc(var(--sat) + 60px);width:193px}
+ #closeUp button{min-height:29px;min-width:27px;padding:0 3px}
+ #closeUp .watchBottom div{font-size:.75rem;padding:2px 0}
+}

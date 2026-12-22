@@ -1,0 +1,37 @@
+{
+  "id": "/koharu-sushi/",
+  "name": "小春寿司屋",
+  "short_name": "小春寿司屋",
+  "lang": "zh-CN",
+  "description": "自己的回转寿司屋，研发寿司、设计回转带、招待街坊和培养职人。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#472437",
+  "theme_color": "#472437",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

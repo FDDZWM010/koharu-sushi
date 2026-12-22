@@ -1,0 +1,105 @@
+#nav-planner{--base:#fff2ba;--low:#efb857}
+nav{flex:0 1 auto;min-width:0}
+nav .navbtn{min-width:0;white-space:nowrap}
+#dock>.frame{flex-shrink:0}
+#planner{position:fixed;inset:0;background:repeating-linear-gradient(90deg,#472936 0 3px,#683733 3px 5px,#5b302f 5px 80px,#783e32 80px 82px);display:flex;flex-direction:column;z-index:10}
+#planHead,#planHead>div,#planTitle,#planHead button,.planCoins,.planToggle,.planStats,.planStamp,.planLegend,.planFinish,.tools,.planHeading,.zoneTabs,.templates,.planNumbers{display:flex;align-items:center;gap:10px}
+#planHead{padding:10px clamp(12px,2.1vw,38px) 14px;justify-content:space-between;background:#8c4430;border-bottom:4px solid #3d1d2c;box-shadow:inset 0 4px #c67549,inset 0 -4px #af593a}
+#planHead #planTitle{color:#fff1bf;font-size:1.3rem;font-weight:900;text-shadow:0 3px var(--ink);letter-spacing:.06em}
+#planHead .action{font-size:1rem;padding:5px 18px 7px}
+#planHead .planExit{padding:0;width:41px;min-height:40px;font-size:1.5rem}
+.planCoins{color:var(--paper);font-size:1.12rem;text-shadow:0 2px var(--ink);gap:5px}
+#planDesk{--p:clamp(11px,1.4vw,24px);display:grid;gap:var(--p);grid-template-columns:minmax(0,1fr) clamp(316px,25vw,402px);padding:var(--p);padding-bottom:calc(var(--p) + 6px);flex:1;min-height:0;grid-template-rows:100%}
+#planMap{position:relative;overflow:hidden;min-height:0;border:4px solid var(--ink);border-radius:9px;box-shadow:0 3px #a75738,0 6px var(--ink),inset 0 0 0 3px #ffffff21;background-color:#245c53;background-image:linear-gradient(90deg,#ffffff0a 1px,transparent 1px),linear-gradient(#ffffff0a 1px,transparent 1px);background-size:22px 22px}
+#planBoard,#planMarks{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#planMarks{pointer-events:none}
+#planMarks button{pointer-events:auto}
+.planStamp,.planLegend,.planFinish,.zoneFlag{background:#321e2bea;border:2px solid #1c1927;box-shadow:0 2px #301d32a8;color:#fff3d0;font-weight:800;border-radius:6px;position:absolute;padding:8px 14px;z-index:1}
+.planStamp{top:14px;left:14px;font-size:.96rem;gap:8px}
+.planStamp strong{color:#ffda85}
+.planLegend,.planFinish{bottom:13px;left:50%;transform:translateX(-50%);font-size:.91rem;gap:16px;justify-content:center;width:max-content;max-width:97%;text-align:center}
+.planFinish{gap:6px}
+.planLegend span{white-space:nowrap;display:flex;align-items:center;gap:6px}
+.planLegend i{width:14px;height:14px;border:2px solid #ffeec6;display:inline-block;border-radius:2px}
+.zoneFlag{transform:translate(-50%,-50%);padding:5px 10px;font-size:.93rem;line-height:1.2;display:flex;gap:4px;flex-direction:column;white-space:nowrap;border:2px solid var(--ink);color:var(--ink);background:#ffe8b3;box-shadow:inset 0 -3px #d49057,0 3px #40202ba8}
+.zoneFlag small{font-size:.72rem;margin-bottom:3px}
+.zoneFlag.active{background:#ffca57;box-shadow:inset 0 -3px #df7938,0 0 0 2px #fff4ac,0 5px #40202bc9}
+.zoneFlag.active:before{content:'';position:absolute;top:-13px;width:10px;height:7px;background:#ffeb8e;clip-path:polygon(0 0,100% 0,50% 100%)}
+.zoneFlag:hover{filter:brightness(1.12)}
+#planSide{overflow:auto;scrollbar-width:thin;scrollbar-color:#ba7145 #ffefc7;overscroll-behavior:contain;min-height:0;padding:clamp(12px,1.25vw,22px);background:#ffefcc}
+#planSide>*+*{margin-top:14px}
+#planSide .action{min-height:36px;font-size:.94rem;padding:5px 9px 7px;gap:5px}
+#planSide>.planHeading{margin-top:0;color:var(--ink);font-size:1.19rem;gap:7px}
+.planHeading small{margin-left:auto;color:#9c4932}
+.zoneTabs,.tools,.templates{gap:7px}
+.zoneTabs button,.tools button,.templates button{flex:1;min-width:0}
+.planStats{gap:4px;padding:10px 0;background:#f5d9a2;border:2px solid #deaf72;border-radius:6px}
+.planStats div{text-align:center;flex:1;line-height:1.35}
+.planStats div+div{border-left:2px dashed #cb8c57}
+.planStats strong{display:block;font-size:1.2rem;color:#733a2e}
+.planStats small{display:block;font-size:.81rem}
+#planSide .project{padding:12px 13px 16px;border-radius:8px;border:2px solid #d8a26a;background:#fff8e4;box-shadow:0 2px #d5a36752}
+#planSide .project>*+*{margin-top:9px}
+.project .row,.planNumbers{font-size:.92rem;line-height:1.38}
+.project .row>span{color:#86543a;font-weight:600}
+#planSide button.apply{width:100%;font-size:1.02rem;min-height:42px}
+#planSide .sub{line-height:1.55;font-size:.86rem}
+#planSide .beltMessage{padding:9px 12px;background:#fff8e3;border:2px dashed #d59a5a;border-radius:6px;font-size:.91rem}
+#planSide .tools.slim button{flex-direction:column;font-size:.8rem;gap:1px;padding:4px 2px}
+#planSide .templates button{flex-direction:column;gap:1px;padding:8px 3px 6px;font-size:.8rem}
+#planSide .templates canvas{width:80%;height:36px}
+#planSide .planNumbers{justify-content:space-between;font-size:.88rem;margin-bottom:-3px}
+#planSide .moveRow{display:flex;align-items:center;gap:6px}
+#planSide .moveRow button{flex:1;min-width:0;font:900 1.18rem system-ui;padding:4px 2px}
+#planSide .progress{background:#e7cb96;height:9px;border:1px solid #975b40;border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;background:#41a47c;box-shadow:inset 0 2px #8ad7a3}
+#planSide .planActionLine{display:flex;gap:7px}
+#planSide .planActionLine button{flex:1}
+#planSide .planActionLine button.apply{flex:2.5}
+@media (min-height:880px) and (min-width:1120px){
+ #planSide>*+*{margin-top:19px}#planSide .project>*+*{margin-top:12px}
+ #planSide .action{min-height:41px}#planSide .sub{font-size:.93rem}
+}
+@media (max-width:950px),(max-height:710px){
+ #planDesk{--p:10px;grid-template-columns:minmax(0,1fr) 302px}
+ #planHead{padding:5px 12px 10px}#planHead .action{padding:4px 10px 6px;font-size:.91rem}#planHead .planExit{width:35px;min-height:35px;font-size:1.3rem}
+ #planHead #planTitle{font-size:1.05rem;gap:5px}#planHead canvas{max-width:27px}
+ #planSide{padding:11px 12px 16px}#planSide>*+*{margin-top:10px}
+ #planSide .project{padding:8px 10px 12px}#planSide .project>*+*{margin-top:6px}
+ #planSide .action{min-height:31px;font-size:.85rem}
+ .planStats{padding:6px 0}.planStats strong{font-size:1.06rem}
+ .planLegend,.planStamp,.planFinish{font-size:.8rem;padding:5px 9px;gap:9px}.planStamp{left:8px;top:8px}.planLegend,.planFinish{bottom:8px}
+ .zoneFlag{font-size:.8rem;padding:5px 6px}
+}
+@media (max-width:810px){
+ #planHead #planTitle{display:none}#planDesk{--p:7px;grid-template-columns:minmax(0,1fr) 272px}
+ .planCoins{font-size:.95rem}#planHead .action{font-size:.85rem;padding:4px 8px 6px}
+ #planSide .row,#planSide .sub,#planSide .planNumbers{font-size:.82rem}
+ #planSide .project{padding:7px 8px 11px}
+}
+@media (max-width:700px) and (orientation:portrait){
+ #planDesk{display:grid;grid-template-rows: minmax(0,46%) minmax(0,1fr);grid-template-columns:100%;gap:12px}
+ #planHead{gap:3px;padding:5px 6px 8px}#planHead .action{min-height:32px;font-size:.81rem;padding:4px 7px}
+ #planHead .planExit{width:32px;font-size:1.2rem}#planHead>div{gap:5px}
+ #planHead canvas{display:none}#planHead .planCoins{font-size:.84rem}
+ .zoneFlag{padding:5px 6px;font-size:.74rem}.zoneFlag small{display:none}
+ #planSide{padding:10px 12px 14px}#planSide .planHeading{font-size:1.02rem}#planSide canvas{max-width:28px}
+ #planSide .templates canvas{max-width:100%;height:31px}
+ .planLegend,.planStamp,.planFinish{font-size:.73rem;line-height:1.2;gap:6px;padding:4px 6px}
+ .planLegend i{width:10px;height:10px}.planLegend span{gap:3px}
+ #planSide .templates button,#planSide .tools.slim button{flex-direction:row}
+}
+@media (max-height:490px){
+ #planHead{height:43px}#planHead .action{min-height:29px;font-size:.8rem;padding:1px 7px 3px}
+ #planHead .planExit{font-size:1.12rem}#planHead canvas{width:22px!important}
+ .planLegend,.planStamp,.planFinish{font-size:.72rem;gap:6px;padding:3px 6px}
+ .zoneFlag small{display:none}.zoneFlag{font-size:.74rem}
+}
+@media(max-width:580px){nav .navbtn{width:11.6%;font-size:.8rem}nav{gap:3px}.navbtn canvas{max-width:90%}}
+@media(max-width:355px){nav .navbtn{font-size:.71rem;letter-spacing:0}.navbtn canvas{max-width:95%}}
+#planSide .modeRow button{flex-direction:column;gap:1px;font-size:.88rem;padding:5px 1px 7px}
+@media (max-height:820px),(max-width:1180px){
+ #planSide .modeRow button{font-size:.85rem;flex-direction:row;gap:3px}
+ #planSide .modeRow button canvas{max-width:19px}
+}
+@media (min-width:701px) and (max-width:815px){#planSide .modeRow button canvas{display:none}}

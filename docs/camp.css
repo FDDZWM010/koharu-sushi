@@ -1,0 +1,39 @@
+/* 修行手帐。来信与手记使用同一组朱印，颜色区分三种决策。 */
+.camp-link{color:#206859;text-decoration:underline;text-underline-offset:3px;min-height:24px}
+.camp-tabs,.camp-from,.camp-offer,.camp-dish,.camp-select,.camp-empty,.camp-stamps{display:flex;align-items:center;gap:10px}
+.camp-tabs{padding-bottom:4px}
+.camp-tabs button{flex:1;padding-inline:6px}
+.camp-empty,.camp-select{flex-direction:column;justify-content:center}
+.camp-empty{text-align:center;padding:24px;background:#fff7e3;border:2px dashed #d19a63;border-radius:6px}
+.camp-empty p{max-width:28em}
+.camp-letter,.camp-option,.camp-journal{padding:11px 14px;border:2px solid #c98c57;box-shadow:0 2px #d6956440;border-radius:7px}
+.camp-letter{border-top:0;background:repeating-linear-gradient(129deg,#b84836 0 10px,#fff0c8 10px 20px,#36867a 20px 30px,#fff0c8 30px 40px) 0 0/100% 7px no-repeat,#fffaf0;padding-top:16px}
+.camp-letter p{margin:6px 0;line-height:1.55}
+.camp-dish{border-top:2px dashed #e4bc86;color:#844a35;padding-top:6px;overflow-wrap:anywhere}
+.camp-seal{display:inline-flex;align-items:center;justify-content:center;flex:none;transform:rotate(6deg);min-width:53px;min-height:44px;padding:3px 6px;border:3px double #bc4736;box-shadow:inset 0 0 0 1px #bd4b3966;color:#b13e31;background:#ffe9c4;font-size:.98rem;font-weight:900;border-radius:4px}
+.camp-option{--accent:#287868;background:#fff9e9;border-color:#deb079;border-left:6px solid var(--accent);padding-block:10px}
+.camp-opt1{--accent:#35688a}.camp-opt2{--accent:#ab4b31}.camp-opt3{--accent:#895d52}
+.camp-option .sub{margin-top:3px}.camp-option p{font-size:.94rem}
+.camp-option .camp-yield{font-size:.91rem;color:var(--accent);margin-top:3px;font-weight:800}
+.camp-kind{display:inline-block;padding:2px 7px;margin-right:7px;background:var(--accent);color:#fff9eb;font-size:.87rem;vertical-align:1px;border-radius:4px}
+.camp-select{align-items:flex-end;gap:5px;padding-bottom:4px;color:#994734}
+.camp-select .action{min-height:33px;padding:4px 15px 5px}
+.camp-meter{height:12px;border:2px solid var(--ink);border-radius:5px;background:#efcc96;overflow:hidden;margin:11px 0 5px}
+.camp-meter i{display:block;height:100%;background:#4ca98b;box-shadow:inset 0 2px #9bdfbc}
+.camp-journal{background:#ffe6b1}
+.camp-stamps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 7px;margin:15px 0}
+.camp-stamps .camp-seal{font-size:.91rem;min-width:0;padding:2px}
+.camp-stamps .camp-seal:nth-child(2n){transform:rotate(-4deg)}
+.camp-stamps .camp-blank{background:#fff1ca;color:#906343;box-shadow:none;border:2px dashed #c49763;transform:none}
+.camp-journal .row{flex-wrap:wrap;gap:4px}
+@media(max-width:560px){
+ .camp-letter,.camp-option,.camp-journal{padding-inline:9px}
+ .camp-tabs,.camp-from,.camp-offer,.camp-dish{gap:6px}
+ .camp-from canvas{max-width:44px}
+ .camp-kind{display:table;margin-bottom:3px}
+ .camp-stamps{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .camp-tabs .action{font-size:.88rem;padding-inline:4px}
+ .camp-seal{min-width:45px;font-size:.88rem;padding:2px 4px}
+ .camp-letter .camp-from .camp-seal{display:none}
+ .camp-select .action{padding-inline:11px}
+}

@@ -1,0 +1,548 @@
+/* Koharu · freestanding furniture. Width, depth and height below use
+   hundredths of a tile. Nothing is oriented towards the camera. */
+;(()=>{
+ 'use strict';
+ const tau=2*Math.PI, pi=Math.PI, sin=Math.sin, cos=Math.cos;
+ const ink='#31202d',black='#22243c',wood='#91452e',cedar='#cd793f',lacquer='#6e2926',sand='#f5bd74',
+   ivory='#fff2ce',milk='#fffcf0',clay='#ee7146',red='#cf3637',ruby='#9c2431',moss='#518754',fern='#82b746',
+   leaf='#bdd650',teal='#1b8274',aqua='#44c8c0',navy='#355176',blue='#669bb2',mist='#b3e3df',
+   amber='#ffa52e',gold='#ffdb59',rose='#eb7593',peach='#ffb6b5',plum='#8a406c',paper='#fff9dc',
+   iron='#63526a',stone='#899198',slate='#575b6b',alum='#b6bdbe',mint='#91e3b9';
+ const pairs=[-1,1];
+ const palette=[red,teal,amber,blue,rose,fern,clay,navy,plum];
+ function modelProp(B,p,t=0){
+   const type=p.type;
+   // Cache locally, including the shadows at the bottom of each model.
+   B.at(0,0,0,0,()=>{
+     B.cache('sushi:fixture:'+type,()=>fixed(B,type));
+     if(movers.has(type))motion(B,type,t);
+   },.01)
+ }
+ const movers=new Set(['cat','tank','lamp','arcade','game','catcafe','tea']);
+ function fixed(B,type){
+  const box=(...a)=>B.box(...a),round=(x,y,z,w,h,c,n=10)=>B.cyl(x,y,z,w,h,w,c,n),
+    orb=(x,y,z,w,h,d,c)=>B.ball(x,y,z,w,h,d,c,8,5),
+    beam=(...a)=>B.beam(...a),rod=(...a)=>B.rod(...a),
+    shift=(...a)=>B.at(...a),shade=(...a)=>B.shade(...a),
+    pitch=(x,y,z,a,f)=>B.pose(x,y,z,0,a,0,f),
+    roll=(x,y,z,a,f)=>B.pose(x,y,z,0,0,a,f);
+  const top=(x,y,z,w,h,c,n=10)=>pitch(x,y,z,pi/2,()=>round(0,0,0,w,h,c,n));
+  function cabinet(height,width=81,depth=51,base=wood){
+   const half=width/2,d=depth*.5;
+   shade(0,0,1,half+5,d+8,.32);
+   box(0,4,0,width-10,8,depth-5,ink);
+   box(0,height*.5,0,width-4,height-6,depth-2,base,1.8);
+   box(0,7,0,width-3,3,depth-1,lacquer);
+   for(const s of pairs){
+    const x=s*(half/2-1);
+    box(x,(height+4)/2,d,half-5,height-15,2,cedar);
+    box(x,(height+4)/2,d+1.45,half-9,height-19,1.1,wood);
+    box(x-s*7,height-12,d+3,9,2.4,3,gold);
+    box(s*(half-2),height*.52,-d+3,2.5,height-8,4,sand)
+   }
+   box(0,height-4,0,width,4,depth+1,lacquer);
+   box(0,height-1.4,0,width+1,3,depth+2,sand,.7)
+  }
+  function yaki(x,y,z,r,h,c){
+   round(x,y+.1*h,z,r*.75,.2*h,c);
+   round(x,y+.49*h,z,r,.75*h,c);
+   round(x,y+.76*h,z,r+.1,.13*h,ivory);
+   round(x,y+.91*h,z,r,.16*h,c);
+   round(x,y+h,z,r*.8,.04*h,moss)
+  }
+  function bottle(x,y,z,r,h,c,cap=amber){
+   round(x,y+.29*h,z,r,.58*h,c,8);
+   round(x,y+.62*h,z,r*.78,.12*h,c,8);
+   round(x,y+.8*h,z,r*.41,.28*h,c,8);
+   round(x,y+.95*h,z,r*.52,.1*h,cap,8);
+   round(x,y+.33*h,z,r+.18,.24*h,ivory,8);
+   box(x,y+.33*h,z+r*.94,r*.78,h*.14,.85,red)
+  }
+  function plates(x,y,z,r,n,c){
+   round(x,y+1,z,r*.57,2,c);
+   for(let j=0;j<n;j++){
+    round(x,y+2+j*3,z,r*.92,1.8,c);
+    round(x,y+3+j*3,z,r,1.5,j%2?ivory:milk)
+   }
+   round(x,y+3.85+(n-1)*3,z,r*.72,.45,mist)
+  }
+  function leaves(x,y,z,h,w,angle,shade1,shade2){
+   // A folded, two-sided blade with a raised vein.
+   shift(x,y,z,angle,()=>{
+    const a=[0,0,0],b=[-w,h*.5,w*.7],c=[0,h,w*2.2],d=[w,h*.44,w*.7],e=[0,h*.42,w*1.12];
+    B.tri(a,b,e,shade1);B.tri(b,c,e,shade1);B.tri(c,d,e,shade2);B.tri(d,a,e,shade2)
+   })
+  }
+  function planter(){
+   shade(0,0,0,33,30,.3);
+   round(0,3,0,22,6,navy);
+   round(0,10,0,24,9,teal);
+   round(0,18,0,26,9,teal);
+   round(0,19,0,26.5,2,mist);
+   round(0,24,0,28,5,aqua);
+   round(0,26.7,0,24,.8,'#5a3829');
+   for(let j=0;j<7;j++)orb(19*cos(j*.89),27,18*sin(j*.89),3,1.8,3,j%3?moss:alum)
+  }
+  function bamboo(){
+   planter();
+   for(const [i,q] of [[0,[-9,-4,105,-6]],[1,[10,-5,88,5]],[2,[3,9,69,-3]]]){
+    const [x,z,h,slant]=q;
+    rod(x,26,z,x+slant,h,z,4.1,i===1?fern:moss,8);
+    rod(x-1,26,z+3.2,x+slant-1,h,z+3.2,1.25,leaf,5);
+    for(let j=0;j<4;j++){
+     const b=(j+1)/4,y=26+(h-26)*b,u=x+slant*b;
+     round(u,y,z,4.8,2.4,fern,8);
+     round(u,y+.95,z,4.9,.8,leaf,8);
+     if(j===0)continue;
+     const a=j*2.1+i*3,v=u+sin(a)*13,w=z+cos(a)*13;
+     rod(u,y,z,v,y+10,w,1.2,moss,5);
+     for(let k=0;k<5;k++)leaves(v,y+10,w,k%2?15:5+k,4.5,a+k*1.26,k%2?fern:moss,k%2?leaf:fern)
+    }
+   }
+   for(let i=0;i<9;i++)leaves(15*cos(i*2),27,15*sin(i*2),14,5,i*3.8,fern,leaf)
+  }
+  function sakura(){
+   planter();
+   beam(0,26,0,-5,57,-2,10,11,lacquer);
+   beam(-5,55,-2,4,93,1,7,7,wood);
+   for(let i=0;i<10;i++){
+    const a=i*2.41,x=(i>7?10:23)*sin(a),z=(i>7?9:21)*cos(a),y=70+4.3*i;
+    rod(-4+i,48+4*i,0,x*.76,y-7,z*.7,3.2,wood,6);
+    rod(x*.76,y-7,z*.7,x,y,z,2.2,wood,5);
+    for(let j=0;j<6;j++){
+     const b=j*2.14+i*.2;
+     const u=x+10*sin(b),v=y+5*sin(j*4),w=z+11*cos(b);
+     box(u,v,w,18,15,16,j===1||j===4?rose:j%2?'#ff9eb8':peach);
+     if(j%2===0)box(u+1,v+7.8,w,13,5,11,'#ffc9c1');
+     box(u+3,v+2,w+8,5,3,3,'#ffe4d2');
+     if(j===i%6||j===(i+2)%6){
+      shift(u,v+9,w,b,()=>{
+       for(let k=0;k<5;k++)box(4*cos(k*1.256),1.3,4*sin(k*1.256),4.7,4.2,4.7,k%3?peach:rose);
+       box(0,2.6,0,4,4,4,gold)
+      })
+     }
+    }
+   }
+   for(let i=0;i<8;i++)box(33*cos(i),.7,25*sin(i*3.29),3.3,1,2.1,peach)
+  }
+  function stoneLamp(){
+   shade(0,0,0,34,33,.36);
+   for(const [y,r,h,c] of [[3,29,6,slate],[8,25,4,stone],[12,18,4,alum],[17,14,6,slate],[35,11,32,stone],[51,15,5,slate],[55,24,4,stone],[58,23,2,alum]])round(0,y,0,r,h,c,8);
+   for(const x of pairs)for(const z of pairs)box(x*13,72,z*13,4,28,4,slate);
+   for(let j=0;j<4;j++)shift(0,0,0,j*pi/2,()=>{
+    for(const x of [-6,0,6])box(x,72,13,1.6,26,1.7,wood);
+    box(0,71,13,25,1.8,1.8,wood);
+    box(0,85,13,29,4,5,slate)
+   });
+   for(const [k,c] of [slate,stone,stone,alum,stone].entries())round(0,87+3.5*k,0,33-5.4*k,4,c,8);
+   orb(0,107,0,7,7,7,slate);round(0,114,0,3,4,stone,8);
+   for(let i=0;i<3;i++)box(-17+i*4,92+i*3,12-i*2,7,3,8,i===2?fern:moss)
+  }
+  function shelf(books){
+   shade(0,0,0,48,27,.35);
+   box(0,57,-18,78,107,5,'#602d2b');
+   for(const s of pairs){
+    box(38*s,56,0,6,110,42,wood);
+    box(38*s,56,22,4,110,2,cedar)
+   }
+   for(let j=0;j<4;j++){
+    const base=6+34*j;
+    box(0,base,0,85,4,46,wood);
+    box(0,base+1,23,85,2,2,sand);
+    box(0,base-2,22,83,1.2,2,lacquer);
+    if(j>=3)break;
+    if(books){
+     for(let i=0;i<10;i++){
+      const h=19+((i*13+j*7)%10),x=-31+6.8*i,y=base+2,z=2+cos(i*5);
+      box(x,y+h*.5,z,6.1,h,24,palette[(i+j*4)%palette.length]);
+      box(x,y+h-.12,z-.4,4,.5,21,paper);
+      box(x,y+5,z+12.4,6,1.35,.85,sand);
+      box(x,y+h-6,z+12.4,3,6,.85,paper)
+     }
+    }else if(j===2){
+     for(let i=0;i<4;i++)bottle(-25.5+i*17,base+2,1,6.6,23+(i*5)%7,[teal,ruby,navy,fern][i])
+    }else{
+     plates(j?14:-15,base+2,0,15,j?6:4,j?blue:fern);
+     yaki(j?-15:15,base+2,2,9,14,j?clay:teal);
+     yaki(j?-15:15,base+16,2,8,10,navy)
+    }
+   }
+   box(0,111.5,0,88,3,47,cedar,1);
+   if(books)for(let j=0;j<3;j++)box(-11+j*2,115+j*4.6,0,35,4.3,23,palette[j*2+1])
+  }
+  function checkout(){
+   cabinet(49);
+   box(0,53,-2,62,8,38,slate,2);
+   box(0,53,17.5,57,5,1.8,ink);
+   box(0,54,19,12,2,2,alum);
+   box(-4,61,-4,51,9,29,ivory,2);
+   box(-6,74,-10,42,25,10,navy,2);
+   box(-6,75,-4.6,38,20,2,alum);
+   box(-6,75,-3.3,33,14,1.2,'#1a3e44');
+   for(let i=0;i<4;i++){
+    box(5-i*5,75,-2.3,3,7,.8,mint);
+    box(5-i*5,75,-1.6,1.4,3,.9,'#1a3e44')
+   }
+   pitch(-4,64,7,.24,()=>{
+    box(0,0,0,52,5,20,ivory,1);
+    for(let j=0;j<3;j++)for(let i=0;i<7;i++)
+     box((i-3)*6.5,3,j*5-5,5.2,2,4,i===6?red:i===5?teal:navy)
+   });
+   box(24,68,-9,12,15,18,stone,1);
+   box(24,76,-9,10,2,4,ink);
+   pitch(24,81,-10,-.28,()=>{box(0,0,0,9,12,1,paper);for(let i=0;i<3;i++)box(0,2*i-2,.55,6,1,.4,slate)})
+  }
+  function tea(){
+   cabinet(41,72,55);
+   box(0,73,-13,55,63,19,teal,2);
+   box(0,88,4,54,25,35,moss,2);
+   box(0,89,22,48,17,2,ivory);
+   for(const s of pairs){
+    box(s*24,60,8,6,40,30,teal,1);
+    box(s*24,62,23,4,24,1.5,mint);
+    roll(s*4,89,24,s*.68,()=>box(0,0,0,5,13,2,fern,1))
+   }
+   box(0,56,-3,44,32,3,black);
+   box(0,45,11,45,5,27,slate);
+   for(let i=-4;i<5;i++)box(i*5,47.8,11,2,.8,23,alum);
+   box(0,73,11,12,9,11,alum,1);
+   round(0,68,11,3,5,iron);
+   box(0,104,0,58,8,47,fern,2);
+   box(0,106,24,54,2,1,leaf);
+   top(17,89,24,4.5,3,amber);
+   yaki(0,48.2,11,8,11,milk)
+  }
+  function aquarium(){
+   cabinet(43,90,48,navy);
+   box(0,69,-21,82,50,3,teal);
+   box(0,73,-19,79,38,1.5,'#45bfc5');
+   box(0,87,-18,79,6,1,mist);
+   box(0,45,0,89,5,48,navy);box(0,47,0,84,2,42,sand);
+   for(let j=0;j<3;j++)for(let i=0;i<9;i++){
+    const x=-35+i*8.5+sin(i+j)*2,z=-10+11*j;
+    box(x,49,z,6+(i%3),2+(j+i)%3,5,[mist,slate,blue,alum,moss][(j+i)%5],.6)
+   }
+   for(const s of pairs)for(const v of pairs)box(42*s,69,21*v,3,48,3,blue);
+   for(let i=0;i<12;i++)leaves((i%2?1:-1)*(23+i%6*2),49,i%3*6-10,11+i%5*5,2.7,i,fern,moss);
+   box(0,94,0,90,6,50,navy,1.5);
+   box(0,97,0,76,2,41,teal);
+   for(const v of pairs){
+    box(0,90,v*21,83,1.35,1,mist);
+    box(0,95,v*25,79,1,1,aqua)
+   }
+   box(0,98,-4,34,4,8,slate,1.2);
+   for(let i=-3;i<=3;i++)box(4*i,100,-4,2,1,5,ink)
+  }
+  function drum(){
+   shade(0,0,0,42,39,.29);
+   for(const s of pairs){
+    for(const q of pairs)beam(s*31,3,q*23,-s*20,40,q*23,7,6,wood);
+    box(s*27,3,0,13,6,56,lacquer);
+    box(0,22,s*23,55,5,5,sand);
+    box(0,22,s*26,4,4,2,gold)
+   }
+   pitch(0,51,0,.72,()=>{
+    round(0,0,0,32,43,red,16);
+    round(0,0,0,33,21,clay,16);
+    for(const s of pairs){
+     round(0,s*21,0,34,5,ink,16);
+     round(0,s*23.5,0,30,2,ivory,16);
+     round(0,s*25,0,10,1.6,red,12);
+     for(let i=0;i<12;i++){
+      const a=tau*i/12;
+      round(31*cos(a),24*s,31*sin(a),1.5,1.8,gold,5)
+     }
+    }
+    for(const s of pairs)rod(s*23,26,11,-s*16,28,-17,1.7,cedar)
+   })
+  }
+  function stool(){
+   shade(0,0,0,26,25,.36);
+   round(0,2,0,17,4,ink,12);
+   round(0,4,0,15,2,cedar);
+   round(0,9,0,12,9,wood);
+   round(0,10,0,13,2,sand);
+   round(0,14,0,20,4,lacquer,12);
+   round(0,16,0,22,2,sand,12);
+   round(0,19,0,23,5,ruby,12);
+   round(0,21,0,23.1,1,clay,12);
+   round(0,22.5,0,22,3,red,12);
+   for(let i=0;i<6;i++)round(22*cos(i*pi/3),18.9,22*sin(i*pi/3),1.4,1.6,sand,5)
+  }
+  function bench(){
+   shade(0,0,0,49,28,.33);
+   for(const s of pairs){
+    for(const d of pairs)box(36*s,10,16*d,7,20,7,wood);
+    box(36*s,7,0,6,4,37,cedar);
+    box(37*s,33,-20,6,49,6,lacquer);
+    box(39*s,27,13,5,24,5,wood);
+    box(39*s,38,0,7,5,40,cedar,1);
+    box(18*s,24,0,34,8,36,teal,2);
+    box(18*s,27,0,33,3,35,aqua,1);
+    box(18*s,29,0,3,1,3,mist)
+   }
+   box(0,18,0,86,5,46,wood,1);
+   for(let i=0;i<3;i++)box(0,32+9*i,-19,74,7,4,cedar);
+   box(0,57,-19,85,4,7,sand,1)
+  }
+  function kitty(goldCat){
+   const fur=goldCat?ivory:sand;
+   box(0,16,-1,29,29,24,fur,5);
+   box(0,13,11,20,20,4,milk,1);
+   box(0,31,0,31,5,27,red,1);
+   box(0,46,1,40,29,32,fur,5);
+   for(const s of pairs){
+    box(12*s,6,11,12,11,15,milk,2);
+    roll(13*s,60,1,s*.25,()=>{
+     box(0,0,0,11,13,14,s<0?clay:ink,2);
+     box(0,2,7,6,6,2,peach)
+    });
+    box(8*s,45,17,4,6,2,ink);
+    box(8*s-1,47,18.3,1.4,1.4,.7,milk);
+    box(14*s,41,16.8,6,3,2,rose);
+    box(3*s,39,18.1,5,1.6,2,wood);
+    for(let i=0;i<2;i++)box(18*s,40+4*i,16.4,7,1.4,1.5,wood)
+   }
+   box(0,42,18,4,3,2,red);
+   box(0,57,16,7,6,2,clay);
+   orb(0,28,15,5,5,5,amber);box(0,27,20,3,2,1,wood);
+   if(goldCat){
+    roll(9,17,18,-.35,()=>{
+     box(0,0,0,14,24,6,amber,2);
+     box(0,0,3,11,20,2,gold);
+     for(let i=0;i<3;i++)box(0,6-6*i,4,7,2,1,wood)
+    });
+    box(16,20,10,9,14,12,milk,2)
+   }else for(const s of pairs)box(15*s,21,11,8,14,9,milk,2);
+   rod(0,8,-11,18,9,-19,4,clay);
+   rod(18,9,-19,22,25,-18,4,clay);
+   orb(22,26,-18,4,4,4,milk)
+  }
+  function cat(){
+   shade(0,0,0,35,31,.32);
+   box(0,4,0,58,8,49,lacquer,2);
+   box(0,8,0,56,2,47,amber);
+   box(0,11,0,56,6,47,red,2);
+   shift(0,14,0,0,()=>kitty(true))
+  }
+  function lounge(){
+   shade(0,0,0,52,42,.3);
+   box(0,3,0,89,6,68,wood,2);
+   box(0,6,0,86,3,66,peach,1);
+   for(const x of [-27,25]){
+    round(x,29,-11,7,48,cedar);
+    for(let j=0;j<6;j++)round(x,13+6*j,-11,7.4,3,sand)
+   }
+   box(0,53,-9,87,7,42,wood,2);
+   yaki(25,59,-12,7,10,teal);
+   round(25,69.3,-12,5,1,wood);
+   round(25,69.9,-12,3,1,paper);
+   box(0,57,-9,84,4,41,rose,1);
+   shift(-13,59,-9,.29,()=>kitty(false),.73);
+   for(let j=0;j<3;j++)box(26,19+j*8,21-j*8,28,6,10,cedar);
+   box(26,12,21,27,10,8,sand);
+   round(-19,10,17,13,6,teal);
+   round(-19,13,17,10,2,wood);
+   for(let j=0;j<7;j++)box(-19+6*sin(j*2),14,17+6*cos(j*2),4,3,4,amber)
+  }
+  function play(){
+   shade(0,0,0,52,46,.3);
+   for(let i=0;i<4;i++)for(let j=0;j<4;j++)
+    box(-34.5+i*23,2,-34.5+j*23,22.6,4,22.6,[mint,sand,mist,peach][(j*3+i)%4],.5);
+   for(const x of pairs){
+    for(const z of [-39,-18])box(x*18,27,z,6,50,6,teal);
+    box(x*19,56,-28,5,22,28,amber,1);
+    beam(x*19,62,-17,x*19,17,27,6,13,clay);
+    box(x*19,14,33,6,12,16,red,1);
+    orb(x*19,67,-38,5,5,5,red)
+   }
+   for(let i=0;i<5;i++)box(0,12+i*8,-39,36,4,6,i%2?fern:aqua);
+   for(let i=0;i<5;i++)box(23+i*3.7,47-i*9,-29,7,6,20,[aqua,fern,amber,clay,red][i]);
+   for(const z of [-37,-21])beam(21,46,z,38,7,z,4,4,teal);
+   box(0,48,-28,37,6,26,aqua);
+   beam(0,48,-16,0,8,27,34,5,gold);
+   box(0,7,33,36,5,17,gold,1);
+   for(const [x,z,c] of [[31,9,red],[-34,21,amber],[-27,4,teal]])orb(x,11,z,7,7,7,c)
+  }
+  function nails(){
+   cabinet(42,85,54);
+   box(0,45,0,86,5,56,rose,1);box(0,48,0,84,2,55,peach);
+   box(0,66,-17,6,35,5,iron);
+   top(0,80,-17,26,6,rose,16);
+   top(0,80,-13,22,3,ivory,16);
+   top(0,80,-11,20,2,mist,16);
+   for(const s of pairs){
+    roll(s*6,80,-9.5,-.55,()=>box(0,0,0,4,s<0?22:14,1,paper));
+    box(s*28,52,6,23,5,36,plum,1);
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+     const x=s*28-5+j*10,z=i*11-5;
+     box(x,59,z,8,9,8,palette[i+j*4],1);
+     round(x,67,z,2.6,8,black,6)
+    }
+   }
+   box(0,54,13,29,11,17,milk,3);
+   box(0,54,13,6,11.3,17.3,rose,1)
+  }
+  function gameTable(){
+   shade(0,0,0,49,45,.28);
+   for(const x of pairs)for(const z of pairs)box(x*29,14,z*25,9,27,9,lacquer);
+   box(0,27,0,72,8,63,wood,2);
+   box(0,32,0,80,5,74,cedar,1)
+  }
+  function chess(){
+   gameTable();box(0,37,0,61,6,61,sand,1);
+   for(let i=0;i<10;i++){
+    box(-27+6*i,40.2,0,.5,.5,54,wood);
+    box(0,40.2,-27+6*i,54,.5,.5,wood)
+   }
+   for(const s of pairs)shift(0,40,0,s>0?0:pi,()=>{
+    for(const [i,j] of [[0,3],[1,4],[-3,2],[-1,4],[2,2],[4,1],[3,3],[1,0],[-4,4],[-1,2]]){
+     box(i*6,1,j*6,4.8,2,5.3,ivory,.45);
+     box(i*6,2.1,j*6,1.6,.3,3,s>0?ink:red)
+    }
+    box(0,-31,43,28,10,13,teal,2);
+    box(0,-34,43,30,7,14,navy,1)
+   })
+  }
+  function origami(){
+   gameTable();
+   for(let i=0;i<4;i++)shift(-20,36+1.6*i,9,.24*i,()=>box(0,0,0,24,1.65,24,palette[i+1]));
+   for(let i=0;i<3;i++)shift(13,35.5+1.4*i,-10,.3*i,()=>box(0,0,0,28,1.45,28,palette[i+4]));
+   for(const [x,y,z,a,c,mid,scale] of [[13,39,-12,.43,red,clay,1.1],[-19,42,9,-.9,teal,aqua,.77],[19,35,19,2.33,plum,rose,.67]]){
+    shift(x,y,z,a,()=>{
+     const chest=[0,6,6],tail=[0,7,-7],peak=[0,12,0],low=[0,0,0];
+     for(const s of pairs){
+      const tip=[s*21,14,-5],rib=[s*5,6,1];
+      B.tri(chest,tip,rib,c);B.tri(rib,tip,tail,mid);B.tri(rib,tail,peak,c);
+      B.tri(rib,peak,chest,mid);B.tri(chest,rib,low,c);B.tri(rib,tail,low,mid);
+      B.tri([s*3,4,-1],[0,21,-16],tail,c);B.tri([s*3,4,2],chest,[0,24,13],mid);
+      B.tri([0,24,13],[0,19,20],[s*1.5,20,12],c)
+     }
+    },scale)
+   }
+  }
+  function snack(){
+   cabinet(42,83,54);
+   for(const s of pairs)box(38*s,71,-17,5,61,5,wood);
+   pitch(0,100,0,.21,()=>{
+    for(let i=0;i<9;i++){
+     const x=(i-4)*10,c=i%2?ivory:red;
+     box(x,0,0,10,6,58,c);
+     box(x,-6,27,9.7,13,5,c,1);
+     top(x,-11,27,4.7,5,c,8)
+    }
+   });
+   for(const s of pairs){
+    box(19*s,45,0,36,5,49,ink,1);
+    box(19*s,47,0,33,2,46,ruby);
+    for(let i=-1;i<2;i++){
+     const x=19*s+10*i;
+     round(x,51,2,1,1,sand);
+     rod(x,51,-17,x,51,26,.9,cedar,5);
+     for(let j=0;j<3;j++)orb(x,52,10*j-12,5,5.2,5,[fern,milk,rose][(j+(s>0?1:0))%3])
+    }
+   }
+   for(const s of pairs)for(let j=0;j<3;j++)box(s*(10+j*6),27,28,3,9,2,sand)
+  }
+  function gacha(){
+   shade(0,0,0,41,36,.29);
+   box(0,5,0,64,10,53,black,2);
+   box(0,34,0,61,52,49,red,3);
+   box(0,34,24,53,43,4,ivory,1);
+   box(0,22,27,30,16,3,ruby,1);
+   box(0,22,29,24,11,2,ink);
+   box(0,17,33,29,4,11,red,1);
+   box(18,42,27,9,12,3,alum);
+   box(18,42,29,2,9,1,ink);
+   top(-3,43,28,12,4,navy);
+   top(-3,43,31,10,4,amber);
+   round(0,60,0,32,7,red,12);
+   round(0,64,0,31,2,gold,12);
+   for(const x of pairs)for(const z of pairs)box(21*x,83,z*21,3,38,3,mist);
+   for(let j=0;j<3;j++)for(let i=0;i<7;i++){
+    const a=i*tau/7+j*.41,x=17*sin(a),z=17*cos(a);
+    orb(x,72+j*12,z,7.5,7.5,7.5,palette[(i+j*4)%9]);
+    round(x,72+j*12,z,7.8,1.6,milk,8)
+   }
+   round(0,104,0,32,7,red,12);
+   round(0,108,0,29,3,clay,12);
+   round(0,111,0,17,5,red,12)
+  }
+  function arcade(){
+   shade(0,0,0,42,37,.36);
+   box(0,4,0,65,8,58,ink);
+   box(0,57,-12,66,109,33,navy,2);
+   box(0,29,8,64,48,30,teal,2);
+   box(0,27,24,27,23,3,navy);
+   for(const s of pairs){
+    box(s*7,29,26,8,11,3,red);box(s*7,29,28,2,8,2,black);
+    box(31*s,78,-2,6,51,31,teal);
+    box(31*s,79,14,4,56,3,gold)
+   }
+   box(0,80,4,56,46,5,black);
+   box(0,80,7,48,36,2,'#13243c');
+   box(0,53,16,68,8,39,amber,2);
+   box(0,57,18,65,2,33,navy);
+   round(-17,64,22,2,13,alum,7);
+   orb(-17,71,22,5,5,5,red);
+   for(let i=0;i<3;i++)round(6+i*9,59,23-i*3,4,3,[clay,leaf,aqua][i]);
+   box(0,112,-3,70,19,54,teal,2);
+   box(0,112,24,61,14,2,red);
+   for(const s of [-1,0,1])roll(17*s,112,26,.785,()=>box(0,0,0,7,7,2,s?gold:milk))
+  }
+  const actions={bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
+  (actions[type]||stool)()
+ }
+ function motion(B,type,t){
+  if(type==='lamp'){
+   B.box(0,72,0,22,24,22,sin(t*2)+.45*sin(t*5)>0?'#ffd467':'#ffd979')
+  }else if(type==='tea'){
+   const u=(t%5)*.2;
+   if(u<.24)B.box(0,65-u*22,11,1.7,2.1,1.7,leaf)
+  }else if(type==='arcade'){
+   B.pose(-3,43,34,0,0,.7+Math.max(0,sin(t*.83))*pi,()=>B.box(0,0,0,6,17,4,milk,1))
+  }else if(type==='catcafe'){
+   const x=18+13*sin(t*1.95);
+   B.rod(18,53,7,x,34+3*sin(t*1.95)**2,11,1,wood,5);
+   B.ball(x,31+3*sin(t*1.95)**2,11,5,5,5,red,8,4)
+  }else if(type==='cat'){
+   B.pose(-15,33,10,.05,.48+.39*sin(t*2),.45,()=>{
+    B.box(0,10,0,10,24,10,ivory,2);
+    B.box(0,16,0,11,4,11,clay,1);
+    B.box(0,23,2,12,12,14,milk,2);
+    B.box(0,22,9,6,5,2,rose,1);
+    for(const x of [-3,0,3])B.box(x,26,9,2,2,1.5,rose)
+   })
+  }else if(type==='game'){
+   const d=Math.floor(t*2)%2;
+   for(let i=0;i<3;i++){
+    const x=(i-1)*13+4*sin(1.8*t),y=87+i%2*3;
+    B.box(x,y,9,9,6,1.6,[aqua,rose,gold][i]);
+    for(const s of pairs){
+     B.box(x+s*2,y,10,1.6,2,1,ink);
+     B.box(x+s*4,y+(d?-3:3),9,1.6,3,1.6,ivory)
+    }
+   }
+   B.box(15*sin(t),67,9,9,3,1.6,mint);
+   B.box(15*sin(t),70,9,3,3,1.6,milk);
+   B.box(15*sin(t),72+(t%1)*11,9,1.7,2,1.6,gold)
+  }else if(type==='tank'){
+   for(let i=0;i<4;i++){
+    const a=i*2.4+t*(.48+.08*i);
+    B.at(26*sin(a),59+i*7+sin(a*3),i%2?11+4*cos(a):3*cos(a)-4,Math.atan2(sin(a)*.25,cos(a)),()=>{
+     B.cache('sushi:fixture:fish'+i,()=>{
+      const c=[clay,ivory,amber,red][i];
+      B.ball(0,0,0,7,4,3.1,c,7,4);
+      B.box(0,0,0,3,7,6.2,i===1?red:milk);
+      for(const s of pairs){
+       B.box(4,1,s*2.6,1.6,1.6,1.3,ink);
+       B.beam(-6,0,0,-10,s*3,0,3,2,c)
+      }
+     })
+    })
+   }
+   for(let i=0;i<4;i++)B.box(27+2*sin(i+t*3),54+(i*8+t*6)%31,15,1.6,1.6,1.6,mist)
+  }
+ }
+ globalThis.modelProp=modelProp;
+})();

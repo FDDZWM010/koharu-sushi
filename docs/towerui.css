@@ -1,0 +1,33 @@
+.tw-main{display:grid;gap:12px 13px;grid-template-columns:38% minmax(0,1fr);grid-template-areas:"summary summary" "sky deck";align-items:stretch}
+.tw-summary,.tw-links,.tw-crew,.tw-tally,.tw-locked{display:flex;align-items:center;gap:7px}
+.tw-summary{grid-area:summary}
+.tw-summary .stat{padding:6px 8px}
+.tw-sky{grid-area:sky;background:#544763;border:3px solid var(--ink);border-radius:8px;overflow:hidden;display:flex;align-items:center;box-shadow:0 3px #b66e4090}
+#twDrawing{display:block;width:100%;height:100%;image-rendering:pixelated}
+.tw-deck{grid-area:deck;display:grid;grid-template-rows:repeat(3,1fr);gap:8px;min-width:0}
+.tw-card,.tw-bill{background:#fffaf0;border:2px solid #cf8d54;box-shadow:0 2px #bc77484d;border-radius:7px;padding:8px 11px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.tw-card .action{font-size:.88rem;min-height:31px;padding:2px 9px 5px}
+.tw-card .row{gap:5px}
+.tw-card .row>b{overflow-wrap:anywhere}
+.tw-card .row .tag{background:#267c65}
+.tw-tally{justify-content:space-between;border-bottom:1px dashed #cc9959;padding:0 0 3px}
+.tw-crew{gap:2px;font-size:.86rem}
+.tw-links{justify-content:flex-end;margin:0 0 3px;flex-wrap:wrap}
+.tw-hot{border-color:#387756;box-shadow:inset 4px 0 #59a477,0 2px #356a4955;background:#f3f7df}
+.tw-locked{justify-content:center;flex-direction:row;gap:13px;background:#efddbc;border:2px dashed #cf9f64;box-shadow:none;color:#875536}
+.tw-offer{background:#ffe5ad}
+.tw-bill{gap:8px;padding:12px}
+.tw-bill .row:last-child{border-top:2px dashed #d09562;padding-top:6px}
+@media(max-width:635px){
+ .tw-main{grid-template-areas:"sky summary" "deck deck";grid-template-columns:36% minmax(0,1fr);gap:10px}
+ .tw-sky{max-height:195px;justify-content:center;background:#648ca2}
+ #twDrawing{object-fit:cover}
+ .tw-summary{flex-direction:column;gap:5px}
+ .tw-summary .stat{width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px}
+ .tw-summary .stat strong{font-size:1.04rem}
+ .tw-deck{display:flex;flex-direction:column-reverse}
+ .tw-locked{justify-content:flex-start}
+ .tw-card .row,.tw-bill .row{flex-wrap:wrap}
+ .tw-card .action{min-height:36px}
+ .tw-card .sub{font-size:.87rem}
+}
