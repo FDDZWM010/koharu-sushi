@@ -100,7 +100,7 @@
     }
     return !(l||r||u||d)
   }
-  function architecture(B,view,scene){
+  function architecture(B,live,view,scene,quarter){
     const {over,cam}=view,c=cos(cam.yaw),s=sin(cam.yaw);
     // Cut away the two camera-facing walls in the dollhouse only.
     const mask=over?((c>.035?1:c<-.035?4:0)|(s>.035?2:s<-.035?8:0)):15;
@@ -109,14 +109,15 @@
       if(!built(x,z)||!inFrame(view,x,z,w,h))continue;
       const edges=mask&((!built(x,z-1)?1:0)|(!built(x+w,z)?2:0)|(!built(x,z+h)?4:0)|(!built(x-1,z)?8:0));
       const entry=z===0&&x<=8&&x+w>8;
-      B.cache('room:'+JSON.stringify([x,z,w,h,edges,entry,over,scene.theme,scene.night,scene.shopName,scene.curtain]),
-        ()=>modelRoom(B,scene,{x,z,w,h,edges,entry,over}))
+      B.cache('room:'+JSON.stringify([x,z,w,h,edges,entry,over,entry?quarter:0,scene.theme,scene.night,scene.shopName,scene.curtain]),
+        ()=>modelRoom(B,scene,{x,z,w,h,edges,entry,over,quarter}))
     }
     if(cam.close)return;
     for(let z=over?-32:-16;z<=(over?80:-16);z+=16)for(let x=over?-48:-16;x<=(over?64:16);x+=16){
       if(built(x,z)||!inFrame(view,x,z,16,16,4.5))continue;
       if(!over&&x!==0)continue;
-      B.cache('garden:'+x+'/'+z+'/'+scene.night,()=>modelGarden(B,scene,{x,z,w:16,h:16}))
+      B.cache('garden:'+x+'/'+z+'/'+scene.night+'/'+quarter,()=>modelGarden(B,scene,{x,z,w:16,h:16,quarter}));
+      gardenBreeze(live,view,scene,x,z,quarter)
     }
   }
   function dishAt(B,p,x,y,z,turn=0,flying=false){
@@ -156,9 +157,11 @@
       const [u,v,d,k]=view.point(x,y,z);
       if((over||d>.05)&&u>=0&&v>=0&&u<w&&v<h)hits.push({...obj,x:u,y:v,d,r:fastMin(fastMax(7,r*k),h*.4)})
     }
-    const baseKey=[layoutKey,scene.theme,scene.night,scene.curtain,scene.shopName,
+    // Keep the parcel, doorway and software depth caches on the same season.
+    const quarter=typeof season==='function'&&typeof G!=='undefined'&&G?fastMax(0,'春夏秋冬'.indexOf(season())):0;
+    const baseKey=[layoutKey,quarter,scene.theme,scene.night,scene.curtain,scene.shopName,
       staff.map(p=>[p.x,p.z,p.dir]),seatsKey,!!close].join('|');
-    architecture(A,view,scene);
+    architecture(A,B,view,scene,quarter);
     for(const q of zones){
       if(!q.route?.length||!q.route.some(a=>visible(a[0]+.5,a[1]+.5))&&!q.inside?.some(a=>visible(a[0]+.5,a[1]+.5)))continue;
       A.cache('track:'+layoutKey+'::'+q.index+'::'+seatsKey,()=>modelTrack(A,q,scene));
@@ -180,7 +183,7 @@
         A.at(x,0,z,0,()=>A.cache('stool:s',()=>modelProp(A,prop,t)));
         continue
       }
-      const angle=!built(x,z-1)?0:!built(x,z+1)?PI:!built(x-1,z)?PI/2:!built(x+1,z)?-PI/2:0;
+      const angle=type==='soda'?(sodaFront(prop.slot)?.angle??0):!built(x,z-1)?0:!built(x,z+1)?PI:!built(x-1,z)?PI/2:!built(x+1,z)?-PI/2:0;
       B.at(x,0,z,angle,()=>modelProp(B,prop,t));
       if(over)mark(x,.4,z,{uid:1100000,prop})
     }

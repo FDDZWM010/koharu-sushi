@@ -25,7 +25,7 @@ function resetPlan(){
   (decor?'<strong class="decorTitle">设施摆放</strong>':
    btn('tab:land',planIcon('land')+'地皮<span>与扩建</span>',land?'mint':'')+btn('tab:belt',planIcon('belt')+'回转带<span>设计</span>',plot.mode==='belt'?'mint':'')+btn('tab:posts',portrait(24,24)+'厨师站位',plot.mode==='posts'?'mint':''))+
   '</div>'+(land?'<span class="deedCount">'+plotCount(G.estate.lot.mask)+' / 16</span>':'')+'<div><span class="planCoins">'+icon('coin',29)+shortMoney(G.cash)+'</span><button class="action primary planExit" data-go="exit" title="返回店铺" aria-label="返回店铺">×</button></div>';
- paintIcons($('planHead'));board.setAttribute('aria-label',work?(decor?'设施摆放方格图':'厨师工位图，点紧贴回转带的绿色格移动，点相邻带面选择方向'):land?'十六块地契，点选任意一块查看扩建条件':'拖动整条传送带或逐格绘制回路');
+ paintIcons($('planHead'));board.setAttribute('aria-label',work?(decor?'设施摆放方格图':'厨师工位图，点紧贴回转带的绿色格移动，点相邻带面选择方向'):land?'十六块地契，点选任意一块查看扩建条件':'拖动整条传送带，选直边逐格拉伸，或自由绘制回路');
  planSide.scrollTop=0;plot.hover=null;plot.drag=null;plot.panning=null;plot.moveMap=false;plot.last=0;plot.dirty=true;
  syncPlan();drawPlan(performance.now(),true)
 }
@@ -49,8 +49,8 @@ function planStats(items){
 }
 const shortCash=n=>G.cash<n?'<div class="sub red">还差 '+money(n-G.cash)+'</div>':'';
 function landPanel(){return deedPanel(zoning())}
-function railQuote(){
- const r=plot.paths,e=G.estate,extra=Math.max(0,r.reduce((n,p)=>n+p.length,0)-e.railOwned);
+function railQuote(r=plot.paths){
+ const e=G.estate,extra=Math.max(0,r.reduce((n,p)=>n+p.length,0)-e.railOwned);
  return {extra,cost:furnishCost(extra*280),same:r.length===e.zones.length&&r.every((p,i)=>sameRail(p,e.zones[i].route))}
 }
 function beltPanel(){
@@ -60,7 +60,7 @@ function beltPanel(){
  a+=planStats([[sectionName(plot.track)+'轨道',n+' 格'],['区内座位',f.error?'—':f.parts[plot.track].places.length+' 席'],['每圈耗时',f.error?'—':(n/previewSpeed(f)).toFixed(1)+' 秒']]);
  a+='<div class="tools modeRow">'+btn('tool:hand',planIcon('hand',22)+'整体移动',tool==='hand'?'mint':'')+btn('tool:stretch',planIcon('belt',22)+'边线拉伸',stretch?'mint':'',!!f.error&&!stretch)+btn('tool:pencil',planIcon('pencil',22)+'自由绘制',pencil?'mint':'')+'</div>';
  if(stretch){
-  a+='<div class="beltMessage green">按住一条直边，往里或往外拖动。相邻的两条边会自动接长或缩短。</div>'
+  a+=stepPanel()
  }else if(!pencil){
   a+='<div class="moveRow">'+['←','↑','↓','→'].map((v,i)=>btn('nudge:'+i,v,'',!shiftRail(r,...nudges[i]))).join('')+'</div>'
  }else{
@@ -124,7 +124,10 @@ function editRail(r,tool){
 function undoRail(op){
  const src=plot[op],dst=plot[op==='undo'?'redo':'undo'];
  if(!src.length)return;
- dst.push(drawingState());applyDrawing(src.pop());syncPlan()
+ const stretching=plot.tool==='stretch',track=plot.track;
+ dst.push(drawingState());applyDrawing(src.pop());
+ if(stretching&&track===plot.track&&findRun(plot.rail,null,plot.edge||0))plot.tool='stretch';
+ syncPlan()
 }
 // Prefer a single right angle. If both ways cross the draft, route around it.
 function closeRail(r){
@@ -183,7 +186,9 @@ function planAction(code){
    plot.hover=null;plot.dirty=true;break;
   case 'movePlan':
    plot.moveMap=!plot.moveMap;plot.hover=null;plot.dirty=true;break;
-  case 'tool':plot.moveMap=false;plot.tool=id;plot.hover=null;syncPlan();break;
+  case 'tool':plot.moveMap=false;plot.tool=id;plot.hover=null;plot.edge=0;syncPlan();break;
+  case 'nextEdge':if(plot.tool==='stretch'&&plot.run){plot.edge=plot.run.j;plot.hover=null;syncPlan()}break;
+  case 'railStep':moveEdge(+id);break;
   case 'preset':editRail(presetPath(G.estate.bounds,id),'hand');break;
   case 'nudge':editRail(shiftRail(r,...nudges[+id]));break;
   case 'undo':case 'redo':undoRail(op);break;
@@ -219,6 +224,9 @@ function planKey(e){
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const i=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.code);
  if(i>=0&&plot.tool==='hand'){e.preventDefault();planAction('nudge:'+i)}
+ if(i>=0&&plot.tool==='stretch'&&plot.run&&!plot.moveMap){
+  const delta=nudges[i][plot.run.axis];if(delta){e.preventDefault();planAction('railStep:'+delta)}
+ }
 }
 function boardPoint(e){
  const v=plot.view,d=board.getBoundingClientRect();
@@ -254,14 +262,15 @@ function advanceDrawing(p,first){
 }
 // A straight run is the interval between two consecutive bends. Dragging edits
 // those two vertices together, keeping both neighbouring runs perpendicular.
-function findRun(r,p){
- if(!p||r.length<10||!nearby(r[0],r.at(-1)))return null;
+function findRun(r,p,selected){
+ if((!p&&selected==null)||r.length<10||!nearby(r[0],r.at(-1)))return null;
  const bends=r.filter((v,i)=>{
   const a=r[(i+r.length-1)%r.length],b=r[(i+1)%r.length];return a[0]!==b[0]&&a[1]!==b[1]
  });
  let best=null,dist=.82;
  for(let i=0;i<bends.length;i++){
   const j=(i+1)%bends.length,a=bends[i],b=bends[j],axis=a[0]===b[0]?0:1,t=1-axis;
+  if(selected!=null){if(i===selected%bends.length)return {bends,i,j,axis,a,b};continue}
   const off=Math.abs(p[axis]-a[axis]);
   if(off>0||p[t]<Math.min(a[t],b[t])||p[t]>Math.max(a[t],b[t]))continue;
   const score=(p[t]===a[t]||p[t]===b[t])?.5:0;
@@ -278,13 +287,56 @@ function stretchRun(run,amount){
  const path=closedPath(corners);
  return path.every(p=>beltOk(G.estate.bounds,...p))&&new Set(path.map(tileKey)).size===path.length?path:null
 }
+// Keep the chosen edge after lifting a finger. Each quote is for the entire
+// blueprint and reuses purchased track across all sections, just like Apply.
+function edgeChange(run,delta){
+ const label=(run.axis?(delta<0?'↑ 上':'↓ 下'):(delta<0?'← 左':'→ 右'))+'移一格';
+ const path=stretchRun(run,delta);
+ if(!path)return {label,error:'墙边、店门或轨道挡住了这一格'};
+ const f=planZones(path);
+ if(f.error)return {label,error:f.error};
+ const cost=railQuote(plot.paths.map((p,i)=>i===plot.track?path:p)).cost;
+ const lapTime=path.length/previewSpeed(f);
+ const seats=f.parts[plot.track].places.length;
+ return {label,path,cost,lapTime,seats}
+}
+function stepPanel(){
+ const run=plot.run=findRun(plot.rail,null,plot.edge||0);
+ if(!run)return '<div class="beltMessage red">请先闭合回路，再选一条直边。</div>';
+ plot.edge=run.i;
+ let buttons='';
+ for(const delta of [-1,1]){
+  const s=edgeChange(run,delta);
+  const text=s.error||s.path.length+' 格 · '+s.seats+' 席 · '+s.lapTime.toFixed(1)+' 秒';
+  const fee=s.error?'':'<b'+(G.cash<s.cost?' class="red"':'')+'>'+(s.cost?money(s.cost):'免费')+'</b>';
+  buttons+=btn('railStep:'+delta,'<span>'+s.label+fee+'</span><small>'+text+'</small>','edgeBid',!!s.error)
+ }
+ const a='<div class="edgePanel"><div>点直边换选，按住可拖动。下方预估移后效果及整张图纸费用。</div>';
+ return a+'<div class="edgeBids">'+buttons+'</div></div>'
+}
+function moveEdge(delta){
+ if(plot.mode!=='belt'||plot.tool!=='stretch'||!plot.run||Math.abs(delta)!==1)return;
+ const next=edgeChange(plot.run,delta);
+ if(next.error)return toast(next.error);
+ plot.hover=null;plot.moveMap=false;
+ editRail(next.path)
+}
+function edgeStrip(){
+ const run=plot.run;
+ if(!run||plot.drag)return '拖动高亮边线 · 松手预览';
+ const arrows=run.axis?['↑','↓']:['←','→'];
+ return btn('nextEdge','换边 '+(run.i+1)+'/'+run.bends.length,'edgePick')+
+  arrows.map((a,i)=>btn('railStep:'+(2*i-1),a+' 一格','edgePick mint')).join('')+
+  btn('undo','撤销','edgePick',!plot.undo.length)
+}
 function markRun(c,v){
  const d=plot.drag;
- const run=d?.run||findRun(plot.rail,plot.hover);if(!run)return;
+ const run=d?.run||plot.run;if(!run)return;
  const {a,b,axis}=run,offset=d?.offset||0;
  const x=v.x+(Math.min(a[0],b[0])+(axis===0?offset:0))*v.k,y=v.y+(Math.min(a[1],b[1])+(axis===1?offset:0))*v.k;
  const w=v.k*(Math.abs(a[0]-b[0])+1),h=v.k*(Math.abs(a[1]-b[1])+1);
- c.save();c.lineWidth=3;c.fillStyle='#ffe87055';c.strokeStyle='#fff69f';c.fillRect(x,y,w,h);c.strokeRect(x+1,y+1,w-2,h-2);c.restore()
+ c.save();c.lineWidth=5;c.strokeStyle='#432331';c.strokeRect(x+1,y+1,w-2,h-2);
+ c.lineWidth=3;c.fillStyle='#ffe87055';c.strokeStyle='#fff69f';c.fillRect(x,y,w,h);c.strokeRect(x+1,y+1,w-2,h-2);c.restore()
 }
 function changeDrag(p,first=false){
  const d=plot.drag;
@@ -323,7 +375,7 @@ board.addEventListener('pointerdown',e=>{
   if(which!==-1&&which!==plot.track){switchTrack(which);return}
  }
  const run=plot.tool==='stretch'?findRun(plot.rail,p):null;
- if(plot.tool==='stretch'&&!run)return toast('请直接拖动回转带上的直线段');
+ if(plot.tool==='stretch'&&!run)return toast('点一条直边，或点下方的「换边」');
  board.setPointerCapture(e.pointerId);plot.drag={id:e.pointerId,start:p,old:plot.rail,run};plot.hover=p;
  if(plot.tool==='hand')board.style.cursor='grabbing';else changeDrag(p,true)
 });
@@ -347,7 +399,10 @@ function endStroke(e){
  if(!plot||!plot.drag||plot.drag.id!==e.pointerId)return;
  const old=plot.drag.old;
  if(e.type==='pointercancel')plot.rail=old;
- else rememberRail(old);
+ else{
+  if(plot.drag.run)plot.edge=plot.drag.run.i;
+  rememberRail(old)
+ }
  plot.drag=null;plot.hover=null;syncPlan();
 }
 for(let k of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(k,endStroke);
@@ -379,7 +434,7 @@ function drawPlan(now,force=false){
   if((plot.dirty&&!plot.panning)||resize||force){
    const lens=(detail||handset()||k<22)?'<div class="planLens">'+(detail?btn('movePlan',plot.moveMap?'继续编辑':'移图',plot.moveMap?'mint':''):'')+btn('zoomPlan',detail?'全图':'放大')+'</div>':'';
    $('planMarks').innerHTML=lens+'<div class="planStamp '+(detail?'zoomStamp':'')+'">施工图 <strong>'+areaOf(b)+' 格</strong></div><div class="planFinish">'+
-   (detail&&plot.moveMap?'拖动查看图纸 · 点继续编辑后改回转带':plot.tool==='pencil'?(plot.rail.length&&plot.preview.error?'橙色为末端 · 点击绿色起点闭合':'点击空格起笔 · 再点转角连线'):plot.tool==='stretch'?'拖动高亮边线 · 延长或缩短回路':'拖动整圈或点方向键微调 · 应用后生效')+'</div>'
+   (detail&&plot.moveMap?'拖动查看图纸 · 点继续编辑后改回转带':plot.tool==='pencil'?(plot.rail.length&&plot.preview.error?'橙色为末端 · 点击绿色起点闭合':'点击空格起笔 · 再点转角连线'):plot.tool==='stretch'?edgeStrip():'拖动整圈或点方向键微调 · 应用后生效')+'</div>'
   }
   paintBlueprint(c,plot.view,plot.rail,plot.preview,plot.tool==='stretch'?null:plot.hover,now/1000,plot.tool==='pencil');
   renderSections(c,plot.view,plot.rail,plot.preview,now/1000);

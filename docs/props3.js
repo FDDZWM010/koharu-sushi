@@ -15,7 +15,8 @@
    // Cache locally, including the shadows at the bottom of each model.
    B.at(0,0,0,0,()=>{
      B.cache('sushi:fixture:'+type,()=>fixed(B,type));
-     if(movers.has(type))motion(B,type,t);
+     if(type==='soda')vend(B,p,t);
+     else if(movers.has(type))motion(B,type,t);
    },.01)
  }
  const movers=new Set(['cat','tank','lamp','arcade','game','catcafe','tea']);
@@ -490,8 +491,76 @@
    box(0,112,24,61,14,2,red);
    for(const s of [-1,0,1])roll(17*s,112,26,.785,()=>box(0,0,0,7,7,2,s?gold:milk))
   }
-  const actions={bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
+  function soda(){
+   // Enamel, an inset chilled display and a collection bin open at the front.
+   shade(0,0,0,47,37,.32);
+   for(const x of [-30,30])for(const z of [-18,18])box(x,4,z,13,8,11,slate);
+   box(0,59,-5,84,110,48,ruby,3);
+   box(0,59,-1,82,109,45,red,2);
+   box(0,113,-2,84,5,54,ivory,1);
+   box(0,114,1,74,4,43,milk,1);
+   for(const s of pairs){
+    box(39*s,60,24,6,105,10,clay,1);
+    box(42*s,74,-3,2,50,34,ivory);
+    box(43*s,73,-4,2,19,19,amber,3);
+    box(43*s,85,1,2,6,10,fern);
+    for(let j=0;j<5;j++)box(42*s,12+3*j,-5,1,1.5,28,ink)
+   }
+   box(0,82,23,74,57,6,ivory,2);
+   box(0,82,26,69,52,2,navy);
+   for(let row=0;row<2;row++){
+    const y=58+row*25;
+    box(0,y+11,27,66,20,2,mist);
+    box(0,y,28,68,5,6,milk);
+    box(0,y+22,29,67,2,4,milk);
+    for(let j=0;j<6;j++){
+     const x=(j-2.5)*10.6,c=sodaColors[(j+row*2)%4];
+     round(x,y+10,31,3.95,14,c,7);
+     for(let h of [4,16])round(x,y+h,31,4,1.6,milk,7);
+     box(x,y+10,35,5,4,1.3,ivory);
+     box(x-1,y+10,35.8,2,2,1,amber);
+     box(x,y,31,8,3,2,teal)
+    }
+   }
+   box(0,10,25,76,10,9,ruby);
+   for(let y of [8,11])box(0,y,30,68,1.5,2,ink);
+   box(0,46,24,74,13,9,red);
+   box(0,33,22,75,33,2,ink);
+   for(const [x,w] of [[-32,10],[23,27]])box(x,27,27,w,25,9,red);
+   box(-9,15,29,42,4,16,iron);
+   box(-9,39,29,42,4,16,iron);
+   // Matching can return below the left edge of the display.
+   box(-28.3,24,36,16,24,14,teal,1);
+   box(-28.3,36,36,17,3,15,ivory);
+   round(-28.3,38,36,6,1.5,black,10);
+   box(23,37,32,20,30,3,navy,1);
+   box(23,45,34,13,6,2,black);
+   box(23,36,35,12,3,3,milk);
+   top(23,27,34,3.4,3,alum);
+   box(-11,47,30,39,8,3,ivory,1);
+   for(const i of [-1,0,1])top(-11+i*10,47,32,2.7,2,i===0?gold:clay);
+   for(let i=0;i<6;i++)box(0,14+i*8,-29,65,2,2,slate)
+  }
+  const actions={soda,bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
   (actions[type]||stool)()
+ }
+ // At 44% the actor takes ownership of the same can at the lip of the bin.
+ function vend(B,p,t){
+  const {q,flavor,closed}=p.slot==null?{q:0,flavor:1}:sodaSale(p.slot);
+  const ease=(a,b)=>{let v=Math.max(0,Math.min(1,(q-a)/(b-a)));return v*v*(3-2*v)};
+  const open=ease(.285,.37)-ease(.54,.615);
+  B.box(-9,27+18*open,24,35,19*(1-open)+.1,1,slate);
+  B.box(-9,18+18*open,26,34,2,3,alum);
+  if(closed)return;
+  B.box(23,45,35,9,3,1,q>.22&&q<.42?gold:mint);
+  for(let i=0;i<4;i++)B.box((i-2.5)*10.6,58,32,6,1.7,2,flavor===i?gold:mist);
+  if(q===0)B.box((Math.floor(t*2)%6-2.5)*10.6,83,32,6,2,2,gold);
+  if(q>=.307&&q<.44)can(B,-9,33-9*ease(.31,.397),31+3*ease(.397,.44),sodaColors[flavor])
+ }
+ function can(B,x,y,z,c){
+  B.cyl(x,y,z,4.8,13,4.8,c,9);
+  for(const h of [-6,6])B.cyl(x,y+h,z,4.9,1.3,4.9,ivory,9);
+  B.box(x,y,z+4.5,5,4,1.3,milk)
  }
  function motion(B,type,t){
   if(type==='lamp'){

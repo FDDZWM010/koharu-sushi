@@ -167,7 +167,35 @@
   B.box(x,y+.279,.322,.023,.165,.023,ink);
   B.at(x,y,.322,0,()=>lantern(B,pale))
  }
- function entrance(B,P,night,scene){
+ // Raised seasonal embroidery on the four side curtains and the entry mat.
+ function crest(B,q,x,y,z,r){
+  if(q===0){blossom(B,x,y,z,r);return}
+  B.at(x,y,z,0,()=>{
+   if(q===1){
+    // A blue paper fan, gilded edge, handle and radiating bamboo ribs.
+    B.box(0,-.56,0,.16,1,.10,gold);
+    for(let j=-3;j<4;j++)B.pose(0,-.24,.016,0,0,j*.38,()=>{
+     B.box(0,.75,0,.43,.79,.13,j%2?'#b5e6ed':'#5bb9cc');
+     B.box(0,1.145,0,.45,.09,.15,rice);
+     B.box(0,.519,.087,.056,.988,.042,rice)
+    });
+   }else if(q===2){
+    B.box(0,-.588,0,.107,.866,.13,gold);
+    for(let j=-2;j<=2;j++)B.pose(0,-.244,.018,0,0,j*.71,()=>{
+     const h=1.35-Math.abs(j)*.17;
+     B.quad([0,0,0],[.27,h*.60,0],[0,h,0],[-.27,h*.6,0],j%2?'#ffb738':'#ff763f');
+     B.box(0,h*.351,.053,.044,h*.69,.07,rice)
+    })
+   }else{
+    for(let j=0;j<6;j++)B.pose(0,0,0,0,0,j*pi/3,()=>{
+     B.box(0,.51,0,.118,1.037,.105,'#e3f3ff');
+     for(const d of [-1,1])B.beam(0,.535,.01,.264*d,.779,.01,.11,.1,'#94dcec')
+    });
+    B.box(0,0,.074,.336,.336,.09,rice)
+   }
+  },r)
+ }
+ function entrance(B,P,night,scene,q){
   const [cloth,fold,dark]=fabric[scene.curtain]||fabric[scene.theme]||fabric[0];
   // Open doorway with two hand-pulled leaves, shoe plate and inset rug.
   B.box(0,.014,0,3.23,.044,.388,iron);
@@ -175,7 +203,7 @@
   B.box(0,.009,.657,2.1,.02,.936,'#882c33');
   B.box(0,.023,.657,2.042,.01,.875,gold);
   B.box(0,.032,.657,2.001,.01,.834,'#c83d2c');
-  B.pose(0,.043,.657,0,-pi/2,0,()=>blossom(B,0,0,0,.234));
+  B.pose(0,.043,.657,0,-pi/2,0,()=>crest(B,q,0,0,0,.234));
   for(const s of [-1,1]){
    B.at(1.16*s,.971,-.054,0,()=>shoji(B,.823,1.853,P,night,true));
    B.box(1.16*s,.25,.037,.803,.397,.061,P.beam);
@@ -210,7 +238,7 @@
     B.box(x-.095,1.516,.283,.06,.083,.02,red);
     B.box(x-.121,1.516,.283,.038,.138,.02,red);
     B.box(x+.076,1.532,.294,.027,.027,.012,ink)
-   }else blossom(B,x,1.518,.268,Math.abs(i)===1?.113:.074)
+   }else crest(B,q,x,1.518,.268,Math.abs(i)===1?.132:.09)
   }
   // Mortised sign frame, lacquered inset, brass trim, studs and inlaid name.
   B.box(0,2.211,.151,3.11,.654,.192,chestnut,.041);
@@ -243,12 +271,12 @@
   for(let j=0;j<8;j++)B.box((j-3.5)*w*.098,.913+.057*(j%3),.271,w*.073,.024,.019,j%2?rice:'#95ebdd');
   for(let j=0;j<3;j++)B.box((j<2?-.29:.302)*w-j*.037,1.668-.067*j,.192,.252+.216*(j%2),.052,.06,rice)
  }
- function wall(B,P,scene,len,door,side){
+ function wall(B,P,scene,len,door,side,q){
   const n=5,span=len/n;
   for(let i=0;i<n;i++){
    const x=(i+.5)*span,w=span-.038;
    if(i===2&&door){
-    B.at(x,0,0,0,()=>entrance(B,P,scene.night,scene));
+    B.at(x,0,0,0,()=>entrance(B,P,scene.night,scene,q));
     continue
    }
    B.box(x,1.252,-.094,span,2.504,.179,P.wall);
@@ -298,7 +326,7 @@
    }
   }
  }
- globalThis.modelRoom=function(B,scene,{x,z,w=16,h=16,edges=15,entry=false,over=true}){
+ globalThis.modelRoom=function(B,scene,{x,z,w=16,h=16,edges=15,entry=false,over=true,quarter=0}){
   const P=palettes[scene.theme]||palettes[0],key='koharu.'+palettes.indexOf(P)+'.';
   B.at(x,0,z,0,()=>{
    B.cache(key+'boards.'+w+'.'+h,()=>floorboards(B,P,w,h));
@@ -306,8 +334,8 @@
    for(const [bit,a,b,yaw,len,side] of [[1,0,0,0,w,0],[2,w,0,-pi/2,h,1],[4,w,h,pi,w,2],[8,0,h,pi/2,h,3]]){
     if(!(edges&bit))continue;
     const door=entry&&bit===1;
-    const wallKey=key+'wall.'+side+'.'+len+'.'+(scene.night?1:0)+(door?'.entry.'+scene.curtain+'.'+scene.shopName:'');
-    B.at(a,0,b,yaw,()=>B.cache(wallKey,()=>wall(B,P,scene,len,door,side)))
+    const wallKey=key+'wall.'+side+'.'+len+'.'+(scene.night?1:0)+(door?'.entry.'+quarter+'.'+scene.curtain+'.'+scene.shopName:'');
+    B.at(a,0,b,yaw,()=>B.cache(wallKey,()=>wall(B,P,scene,len,door,side,quarter)))
    }
   })
  }

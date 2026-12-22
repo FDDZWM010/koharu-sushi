@@ -19,15 +19,16 @@ const seats=[],slots=[];
 const DAY=180;
 const rand=a=>a[Math.floor(Math.random()*a.length)],money=n=>'¥'+Math.round(n).toLocaleString('en-US'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let G,guests=[],plates=[],uid=0,spawnIn=0,belt=0,simTime=0,fx=[],dispatch=()=>{};
-function makeRecipe(fish,base=0,extra=0,name=''){
+function makeRecipe(fish,base=0,extra=0,name='',market=G?.market){
  const cost=costs[fish]+[0,12,16][base]+[0,8,12,15,22][extra];
  const [b,e]=pairings[fish],taste=64+(b===base?14:0)+(e===extra?17:0)+(extra?4:0);
  const fair=Math.round((cost*1.65+taste*2)/10)*10;
- return {fish,base,extra,name:name||(extra?extras[extra]:'')+fishNames[fish]+bases[base],cost,taste,fair,price:fair,sales:0,active:true};
+ const quality=Math.min(99,taste+(market?.grade[fish][0]||0));
+ return {fish,base,extra,name:name||(extra?extras[extra]:'')+fishNames[fish]+bases[base],cost,taste:quality,fair,price:fair,sales:0,active:true};
 }
 function dayStats(){return {...newFigures(),sales:0,cost:0,tips:0,guests:0,hits:0,missed:0,tea:0,orders:0,newSales:0,top:{},likes:0,comp:0,bonus:0,invest:0,rent:0,invited:0}}
 function newShop(){
- return {version:4,cash:8800,rep:0,day:1,elapsed:0,recipes:[makeRecipe(0,0,0,'雪纹三文鱼'),makeRecipe(1,0,1,'葱香金枪鱼'),makeRecipe(2,0,0,'金黄玉子烧')],
+ return {version:4,market:Market.init(),cash:8800,rep:0,day:1,elapsed:0,recipes:[makeRecipe(0,0,0,'雪纹三文鱼',null),makeRecipe(1,0,1,'葱香金枪鱼',null),makeRecipe(2,0,0,'金黄玉子烧',null)],
  props:{0:'bamboo',1:'shelf',3:'tea',4:'sakura',5:'bamboo',6:'tank',8:'cat',9:'bamboo',11:'till',17:'lamp'},seatCount:10,shopName:'小春寿司',curtain:0,theme:0,skins:[0],cooldown:0,rush:0,
  book:Array.from({length:24},()=>({visits:0,hearts:0})),stats:dayStats(),history:[],claimed:[],daily:false,medals:0,builds:0,totalOrders:0,teach:0,loyalTea:0,pending:false,preferred:-1};
 }
@@ -71,7 +72,9 @@ function tasks(){
  ['商店街的大掌柜','买下全部 15 块邻地',atLevel(0).estate.plots,15,120000],
  ['第一枚旅印','得到一位旅行客的家乡印章',stampCount(),1,6000],
  ['山海相逢','收集 12 枚旅人印章',stampCount(),12,24000],
- ['小店环游记','集齐 24 枚旅人印章',stampCount(),24,88000]];
+ ['小店环游记','集齐 24 枚旅人印章',stampCount(),24,88000],
+ ['市场的第一课','在菜单的港口朝市使用 1 件强化道具',G.market.uses,1,500],
+ ['四时美味','完成 4 份当季委托',G.market.fulfilled,4,12000]];
 }
 function objective(){let a=G.day%4;return a===1?['满足心愿 6 次',G.stats.hits,6]:a===2?['卖出 8 盘自创寿司',G.stats.newSales,8]:a===3?['亲手送茶 5 次',G.stats.tea,5]:['卖出 36 盘寿司',G.stats.orders,36]}
 function addGuest(id,si,init=false){
@@ -118,7 +121,7 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null){
  g.longest=Math.max(g.longest||0,g.wait);g.lastDish=G.recipes.indexOf(r);
 
  let s=G.stats,special=matches(r,g.id)&&!g.liked,bargain=price<=r.fair,regular=g.id<24&&G.book[g.id].hearts>=3;
- const bonus=recipeBonus(r)+(r.fish===trend()?50+seasonTip(level()):0)+(special?90:0)+(hand?50:0)+(regular?60:0);
+ const bonus=recipeBonus(r)+Market.sale(r.fish)+(r.fish===trend()?50+seasonTip(level()):0)+(special?90:0)+(hand?50:0)+(regular?60:0);
  let tip=bonus+(Math.random()<.07+(has('cat')?.15:0)+(g.tea?.15:0)+(bargain?.05:0)?50:0);
  if(g.count===0)tip+=(has('tea')?60:0)+(has('arcade')?100:0);
  if(partner(3))tip+=25;tip+=councilBonus('tip');
@@ -222,7 +225,7 @@ function closeDay(){
  craftClose();settleShop(recipeClose());officeClosing();G.history.unshift({...s,day:G.day});G.history=G.history.slice(0,28);G.pending=true;
  if(G.office.on&&G.office.flags.next){nextDay();if(!offlineRun){save();toast(s.promotion?'店铺升至 Lv.'+s.promotion+' · '+unlockText(s.promotion):'副店长已开店 · 第 '+G.day+' 天')}}else dispatch('close');
 }
-function nextDay(){if(!G.pending)return;G.day++;G.growth.bonus=0;G.stats=dayStats();G.daily=false;G.elapsed=0;G.pending=false;G.today=null;G.cooldown=G.rush=0;officeMorning();onLevels(i=>{if(!i){pressDay();talentDay();buzzDay();campDay()}startScene();campCheck()})}
+function nextDay(){if(!G.pending)return;G.day++;Market.morning();G.growth.bonus=0;G.stats=dayStats();G.daily=false;G.elapsed=0;G.pending=false;G.today=null;G.cooldown=G.rush=0;officeMorning();onLevels(i=>{if(!i){pressDay();talentDay();buzzDay();campDay()}startScene();campCheck()})}
 function scene(now){
  const people=guests.filter(g=>!g.queued).map(g=>({...g,id:dinerFace(g.id),dir:g.dir,notable:invitedGuest(g.id)&&!isUndercover(g.id)}));
  people.push(...lineCook(now),...loungePeople());

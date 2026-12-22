@@ -1,0 +1,33 @@
+.mkSign,.mkPromo,.mkFlex,.mkTabs,.mkStat{display:flex;align-items:center;gap:9px}
+.mkPromo,.mkCard,.mkSection{margin:10px 0 12px;padding:11px;border:2px solid #9e5a34;border-radius:9px;background:#fff9e6;box-shadow:0 3px #ecc18b}
+.mkPromo{background:#eff9db;border-color:#438379;box-shadow:0 3px #98bba1}
+.mkPromo .fill,.market16 .fill{min-width:0;overflow-wrap:anywhere}
+.mkPromo .action,.mkFlex .action{flex:none}
+.mkSign{justify-content:space-between;color:#fff6d2;background:#215e59;padding:15px 12px 9px;border-radius:9px;border:2px solid var(--ink);position:relative;overflow:hidden}
+.mkSign:before{content:"";position:absolute;top:0;left:0;right:0;background:repeating-linear-gradient(90deg,#ef7456 0 19px,#ffe8ae 19px 38px);height:7px;border-bottom:2px solid var(--ink)}
+.mkTabs{margin:12px 0 17px;display:grid;grid-template-columns:1.4fr 1fr 1.4fr 1fr}
+.mkTabs .action{padding:9px 3px;font-size:.95rem;min-width:0}
+.mkSection{background:#fff3ce}
+.mkSection p{margin:.35em 0 0}
+.mkArt{display:block;width:48px;height:48px;flex:none}
+.mkFish,.mkTools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.mkFish button,.mkTools button{flex-direction:column;gap:1px;background:#fffae9;font-size:.85rem;border:2px solid #ca8957;border-radius:7px;padding:5px 0;line-height:1.3}
+.mkFish button.mkChosen,.mkTools button.mkChosen{background:#c3ead0;border-color:#215e59;box-shadow:0 2px #215e59}
+.mkFish span,.mkTools span{overflow-wrap:anywhere}
+.mkTools .mkArt,.mkFish .art{max-width:100%;height:auto}
+.mkStat{margin:9px 0}
+.mkStat b:last-child{min-width:65px;text-align:right}
+.mkMeter{display:flex;border-radius:6px;overflow:hidden;border:2px solid #532e2c;background:#f8dda6;flex:1;height:14px;margin:6px 0}
+.mkMeter i+ i{background:repeating-linear-gradient(120deg,#ffc146 0 5px,#ffeb89 5px 9px)}
+.mkSaved{border-radius:6px;padding:6px;background:#c3ead0;color:#154c48;margin-top:10px}
+.market16 .mkCard>.sub{margin-top:7px}
+@media(max-width:550px){
+ .mkCard,.mkPromo,.mkSection{padding:8px}
+ .mkTabs,.mkFish,.mkTools,.mkPromo,.mkFlex{gap:5px}
+ .mkTabs .action{font-size:.86rem;padding:8px 0}
+ .mkFlex .action,.mkPromo .action{padding:8px;min-height:40px}
+ .mkTools span,.mkFish span{font-size:.78rem}
+ .mkPromo,.mkFlex,.mkSign{font-size:.9rem}
+ .mkArt{width:38px;height:38px}
+ .mkSign{padding:14px 6px 6px}
+}

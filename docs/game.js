@@ -16,6 +16,7 @@ function valid(s){
  const g=s.G,ix=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
  // Pre-release v4 saves predate the editable sign and separate curtain color.
  if(g.version===4){g.shopName??='小春寿司';g.curtain??=g.theme}
+ if(!Market.accept(g))return false;
  if(!Object.keys(newShop()).every(k=>Object.hasOwn(g,k))||!ix(g.seatCount,15)||g.seatCount<10||!ix(g.theme,3)||!ix(g.today,10))return false;
  if(typeof g.shopName!=='string'||!g.shopName.trim()||g.shopName.length>6||!ix(g.curtain,3))return false;
  if(![g.day,g.cash,g.rep,g.elapsed,s.simTime,s.uid,s.spawnIn,s.belt].every(Number.isFinite)||g.elapsed<0||g.elapsed>DAY||g.day<1||g.rep<0)return false;
@@ -144,6 +145,7 @@ function action(code){
  if(code.startsWith('buzz')){buzzAction(code);save();hud();return}
  if(code.startsWith('talent')){talentAction(code);save();hud();return}
  if(code.startsWith('camp')){campAction(code);if(code.startsWith('campStart:')){onLevels(()=>{serviceRefresh();resetOrders()})}save();hud();return}
+ if(code.startsWith('market:')){Market.action(code);save();hud();return}
  if(code.startsWith('lounge')){loungeAction(code);save();hud();return}
  if(serviceAction(code)){hud();save();return}
  const [op,id,value]=code.split(':'),i=+id;
@@ -159,6 +161,7 @@ function action(code){
   G.cooldown=has('drum')?28:36;G.rush=16;spawnIn=0;G.stats.invited++;sound('call');toast('欢迎光临！16 秒内客人加快进店');break;
  case 'settings':settings();break;
  case 'phone':appHelp();break;
+ case 'showroom':showroom(id);break;
  case 'prepare':preparePocket();break;
  case 'lens':centerLens();break;
  case 'shareSave':shareGame();break;

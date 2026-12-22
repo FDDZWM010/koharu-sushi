@@ -9,6 +9,15 @@
  const pink=['#ca5973','#e47885','#f1919b','#ffafb5','#ffd1c4','#fff0d4'];
  const green=['#225743','#30714b','#509454','#7ab453','#a8ca58','#e3e789'];
  const autumn=['#a34330','#da4a31','#eb6934','#ff8d39','#ffc149','#ffea83'];
+ const snow=['#416579','#50808a','#80bac2','#b8e2e9','#eef8fa','#ffffff'];
+ const lime=['#1e625b','#268454','#4d9e4b','#7cbc4c','#b4dc54','#e3f693'];
+ const amber=['#8e4d27','#bd732a','#eb9625','#ffc83b','#ffe17c','#fff3c2'];
+ const gardens=[
+  {trees:[pink,green,pink],grass:'#98bd64',flecks:['#abc96a','#7ba458'],buds: ['#ff99bc','#fff2e8','#e881a8']},
+  {trees:[green,lime,lime],grass:'#78b85d',flecks:['#b1dc54','#5a9e57'],buds:['#8e90e4','#8addeb','#c3b7fe']},
+  {trees:[autumn,amber,autumn],grass:'#cb9f50',flecks:['#edbb55','#ae743e'],buds:['#ff7747','#fbd154','#fff1bf']},
+  {trees:[snow,snow,snow],grass:'#d6e9ed',flecks:['#fffafa','#bed8df'],buds:['#db425c','#fbf4eb','#e66783']}
+ ];
  function rng(x,z){
   let a=Math.imul(0x85157af5,x+37)^Math.imul(0xe10da5c5,z+111);
   return ()=>((a=Math.imul(1664525,a)+1013904223>>>0)/4294967296)
@@ -135,8 +144,24 @@
    B.cyl(0,1.836,0,.11,.1,.11,dark,8)
   })
  }
- function park(B,x,z,r,index,night){
-  B.box(8,-.23,8,16,.32,16,'#98bd64');
+ // Two traditional snow hares. Nandina leaves for ears, red berries for eyes.
+ function rabbit(B,x,z,a,k){
+  B.at(x,0,z,a,()=>{
+   B.shade(0,.01,0,.44,.57,.27);
+   B.ball(0,.205,0,.36,.31,.489,'#f8fcfe',9,5);
+   B.ball(0,.232,-.456,.134,.144,.152,'#daeefa',7,4);
+   for(const d of [-1,1]){
+    B.ball(d*.149,.305,.411,.044,.044,.038,'#b8243e',6,3);
+    B.pose(d*.123,.474,.067,0,-.7,-d*.31,()=>{
+     B.ball(0,.155,0,.086,.26,.043,'#296751',6,4);
+     B.beam(0,0,.04,0,.327,.04,.015,.018,'#91bf51')
+    })
+   }
+  },k)
+ }
+ function park(B,x,z,r,index,night,q){
+  const {trees,grass,flecks,buds}=gardens[q];
+  B.box(8,-.23,8,16,.32,16,grass);
   B.at(0,-.07,0,0,()=>{
    // Garden lanterns flank a dry stone walk. The next block always starts
    // at the same path centre even when its theme is different.
@@ -147,27 +172,32 @@
    }
    for(let j=0;j<56;j++){
     const u=.3+r()*15.4,v=.26+r()*15.48;if(Math.abs(u-8)<1.2)continue;
-    B.box(u,.01,v,.09+r()*.34,.022,.088,j%3?'#abc96a':'#7ba458');
-    if(!(j%3))B.box(u+.08,.048,v,.075,.09,.068,j%2?'#fff4ce':gold)
+    B.box(u,.01,v,.09+r()*.34,.022,.088,flecks[j%3?0:1]);
+    if(!(j%3))B.box(u+.08,.048,v,.075,.09,.068,buds[j%2])
    }
-   tree(B,3.76,3.94,1.21,pink,r);
-   tree(B,12.37,4.11,1.12,index%2?green:autumn,r);
-   tree(B,3.86,12.36,1.10,index===1?autumn:green,r);
+   tree(B,3.76,3.94,1.21,trees[0],r);
+   tree(B,12.37,4.11,1.12,trees[index%2?1:2],r);
+   tree(B,3.86,12.36,1.10,trees[index===1?2:1],r);
    lamp(B,6.37,2.17,.89,night);lamp(B,9.52,13.82,.92,night);
    bench(B,4.68,7.64,pi*.5);
+   if(q===3){
+    rabbit(B,6.26,4.22,.76,1.18);rabbit(B,6.33,5.19,1.72,.76);
+    B.box(4.431,.786,7.64,.129,.064,2.04,snow[4]);
+   }
    if(index%2===0){
     pond(B,11.97,10.38,r);
     lamp(B,13.78,7.71,.85,night);
    }else{
     teaShade(B,11.23,9.78);bench(B,12.2,9.84,-pi*.5,true);
-    planter(B,12.18,11.71,pink.slice(2),r);
+    planter(B,12.18,11.71,buds,r);
     planter(B,11.12,11.71,[gold,cream],r)
    }
    for(const [x0,z0] of [[1.45,6.3],[5.39,1.43],[14.65,4],[3.02,14.54],[12.19,13.59],[6.18,9.39]]){
+    if(q===3)B.ball(x0-.02,.413,z0,.518,.144,.369,snow[4],7,3);
     B.shade(x0,.003,z0,.65,.418,.25);
     B.ball(x0,.176,z0,.56,.318,.42,moss,6,3);
     B.ball(x0-.23,.237,z0+.18,.36,.254,.32,newLeaf,6,3);
-    for(let h=0;h<3;h++)B.box(x0-.3+.24*h,.458,z0+.16+r()*.11,.086,.112,.089,h===1?cream:'#f66882')
+    for(let h=0;h<3;h++)B.box(x0-.3+.24*h,.458,z0+.16+r()*.11,.086,.112,.089,buds[h])
    }
   })
  }
@@ -177,7 +207,7 @@
   ['#4e6591','#6b4446','#8f6056','#f9b75e'],
   ['#678641','#39445e','#506780','#ffe082']
  ];
- function streetShop(B,x,type,night){
+ function streetShop(B,x,type,night,winter){
   const [cloth,roof,ribs,glass]=facades[type],paper=night?'#ffae47':glass;
   B.at(x,0,6.43,0,()=>{
    B.shade(0,0,1.79,3.87,1.25,.33);
@@ -203,11 +233,20 @@
     B.pose(0,2.785,s*1.335,0,s*.254,0,()=>{
      B.box(0,0,0,7.78,.18,2.78,roof);
      for(let j=-12;j<=12;j++)B.box(.316*j,.11,0,.092,.086,2.85,j%4?ribs:'#786978');
+     if(winter){
+      // A layer of snow on each pan, broken by narrow strips of dark tile.
+      for(let j=-3;j<=3;j++){
+       const size=2.14+.18*Math.cos(3*j+type);
+       B.box(1.08*j,.193,s*(size*.5-1.26),1.086,.09,size,snow[4]);
+       B.ball(1.08*j,.181,s*(size-1.29),.54,.061,.133,snow[4],7,3);
+      }
+     }
      B.box(0,-.09,s*1.238,7.74,.14,.18,bark);
      B.box(0,-.043,s*1.374,7.91,.109,.111,ribs)
     })
    }
    B.box(0,3.201,0,7.85,.185,.365,ribs);
+   if(winter)B.box(0,3.376,0,7.98,.085,.311,snow[4]);
    B.box(0,3.298,0,7.94,.11,.194,roof);
    for(const k of [-3.48,-1.12,1.12,3.48]){
     B.box(k,1.236,2.266,.185,2.26,.218,bark);
@@ -264,7 +303,8 @@
    })
   })
  }
- function market(B,col,r,night){
+ function market(B,col,r,night,q){
+  const {trees,buds}=gardens[q];
   B.box(8,-.29,8,16,.205,16,'#79635a');
   B.at(0,-.07,0,0,()=>{
    // A service road behind the row of shops.
@@ -273,8 +313,8 @@
    B.box(8,-.038,3.149,16,.01,.072,'#ffca69');
    B.box(8,-.06,6.496,16,.12,6.02,'#c79874');
    B.box(8,-.043,3.514,16,.102,.22,stone);
-   streetShop(B,4,(col*2)&3,night);
-   streetShop(B,12,(1+col*2)&3,night);
+   streetShop(B,4,(col*2)&3,night,q===3);
+   streetShop(B,12,(1+col*2)&3,night,q===3);
    // Brick by brick sidewalk. Its southern edge meets the shop door.
    B.box(8,-.084,12.75,16,.099,6.5,'#af8666');
    for(let j=0;j<9;j++){
@@ -289,7 +329,7 @@
     B.box(x,.005,14.733,.93,.018,.231,'#665553');
     for(let i=-3;i<=3;i++)B.box(x+.113*i,.017,14.733,.036,.011,.204,'#b9957a')
    }
-   tree(B,.925,9.86,.796,pink,r);
+   tree(B,.925,9.86,.796,trees[0],r);
    lamp(B,4.81,15.24,.59,night);lamp(B,11.19,15.24,.59,night);
    // A small bamboo screen at the end of the service lane. The canes
    // vary in height, with raised nodes and angular leaves in pairs.
@@ -304,7 +344,14 @@
      B.beam(x,y,9.417,x-s*.187,y+.173,9.548,.094,.062,moss)
     }
    }
-   planter(B,8,9.986,[cream,red],r);
+   planter(B,8,9.986,buds,r);
+   if(q===3){
+    for(let j=0;j<12;j++){
+     if(col!==0||j<5||j>6)B.ball(.8+j*1.3,.012,15.72+.07*Math.cos(j),.66,.074,.208,snow[4],7,3);
+     B.ball(.8+j*1.3,.01,9.57,.755,.11,.261,snow[4],7,3)
+    }
+    rabbit(B,9.12,9.934,-.26,.94);rabbit(B,9.75,9.856,-.61,.63)
+   }
    if(col===0){
     B.pose(8,-.01,15.625,0,-Math.atan(.07/.75),0,()=>{
      B.box(0,0,0,2.2,.09,.751,wood);
@@ -329,12 +376,34 @@
   if(col>=-2&&col<=3&&row===-2)quay(8,15.71,0);
   if(col>=-2&&col<=3&&row===5)quay(8,.29,0)
  }
- globalThis.modelGarden=function(B,scene,{x,z,w=16,h=16}){
+ // World-space particles stay outdoors, drift at simulation speed and are
+ // occluded by walls and eaves in both the cutaway and walking cameras.
+ globalThis.gardenBreeze=function(B,view,scene,x,z,q){
+  if(q===1&&!scene.night||x< -32||x>48||z< -16||z>64)return;
+  const t=scene.t||0,r=rng(x+97,z-19),street=z===-16,winter=q===3;
+  const count=winter?34:16;
+  for(let i=0;i<count;i++){
+   const seed=r()*turn,speed=.09+.07*r();
+   const u=x+1+14*r()+.64*Math.sin(seed+1.15*t);
+   const v=z+(street?10.3+5*r():1+14*r())+.29*Math.cos(seed+.7*t);
+   const a=seed+2*t,progress=(seed/turn+speed*t)%1;
+   const h=q===1?.72+.45*Math.sin(a*.64):(1-progress)*(winter?4.3:2.69);
+   if(!view.visible(u,v,.14,h))continue;
+   const size=q===1?.038+.018*Math.sin(a):winter?.045:.077;
+   const color=q===1?'#fff99d':winter?'#ffffff':q===0?pink[3+i%3]:autumn[1+i%4];
+   if(winter||q===1)B.box(u,h,v,size,size,size,color);
+   else B.pose(u,h,v,a*.66,.87*Math.sin(a),.44*Math.cos(a),()=>{
+    B.quad([-size,0,0],[0,.013,size*.5],[size,0,0],[0,.013,-size*.5],color);
+    B.tri([-size,0,0],[0,-.025,size*.48],[size,0,0],color)
+   })
+  }
+ };
+ globalThis.modelGarden=function(B,scene,{x,z,w=16,h=16,quarter=0}){
   const col=Math.round(x/16),row=Math.round(z/16),r=rng(x,z);
   B.at(x,0,z,0,()=>{
    if(col< -2||col>=4||row< -1||row>=5)shoreline(B,col,row,r);
-   else if(row===-1)market(B,col,r,scene.night);
-   else park(B,x,z,r,(col*3+row*5+col*row)&3,scene.night)
+   else if(row===-1)market(B,col,r,scene.night,quarter);
+   else park(B,x,z,r,(col*3+row*5+col*row)&3,scene.night,quarter)
   })
  }
 })();

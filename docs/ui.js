@@ -104,14 +104,14 @@ function build(tab=0,keep=false){
   a+='<div class="item">'+icon('plan,map',45)+info('地皮与回转带','店面 '+areaOf(G.estate.bounds)+' 格 · 地皮 '+areaOf(G.estate.lot)+' 格')+btn('planner:land','扩建')+btn('planner:belt','改传送带','mint')+'</div>';
   a+='<div class="item">'+prop('stool',37)+info('回转吧台 · '+capacity()+' / '+seatAllowance(G.estate.bounds,G.seatCount)+' 席在用','当前路线最多容纳 '+floorPlan.maxSeats+' 席。'+(capacity()<seatAllowance(G.estate.bounds,G.seatCount)?'调整路线可启用闲置座椅。':'扩建可获赠座椅。'))+btn('seat',canBuyStool()?money(seatCost()):'满席','primary',!canBuyStool())+'</div>';
   a+='<div class="sub">点地板格预览摆放，确认后扣款。相同设施的效果不叠加。</div>';
-  a+='<div class="grid">'+Object.entries(facilities).filter(([k,f])=>f[1]&&!isLounge(k)).sort((a,b)=>has(a[0])-has(b[0])).map(([k,[name,cost,desc]])=>'<div class="item" style="margin:0">'+prop(k,36)+info(name,desc)+btn('buy:'+k,money(furnishCost(cost)),has(k)?'':'mint')+'</div>').join('')+'</div>';
+  a+='<div class="grid">'+Object.entries(facilities).filter(([k,f])=>f[1]&&!isLounge(k)).sort((a,b)=>has(a[0])-has(b[0])).map(([k,[name,cost,desc]])=>'<div class="item" style="margin:0">'+showroomIcon(k)+info(name,desc)+btn('buy:'+k,money(furnishCost(cost)),has(k)?'':'mint')+'</div>').join('')+'</div>';
  }else if(tab===1){
   a+='<div class="box"><div class="fill"><label for="shopname">手作招牌 · 1 到 6 个字</label><input id="shopname" type="text" maxlength="6" value="'+esc(G.shopName)+'"></div>'+btn('rename','挂上招牌','mint')+'</div>';
   a+='<div class="wrap"><b>暖帘</b>'+['靛青','桃红','竹绿'].map((v,i)=>btn('curtain:'+i,v,G.curtain===i?'mint':'')).join('')+'</div>';
   a+=themes.map((name,i)=>'<div class="item"><span style="background:'+['#df9857','#eaa0a0','#415577'][i]+';padding:5px 10px;border:2px solid var(--ink);border-radius:6px">'+icon('build',57)+'</span>'+info(name,['日光落在暖色木地板上。','粉色暖帘，春日樱花的颜色。','深色木地板和竹绿暖帘。'][i])+btn('skin:'+i,i===G.theme?'使用中':G.skins.includes(i)?'换上':money(i*i*12500),'mint',i===G.theme)+'</div>').join('');
  }else{
   a+='<div class="notice">点选设施，再在店内选一个新位置。可按原价的一半回收付费设施。</div>';
-  a+=Object.entries(G.props).map(([slot,t])=>'<div class="item">'+prop(t,36)+info(facilities[t][0],furnishLabel(slots[slot].x,slots[slot].z)+' · '+facilities[t][2])+btn('move:'+slot,'移动','mint')+(facilities[t][1]?btn('sell:'+slot,'回收'):'')+'</div>').join('')
+  a+=Object.entries(G.props).map(([slot,t])=>'<div class="item">'+showroomIcon(t)+info(facilities[t][0],furnishLabel(slots[slot].x,slots[slot].z)+' · '+facilities[t][2])+btn('move:'+slot,'移动','mint')+(facilities[t][1]?btn('sell:'+slot,'回收'):'')+'</div>').join('')
  }
  panel('build','店铺装修','build',a,false,keep)
 }
@@ -150,7 +150,7 @@ function profile(id){
 }
 function ledgerBlock(s){
  let top=Object.keys(s.top).sort((a,b)=>s.top[b]-s.top[a])[0],best=top===undefined?'暂无':esc(G.recipes[top].name)+' × '+s.top[top];
- return '<div class="kpis">'+stat('接待',s.guests+' 人')+stat('卖出',s.orders+' 盘')+stat('经营净利',money(balance(s)))+'</div><div class="notice">'+row('畅销第一',best)+(s.passed!=null?row('门前经过 / 进店用餐',s.passed+' / '+(s.turns||0)+' 人'):'')+(s.tourists?row('其中旅行客',s.tourists+' 人'):'')+row('心愿达成',s.hits+' 次')+row('单点送达 / 跨区',s.custom+' / '+s.cross+' 盘')+row('普通带 / 人工 / 特急',s.ordinary+' / '+s.manual+' / '+s.express+' 盘')+row('高级料理',s.premium+' 盘')+row('休闲收入（已计入附加收入）',money(s.leisure))+(s.dropped?row('订单未送达',s.dropped+' 单'):'')+row('空手离店',s.missed+' 人')+'</div><div>'+row('寿司销售',money(s.sales))+row('小费和附加收入',money(s.tips))+row('食材支出','−'+money(s.cost))+row('当日租金','−'+money(s.rent))+'<div class="line"></div>'+row('置地、装修、研发、人才与推广净支出',money(s.invest))+row('额外奖励',money(s.bonus))+row('现金变动',money(balance(s)+s.bonus-s.invest))+'</div>'
+ return '<div class="kpis">'+stat('接待',s.guests+' 人')+stat('卖出',s.orders+' 盘')+stat('经营净利',money(balance(s)))+'</div><div class="notice">'+row('畅销第一',best)+(s.passed!=null?row('门前经过 / 进店用餐',s.passed+' / '+(s.turns||0)+' 人'):'')+(s.tourists?row('其中旅行客',s.tourists+' 人'):'')+row('心愿达成',s.hits+' 次')+row('单点送达 / 跨区',s.custom+' / '+s.cross+' 盘')+row('普通带 / 人工 / 特急',s.ordinary+' / '+s.manual+' / '+s.express+' 盘')+row('高级料理',s.premium+' 盘')+row('休闲收入（已计入附加收入）',money(s.leisure))+(s.dropped?row('订单未送达',s.dropped+' 单'):'')+row('空手离店',s.missed+' 人')+'</div><div>'+row('寿司销售',money(s.sales))+row('小费和附加收入',money(s.tips))+(s.marketTips?row('其中 · 当季与食材强化',money(s.marketTips)):'')+(s.marketWon?row('本季委托达成',fishNames[s.marketWon-1]+' · 奖励已发'):'')+row('食材支出','−'+money(s.cost))+row('当日租金','−'+money(s.rent))+'<div class="line"></div>'+row('扩建、研发、进货等净支出',money(s.invest))+row('额外奖励',money(s.bonus))+row('现金变动',money(balance(s)+s.bonus-s.invest))+'</div>'
 }
 function ledger(){
  let a=row('当前余额',money(G.cash))+'<div class="row">'+info('累计营业额 '+money(G.career.sales),'累计寿司销售，含今日，不含小费。')+btn('advisors','顾问招聘','mint')+'</div>'+ledgerBlock(G.stats)+'<div class="sub">租金打烊时扣除。净利只计营业收支，研发、装修与奖励另列。</div>';
@@ -162,7 +162,7 @@ function prize(n,desc,i,total,amt,id,claimed){
 }
 function quests(keep=false){
  const d=objective();
- let a=firstSteps()+growthMini();
+ let a=firstSteps()+growthMini()+Market.promo();
  a+='<div class="wrap">'+btn('league','寿司大赛','mint')+btn('crew','厨师进修')+btn('advisors','顾问招聘')+btn('build:3','扩店')+'</div>';
  a+=prize('今日委托',d[0],d[1],d[2],1200,-1,G.daily);
  a+=tasks().map((t,i)=>prize(...t,i,G.claimed.includes(i))).join('');
@@ -179,7 +179,7 @@ function endPanel(){
 function settings(){
  const full=document.fullscreenEnabled&&document.documentElement.requestFullscreen&&!installedApp();
  const a=openingHelp()+(G.fullDesk&&G.gentle&&G.day===1&&!G.pending?btn('simpleDesk','切换到入门工具栏'):'')+appRibbon()+storeControls()+'<div class="wrap">'+btn('sound','音乐与音效 '+(audioOn?'开':'关'),audioOn?'mint':'')+(full?btn('full',document.fullscreenElement?'退出全屏':'全屏'):'')+'</div>'+
- '<details class="notice manual"><summary><b>店长手记 · 玩法与操作</b></summary><p>点上方星星查看百级成长。打烊才结算，三层合计每天最多 100 点。菜单中的熟练度增加小费，厨艺门槛决定能否制作。</p><p>点店内厨师，或进入「规划 → 厨师站位」。只有紧贴本区回转带的绿色工位能出餐。点绿色格移动，面前的金色箭头标出出餐口。转角可点相邻带面选择朝向，也可点本人或按 R 切换。设施也能按格摆放，门口和座位旁要留出过道。</p><p>在「规划」里点选地块。新店从 B1 起步，沿上下左右购地，角落也能买。已买空地不收日租，施工时须与本层店面共边，楼上还需下层支撑。在「回转带设计」里选双区或添加独立回路，点应用后去「调度」分派厨师。</p><p>厨师等级必须达到料理要求。在「菜单」切换回转、单点、两用。店铺 Lv.12 可安装上层专送，Lv.29 可开跨区快轨。在「装修 → 休闲区」给候位客人安排活动。</p><p>点击「面试」约谈应聘者。店面越大、等级与名气越高，来面试的师傅就越出色。点击「名气」看网络留言、城市报纸和来访日程。食评有明访也有暗访，影响名气和客流。所有报道、广告和名人均为游戏内虚构内容。</p><p>点击右上角公文包查看顾问招聘条件。点楼层按钮切换与加盖楼层，共用资金与菜单，每层需配置厨师。点击「托管」授权副店长。「大赛」可以管理厨师、参赛和查战绩。</p><p>新店首日默认半速，点速度可以在半速、正常、两倍和四倍之间切换。点街上的行人可以单独招揽，账本会记录经过与进店人数。</p><p>每天 11:00 到 21:00 营业。师傅会自动补菜，点顾客可以送茶或帮忙点单。研发时试着搭配师傅推荐的配料。</p><p>点击上方时钟旁的按钮暂停或加速。手机上单指拖动、双指缩放。漫步时左手控制摇杆，右手拖动环顾。电脑上按 V 切换视角、空格暂停、Esc 返回，滚轮缩放，WASD 行走。</p></details>'+
- '<div class="row"><span class="sub">小春寿司屋 · V15</span>'+btn('reset','重新开店')+'</div>';
+ '<details class="notice manual"><summary><b>店长手记 · 玩法与操作</b></summary><p>「菜单 → 港口朝市」可以进货、强化食材、接当季委托。背包里有一份免费昆布熟成盒，试试给三文鱼提升鲜味。每季七天，选定委托后才开始计数，完成会自动发奖。</p><p>「装修」中点设施图案查看立体模型与效果。候位区的汽水机可换口味。改造回转带时选择「边线拉伸」，点选直边再按箭头逐格调整。</p><p>点上方星星查看百级成长。打烊才结算，三层合计每天最多 100 点。菜单中的熟练度增加小费，厨艺门槛决定能否制作。</p><p>点店内厨师，或进入「规划 → 厨师站位」。只有紧贴本区回转带的绿色工位能出餐。点绿色格移动，面前的金色箭头标出出餐口。转角可点相邻带面选择朝向，也可点本人或按 R 切换。设施也能按格摆放，门口和座位旁要留出过道。</p><p>在「规划」里点选地块。新店从 B1 起步，沿上下左右购地，角落也能买。已买空地不收日租，施工时须与本层店面共边，楼上还需下层支撑。在「回转带设计」里选双区或添加独立回路，点应用后去「调度」分派厨师。</p><p>厨师等级必须达到料理要求。在「菜单」切换回转、单点、两用。店铺 Lv.12 可安装上层专送，Lv.29 可开跨区快轨。在「装修 → 休闲区」给候位客人安排活动。</p><p>点击「面试」约谈应聘者。店面越大、等级与名气越高，来面试的师傅就越出色。点击「名气」看网络留言、城市报纸和来访日程。食评有明访也有暗访，影响名气和客流。所有报道、广告和名人均为游戏内虚构内容。</p><p>点击右上角公文包查看顾问招聘条件。点楼层按钮切换与加盖楼层，共用资金与菜单，每层需配置厨师。点击「托管」授权副店长。「大赛」可以管理厨师、参赛和查战绩。</p><p>新店首日默认半速，点速度可以在半速、正常、两倍和四倍之间切换。点街上的行人可以单独招揽，账本会记录经过与进店人数。</p><p>每天 11:00 到 21:00 营业。师傅会自动补菜，点顾客可以送茶或帮忙点单。研发时试着搭配师傅推荐的配料。</p><p>点击上方时钟旁的按钮暂停或加速。手机上单指拖动、双指缩放。漫步时左手控制摇杆，右手拖动环顾。电脑上按 V 切换视角、空格暂停、Esc 返回，滚轮缩放，WASD 行走。</p></details>'+
+ '<div class="row"><span class="sub">小春寿司屋 · 四季朝市 V16</span>'+btn('reset','重新开店')+'</div>';
  panel('settings','小春寿司屋 · 设置','build',a,true);showConnection()
 }

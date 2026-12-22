@@ -410,7 +410,25 @@
     }
     c.restore()
   }
-  const shelf={catcafe:cafe,play:slide,library:bookcase,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
+  function soda(f){
+    for(const x of [6,22])r(x,38,4,4,ink);
+    gem(3,2,26,38,red,white);h(5,4,22,salmon);v(26,5,32,plum);
+    r(5,6,21,16,navy);
+    for(let j=0;j<2;j++){
+      const y=7+j*8;
+      r(6,y,19,5,ice);h(6,y+5,19,white);
+      for(let k=0;k<5;k++){
+        const x=6+4*k;
+        r(x,y+1,3,4,[rose,tea,violet,gold][(k+2*j)%4]);
+        p(x+1,y+2,white);h(x,y+4,3,milk);p(x+1,y+6,k===f%5?sun:sky)
+      }
+    }
+    h(6,24,11,white);h(6,25,10,peach);h(9,25,4,gold);
+    r(19,23,6,10,ink);h(20,24,4,mint);h(20,27,4,white);r(21,30,2,2,gold);
+    r(6,28,12,6,ink);r(7,29,10,3,denim);h(7,32,10,ice);
+    h(6,36,19,plum);h(6,38,19,dark)
+  }
+  const shelf={soda,catcafe:cafe,play:slide,library:bookcase,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
   const marks={orders,express,training};
   const cache=new Map();
   // Only eight animation phases per furnishing. Never key the cache by time.

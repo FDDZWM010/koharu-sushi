@@ -463,6 +463,26 @@ function diner(B,p,t,L,R){
  }
  return 0
 }
+function buySoda(B,p,l,L,R){
+ const q=p.soda;
+ // Pay, wait for the shutter, take the can, tilt to drink and return it.
+ const pay=ease(q,.115,.208)-ease(q,.247,.32);
+ const grab=ease(q,.342,.44)-ease(q,.884,.971);
+ const lift=ease(q,.44,.60),drink=ease(q,.60,.675)-ease(q,.741,.78);
+ const back=ease(q,.777,.862),drop=ease(q,.863,.89);
+ L.splice(0,3,-.195-.035*pay,.207+.148*pay,.037+.26*pay);
+ if(q>.144&&q<.231)B.box(L[0],L[1],L[2]+.04,.069,.018,.04,gold);
+ const x=.09*(1-lift)+.283*back;
+ const y=.236+lift*.206+drink*.054-.036*back-.128*drop;
+ const z=.35-.06*lift-(!l.animal&&!l.glasses?.032:0)*drink+.008*back;
+ R.splice(0,3,mix(.195,x+.065,grab),mix(.207,y+.128*drop,grab),mix(.037,z,grab));
+ if(q>=.44&&q<.89)B.pose(x,y,z,0,-1.15*drink,0,()=>{
+   B.cyl(0,0,0,.048,.13,.048,p.sodaColor,9);
+   for(const s of sides)B.cyl(0,s*.06,0,.049,.013,.049,milk,9);
+   B.box(0,0,-.045,.05,.04,.013,milk)
+ });
+ return drink>.7?3:q>.78?2:0
+}
 function modelActor(B,p,t=0){
  const id=Number(p.id)||0,l=catalog[id]||catalog[((id%24)+24)%24];
  const phase=t*2.22+(p.uid||id)*.771,walk=['walk','return'].includes(p.act)&&!p.pickup&&!p.serving&&p.bow==null&&!p.seated;
@@ -476,6 +496,7 @@ function modelActor(B,p,t=0){
  let L=[-.195,base+.207,.037+.112*step],R=[.195,base+.207,.037-.112*step];
  let face=0;
  if(chef)cook(B,p,q,L,R);
+ else if(p.soda!=null)face=buySoda(B,p,l,L,R);
  else if(p.carrying!=null)service(B,p,L,R);
  else if(p.seated)face=diner(B,p,t,L,R);
  if(p.act==='happy'||active&&q>.89&&q<.969)face=2;
