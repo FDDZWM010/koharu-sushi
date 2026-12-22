@@ -491,74 +491,6 @@
    box(0,112,24,61,14,2,red);
    for(const s of [-1,0,1])roll(17*s,112,26,.785,()=>box(0,0,0,7,7,2,s?gold:milk))
   }
-  function hedge(){
-   // Glazed trough with fitted cedar feet, brass bands, dark soil and
-   // a clipped evergreen crown that reads equally well from either aisle.
-   shade(0,0,0,49,23,.32);
-   for(const s of pairs)box(s*32,4,0,13,8,36,lacquer,1);
-   box(0,8,0,89,5,35,teal,1);
-   box(0,19,0,90,19,36,ivory,1);
-   box(0,27,0,95,5,40,teal,1);
-   box(0,29,0,88,2,35,'#493532');
-   for(const s of pairs){
-    box(0,13,18*s,87,2,1.5,sand);
-    for(const x of [-37,-18,0,18,37]){
-     roll(x,20,18*s,pi/4,()=>box(0,0,0,5,5,2,teal));
-     box(x,20,19*s,2,2,1.5,gold)
-    }
-    for(const x of [-45,45])box(x,19,13*s,2,17,4,cedar)
-   }
-   for(let j=0;j<7;j++){
-    const x=(j-3)*12,dy=sin(j*2.3)*3;
-    round(x,36,0,2.5,14,wood,6);
-    B.ball(x,44+dy,0,12,13,17,'#276b4e',7,4);
-    for(const s of pairs)B.ball(x-1,49+dy,8*s,10,10,11,j%2?moss:fern,6,4);
-    for(let a=0;a<3;a++)leaves(x-4+a*4,55+dy,0,6+a%2,3.4,2*a+j,fern,leaf);
-    for(const s of pairs){
-     const h=45+dy+4*(j%2);
-     leaves(x-2,h-6,s*15,9,3,.9*s,moss,leaf);
-     if((j+(s+1)/2)%2)continue;
-     for(let a=0;a<5;a++){
-      const angle=tau*a/5;
-      top(x+cos(angle)*3.6,h+sin(angle)*3.6,19*s,3.2,2.8,j%3?rose:milk,6)
-     }
-     top(x,h,21*s,2.45,2.2,gold,6)
-    }
-   }
-  }
-  function screen(){
-   // Open hinoki lattice, two lacquered feet and a little circular window.
-   // The brass moon and flowering plum relief are constructed on both sides.
-   shade(0,0,0,48,19,.27);
-   for(const s of pairs){
-    box(37*s,3,0,13,6,38,lacquer,1);
-    box(37*s,7,0,10,3,27,cedar,1);
-    box(42*s,49,0,6,86,8,wood,1);
-    box(42*s,90,0,8,5,10,sand,1);
-    box(42*s,92,0,9,3,11,lacquer,1);
-    box(23*s,52,0,4,72,5,cedar);
-    for(const x of [28,34])box(x*s,52,0,2,72,3,sand);
-    for(const y of [27,42,57,72])box(32*s,y,0,16,2.5,4,wood);
-    for(const y of [17,84])top(42*s,y,0,1.8,9,gold,7)
-   }
-   for(const y of [14,23,86])box(0,y,0,85,5,7,wood);
-   box(0,19,0,80,6,4,cedar);
-   box(0,54,0,40,59,3,teal);
-   for(const y of [27,81,89])box(0,y,0,81,2,6,sand);
-   top(0,57,0,18,5,cedar,20);
-   top(0,57,0,16,5.6,paper,20);
-   for(const s of pairs){
-    top(5*s,63,s*3,5,1,gold,12);
-    beam(-15*s,42,s*4,-5*s,56,s*4,2,1.6,lacquer);
-    beam(-7*s,53,s*4,12*s,57,s*4,1.4,1.5,wood);
-    beam(-6*s,54,s*4,-8*s,66,s*4,1.3,1.6,wood);
-    for(const [x,y] of [[-8,63],[-5,56],[7,56],[-11,49]]){
-     for(let a=0;a<5;a++)top((x+2*cos(a*tau/5))*s,y+2*sin(a*tau/5),5*s,1.7,1.2,rose,5);
-     top(x*s,y,6*s,1.2,1.5,amber,6)
-    }
-    for(let j=-1;j<2;j++)box(j*11,33,2*s,8,1.4,1.6,mist)
-   }
-  }
   function soda(){
    // Enamel, an inset chilled display and a collection bin open at the front.
    shade(0,0,0,47,37,.32);
@@ -609,7 +541,7 @@
    for(const i of [-1,0,1])top(-11+i*10,47,32,2.7,2,i===0?gold:clay);
    for(let i=0;i<6;i++)box(0,14+i*8,-29,65,2,2,slate)
   }
-  const actions={hedge,screen,soda,bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
+  const actions={soda,bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
   (actions[type]||stool)()
  }
  // At 44% the actor takes ownership of the same can at the lip of the bin.

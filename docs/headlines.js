@@ -106,11 +106,11 @@ function visitorCard(id){
  const g=guests.find(o=>o.id===id);
  if(!g||g.state==='out')return pressPage();
  selectedGuest=id;
- const secret=isUndercover(id),v=cityGuests[id-24],w=visitWish(id),state={in:'正在入座',checkout:'正在结账',eat:'正在用餐',wait:'正在等餐'}[g.state];
+ const secret=isUndercover(id),v=cityGuests[id-24],w=visitWish(id),state={in:'正在入座',eat:'正在用餐',wait:'正在等餐'}[g.state];
  const r=G.recipes.find(r=>matches(r,id)&&isCustom(r)&&kitchens(r).length);
  let a='<div class="box">'+portrait(dinerFace(id),68)+info(dinerName(id),secret?'来店用餐 · '+sectionName(guestZone(g)):v.role+' · 偏重'+v.focus+'<br>'+v.note)+'</div>';
  a+='<div class="item">'+food({fish:w.fish,base:0,extra:0},51)+info((g.liked?'心愿达成':'想吃')+' · '+fishNames[w.fish],state+' · 已吃 '+g.count+' 盘 · 已付 '+money(g.tip))+'</div>';
- if(g.state!=='checkout')a+='<div class="wrap">'+btn('tea',g.tea?'已送茶':'送一杯茶','mint',g.tea)+(!r?btn('wish','去配菜'):!g.liked?btn('serve','心愿单 +¥50','primary',!!ticketOf(g)||g.state!=='wait'||r.price>r.fair*1.3):'')+'</div>';
+ a+='<div class="wrap">'+btn('tea',g.tea?'已送茶':'送一杯茶','mint',g.tea)+(!r?btn('wish','去配菜'):!g.liked?btn('serve','心愿单 +¥50','primary',!!ticketOf(g)||g.state!=='wait'||r.price>r.fair*1.3):'')+'</div>';
  a+=guestTicket(g);
  if(!secret)a+='<div class="sub">本次来访将按实际用餐情况评价，结果刊登在'+(v.channel==='paper'?'城市报纸':'网络动态')+'。</div>';
  panel('profile',dinerName(id),'guests',a,true)

@@ -410,31 +410,6 @@
     }
     c.restore()
   }
-  function hedge(){
-    for(const x of [4,23])gem(x,37,5,5,wood,pine);
-    gem(1,28,30,11,milk,sand);r(2,36,28,2,jade);
-    for(let x=5;x<30;x+=5){v(x,32,3,jade);h(x-1,33,3,jade);p(x,33,gold)}
-    gem(0,26,32,5,jade,tea);
-    for(let j=0;j<6;j++){
-      const x=1+j*5,y=[16,14,15,13,15,16][j];
-      box(x-1,y,7,28-y,ink,2);box(x,y+1,5,26-y,forest);
-      box(x,y+1,5,8,leaf);h(x+1,y+1,3,lime);p(x+2,y+4,tea);h(x,y+6,3,jade);
-      if(j%2===0){h(x,22,5,rose);r(x+1,21,3,3,rose);p(x+1,21,white);p(x+2,22,sun)}
-    }
-  }
-  function screen(){
-    for(const x of [1,24])gem(x,37,7,5,wood,pine);
-    r(3,7,26,30,wood);r(5,10,22,20,milk);
-    for(const x of [6,25])v(x,10,20,oak);
-    for(const y of [13,19,25])h(4,y,24,oak);
-    gem(7,8,18,24,jade,tea,wood);gem(9,12,14,14,milk,sand,oak);
-    box(16,14,4,4,gold);for(let j=0;j<7;j++)p(11+j,24-j,wood);
-    for(let y=15;y<22;y++)p(13,y,wood);
-    for(const [x,y] of [[13,16],[14,21],[18,19]]){v(x,y-1,3,rose);h(x-1,y,3,peony);p(x,y,sun)}
-    for(const x of [1,27])gem(x,5,4,34,oak,pine);
-    gem(0,4,32,5,wood,pine);gem(2,31,28,5,wood,oak);
-    for(const x of [3,28]){p(x,6,sun);p(x,33,sun)}
-  }
   function soda(f){
     for(const x of [6,22])r(x,38,4,4,ink);
     gem(3,2,26,38,red,white);h(5,4,22,salmon);v(26,5,32,plum);
@@ -453,7 +428,7 @@
     r(6,28,12,6,ink);r(7,29,10,3,denim);h(7,32,10,ice);
     h(6,36,19,plum);h(6,38,19,dark)
   }
-  const shelf={hedge,screen,soda,catcafe:cafe,play:slide,library:bookcase,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
+  const shelf={soda,catcafe:cafe,play:slide,library:bookcase,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
   const marks={orders,express,training};
   const cache=new Map();
   // Only eight animation phases per furnishing. Never key the cache by time.

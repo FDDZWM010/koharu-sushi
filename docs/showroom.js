@@ -67,14 +67,6 @@ function showroom(k){
    note='主推'+sodaFlavors[sodaPick()]+'汽水。'+season()+'季主推'+sodaFlavors[sodaSeason()]+'每罐可多收 ¥30，喝到喜欢的口味会多等 3 秒。'
   }
   if(combos.length)note+='<br>搭配'+combos.map(([a,b])=>facilities[a===k?b:a][0]).join('或')+'，相距不超过 3 格且同时开放时，每次新体验多收 ¥40。';
- }else if(decorType17(k)){
-  const flags=decorFlags17(),bit=k==='hedge'?1:2;
-  const covered=flags.filter(v=>v&bit).length;
-  intro=facilities[k][2];
-  numbers=row('本层覆盖',covered+' / '+capacity()+' 席')+
-   row('覆盖区域内的客人',visitors.filter(g=>flags[g.si]&bit).length+' 人')+
-   row('其中 · 花影雅座',flags.filter(v=>v===3).length+' 席');
-  note='从设施中心量到座位中心，半径 2.5 格。同类效果不叠加。两种设施同时覆盖的座位会成为花影雅座，等餐耐心加 4 秒，每盘小费共加 ¥30。'
  }else{
   const duration=maxWait({});
   const tip=[['bamboo',3],['lamp',5]].find(([type])=>type===k);
@@ -123,10 +115,6 @@ function showroom(k){
   '<small>'+hint+'</small>'+(price?btn('buy:'+k,count?'增设':'摆放','mint',!empty||G.cash<cost):'')+'</div>';
  if(count)body+=ids.map(i=>{
   let state='';
-  if(decorType17(k)){
-   const ids=decorReach17(k,slots[i].x,slots[i].z);
-   state=ids.length?'覆盖座位 '+ids.map(si=>si+1).join('、')+' 号':'尚未覆盖座位，建议移动到吧台旁'
-  }
   if(leisure){
    const v=G.lounge.queue.find(v=>v.slot===i);
    state=v?neighbours[v.id]+' · '+loungeStatus(v):G.lounge.closed.includes(i)?'暂停接待':loungeTarget(i)===null?'过道受阻':'空闲';

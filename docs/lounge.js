@@ -128,37 +128,24 @@ function loungeReset(){
  });
  l.next=Math.min(l.next,.9)
 }
-// On the street floor a reserved activity is only settled once the same
-// passer crosses the doorway. A remodel may change the available machine
-// while a guest is still approaching, so the tile is checked on arrival.
-function loungeInvite(arrival=null){
+function loungeInvite(){
  const l=G.lounge;
  if(l.queue.length>=6)return false;
  const busy=new Set(l.queue.map(v=>v.dest)),occupied=new Set(l.queue.map(v=>v.slot));
- if(!floorNo&&!arrival)for(const p of G.street.people)if(p.mode==='enter'&&p.bay17!=null)occupied.add(p.bay17);
  const candidates=loungeStations().filter(i=>!l.closed.includes(i)&&!occupied.has(i)).map(i=>({i,dest:loungeTarget(i,busy)})).filter(s=>s.dest!==null);
  if(!candidates.length)return false;
- const ids=arrival?[arrival.id]:vacantDiners(neighbours.map((_,i)=>i).filter(i=>fishOpen(faves[i])&&!hiddenSeat(i)&&!guests.some(g=>g.id===i)&&!l.queue.some(v=>v.id===i)&&!needSeat(i)&&i!==G.preferred));
+ const ids=vacantDiners(neighbours.map((_,i)=>i).filter(i=>fishOpen(faves[i])&&!hiddenSeat(i)&&!guests.some(g=>g.id===i)&&!l.queue.some(v=>v.id===i)&&!needSeat(i)&&i!==G.preferred));
  if(!ids.length)return false;
  // The featured station gets three tickets in the draw, and each character
  // favours activities that fit their biography.
- const {i,dest}=candidates.find(s=>s.i===arrival?.bay17)||rand(candidates.flatMap(s=>s.i===l.focus?[s,s,s]:[s]));
- const type=G.props[i],f=loungeCatalog[type],fans=ids.filter(id=>f.fans.includes(id));
- if(!floorNo&&!arrival){
-  const approaching=G.street.people.filter(p=>p.mode==='walk'&&ids.includes(p.id)&&(entryX-p.x)*p.dir>=0&&(entryX-p.x)*p.dir<235);
-  if(!approaching.length)return false;
-  const liked=approaching.filter(p=>fans.includes(p.id));
-  const p=rand(liked.length&&Math.random()<.78?liked:approaching);
-  p.mode='enter';p.bay17=i;return true
- }
- const id=arrival?arrival.id:rand(fans.length&&Math.random()<.78?fans:ids);
+ const {i,dest}=rand(candidates.flatMap(s=>s.i===l.focus?[s,s,s]:[s]));
+ const type=G.props[i],f=loungeCatalog[type],fans=ids.filter(id=>f.fans.includes(id)),id=rand(fans.length&&Math.random()<.78?fans:ids);
  const bonus=loungePair(i)?40:0;
  const v={uid:500000+l.seq++%100000,id,slot:i,type,left:f.duration,duration:f.duration,price:f.earn+bonus,rest:f.rest,ready:false,delay:0};
  if(type==='soda'){
   v.flavor=sodaPick();if(v.flavor===sodaSeason())v.price+=30;
   if(v.flavor===id%4)v.rest+=3
  }
- if(arrival){v.street17=true;G.stats.visit17=(G.stats.visit17||0)+1}
  loungeWalk(v,dest);l.queue.push(v);return true
 }
 function loungeComplete(v){
@@ -234,7 +221,6 @@ function admitWaiting(openIndices){
   if(si!==undefined){
    const path=pathTo(from,k).slice(1);path.push(floorPlan.paths[si].at(-1).slice());
    const g=addGuest(v.id,si);g.x=v.x;g.z=v.z;g.path=path;g.dir=v.dir;g.loungePatience=v.rest;
-   if(v.street17){G.stats.turns=(G.stats.turns||0)+1;G.stats.fromLounge17=(G.stats.fromLounge17||0)+1}
    l.queue.splice(l.queue.indexOf(v),1);return true
   }
   for(const j of [k-tileStride,k+1,k+tileStride,k-1])if(!from.has(j)&&floorPlan.from.has(j)){q.push(j);from.set(j,k)}

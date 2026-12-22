@@ -1,18 +1,1 @@
-.r17,.r17-mini,.r17-live{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.r17-mini,.r17-row,.r17-item{display:flex;align-items:center;gap:10px;text-align:left}
-.r17-mini,.r17-live{margin:10px 0;padding:9px;background:#f7eed6;border:2px solid #a46940;border-radius:8px}
-.r17-mini .fill,.r17-row .fill,.r17-item>div:first-of-type{flex:1;min-width:0}
-.r17-live summary{cursor:pointer;color:#276355;font-weight:800}
-.r17-row{width:100%;padding:9px 6px;border-bottom:2px dashed #be9768}
-.r17-row:hover{background:#fff8dc}
-.r17-row>span,.r17-item>div:last-child{text-align:right;flex-shrink:0}
-.r17-stars{color:#af4430;white-space:nowrap;font-size:.9em;letter-spacing:1px}
-.r17-paper{background:#fffdf1;box-shadow:1px 4px 0 #dcb77b;padding:16px;margin:15px 1px 10px;border-top:4px double #a0593c;border-bottom:4px double #a0593c}
-.r17-shop{text-align:center;letter-spacing:.12em;font-size:1.28em;color:#813328}
-.r17-item small,.r17-shop small{display:block;color:#715243;letter-spacing:normal;font-size:.83rem;font-weight:600}
-.r17-item,.r17-sums{padding:9px 0;border-bottom:1px dashed #bb9163}
-.r17-item small{margin-top:3px}
-.r17-paper .r17-mini{border:0;background:none;padding:0 0 7px;border-radius:0;border-bottom:2px dashed #bb9163}
-.r17-paper>.row{font-size:1.18em;margin-top:10px;color:#285e55}
-.r17-note{background:#fcf3d6;padding:9px;margin-top:10px;color:#824333;border-left:4px solid #bc5842}
-@media(max-width:500px){.r17-mini,.r17-row,.r17-item{gap:5px}.r17-paper{padding:9px}.r17-item small,.r17-shop small{font-size:.78rem}.r17-mini .art,.r17-row .art,.r17-item .art{max-width:34px}.r17-stars{letter-spacing:0}}
+/* Reserved. The live game remains at V16. */
