@@ -1,4 +1,10 @@
 'use strict';
+// A partial network response is not a corrupt save. Stop before attaching
+// pagehide, input or autosave listeners until every dependency is available.
+if(window.KoharuBoot?.stopped||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'){
+ window.KoharuBoot?.failed();
+ throw new Error('Incomplete game files')
+}
 const keyName='koharu.sushi.v9.growth';
 let storageOK=true,audioOn=false,audio=null,songStep=0,viewTimer,restoring;
 let keys={},drag=null,pad={x:0,y:0};
@@ -6,7 +12,7 @@ const touches=new Map();let pinch=null;
 function resetKeys(){keys={};drag=null;touches.clear();pinch=null;pad={x:0,y:0};$('pad').firstElementChild.style.transform='none'}
 function snapshot(){return JSON.stringify({G,tower:towerSave(),guests,belt,spawnIn,uid,simTime,plates:plates.map(p=>[p.a,G.recipes.indexOf(p.r),p.age||0,p.zone,p.maker??null]),audioOn})}
 function save(){
- if(officeRunning||offlineRun||practiceReturn)return false;
+ if(window.KoharuBoot?.stopped||officeRunning||offlineRun||practiceReturn)return false;
  if(G?.office)G.office.last=G.office.on&&G.office.flags.away&&!G.pending&&!paused&&!placement&&!modal?Date.now():0;
  try{localStorage.setItem(keyName,snapshot());storageOK=true}catch(e){storageOK=false}
  return storageOK
@@ -431,6 +437,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>delete keys[e.code]);
 window.addEventListener('blur',resetKeys);
 function refitGame(){
+ if(window.KoharuBoot&&!window.KoharuBoot.done)return;
  resetKeys();fit();hud();
  if(plot){plot.hover=null;plot.dirty=true;drawPlan(performance.now(),true)}
 }
@@ -492,6 +499,7 @@ try{
   }
  }else startFresh();
 }catch(e){
+ if(e instanceof ReferenceError){window.KoharuBoot?.failed();throw e}
  // Keep the previous JSON available for manual recovery, even on a damaged import.
  try{const bad=localStorage.getItem(keyName);if(bad)localStorage.setItem(keyName+'.recovery',bad)}catch{}
  startFresh();toast('未能载入上次进度，可在设置中导入备份')
@@ -499,6 +507,7 @@ try{
 function defaultPace(){return [.5,1,2,4].includes(G.pace)?G.pace:G.gentle&&G.day===1?.5:1}
 mult=defaultPace();initHud();drawLesson();fit();time=simTime;
 if(G.pending)endPanel();
+window.KoharuBoot?.ready();
 setInterval(()=>{if(!document.hidden)save()},4500);resumeAway();
 requestAnimationFrame(frame);
 

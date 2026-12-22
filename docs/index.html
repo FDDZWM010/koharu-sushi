@@ -13,6 +13,50 @@
 <link rel="icon" sizes="192x192" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>小春寿司屋 · 匠心商店街 V18</title>
+<style>
+#prepare18:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px;color:#fff1cb;background:repeating-linear-gradient(90deg,#472537 0 12px,#482638 12px 24px);font:700 16px/1.55 system-ui,sans-serif}
+#prepare18 div{color:#ffda7e;font-size:1.62rem;letter-spacing:3px}
+#prepare18 i{display:block;width:64px;height:20px;background:repeating-linear-gradient(120deg,#f87554 0 8px,#ffb385 8px 11px);border-radius:14px 14px 4px 4px;box-shadow:0 4px #ae493a,0 13px #fff4d6,0 18px #d1ab84;margin-bottom:16px;animation:prepFloat 1.5s ease-in-out infinite alternate}
+#prepare18 button{padding:9px 26px;color:#562b33;background:#ffdf90;border-radius:7px;font-weight:800;border:2px solid #ffe6c3}
+@keyframes prepFloat{to{transform:translateY(-5px)}}
+</style>
+<script>
+// Catch missing assets BEFORE startup. The partial page must never get a
+// chance to replace a player's save by booting a fresh restaurant.
+window.KoharuBoot=(()=>{
+ let stopped=false,done=false;
+ const retryKey='koharu.load.18';
+ function failed(){
+  if(done||stopped)return;
+  stopped=true;
+  let retry=false;
+  try{
+   const then=Number(sessionStorage.getItem(retryKey));
+   if(!then||Date.now()-then>90000){sessionStorage.setItem(retryKey,String(Date.now()));retry=true}
+  }catch{}
+  function show(){
+   const label=document.getElementById('prepLabel18'),again=document.getElementById('again18');
+   if(label)label.textContent=retry?'有些文件还没到，正在重新加载…':'游戏文件未能完整加载。存档已保留，请联网重试。';
+   if(again){again.hidden=retry;again.onclick=()=>location.reload()}
+   if(retry)setTimeout(()=>location.reload(),900)
+  }
+  if(document.getElementById('prepare18'))show();else document.addEventListener('DOMContentLoaded',show,{once:true})
+ }
+ function watch(event){
+  const tag=event.target?.tagName;
+  if(tag==='SCRIPT'||tag==='LINK'&&event.target.rel==='stylesheet'||event.filename&&event.filename.startsWith(location.origin+location.pathname.replace(/[^/]*$/,'')))failed()
+ }
+ window.addEventListener('error',watch,true);
+ window.addEventListener('load',()=>{if(!done)failed()},{once:true});
+ function ready(){
+  if(stopped)return;
+  done=true;window.removeEventListener('error',watch,true);
+  try{sessionStorage.removeItem(retryKey)}catch{}
+  document.getElementById('prepare18').hidden=true
+ }
+ return {failed,ready,get stopped(){return stopped},get done(){return done}}
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="planner.css">
 <link rel="stylesheet" href="camp.css">
@@ -42,6 +86,7 @@
 <link rel="stylesheet" href="almanac18.css">
 </head>
 <body>
+<div id="prepare18" role="status"><i aria-hidden="true"></i><div>小春寿司屋</div><span id="prepLabel18">正在准备开店…</span><button hidden id="again18" type="button">重新加载</button></div>
 <canvas id="world" aria-label="小春寿司屋，点厨师安排工位，点顾客招待，拖动地图查看店面"></canvas>
 <div id="hud">
  <div class="edge left">
