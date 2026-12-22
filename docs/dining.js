@@ -35,6 +35,12 @@
   // their remaining mouthful, but never pull a second dish from the belt.
   return Math.max(.20,unit(1-(p.timer||0)/4.2))
  }
+ // Keep both cameras on the same settlement clock, including a saved guest
+ // in mid-gesture. Payment is visual only. The till already credited each dish.
+ function checkoutPhase(p,t){
+  if(p.state!=='checkout')return -1;
+  return unit(Number.isFinite(p.checkoutAt)?(t-p.checkoutAt)/2.8:1-(p.checkoutLeft||0)/2.8)
+ }
  function dineStack(g,t){
   const n=meal(g,t);
   return Math.max(0,g.count-(n>=0&&n<(g.tea?.75:.93)?1:0))
@@ -69,6 +75,7 @@
   }
  }
  function pose(p,t){
+  if(p.state==='checkout')return ['pay',Math.round(checkoutPhase(p,t)*42)];
   const age=meal(p,t);
   if(age>=0)return ['meal',Math.min(80,age<.08?Math.floor(age*80):Math.max(7,Math.floor(age*80)))];
   if(p.id===34||p.id===35){
@@ -91,7 +98,7 @@
   const a=pose(p,t),clock=t+p.id*.31;
   if(!a)return [p.act,p.act==='walk'||p.act==='return'?Math.floor(clock*9)&3:Math.floor(clock*1.45)&1,+(clock%3.97<.145)].join('/');
   const r=food(p);
-  return [a[0],a[1],p.act,p.mealRoute,+!!p.tea,r?.fish,r?.base,r?.extra].join('/')
+  return [a[0],a[1],p.act,p.mealRoute,+!!p.tea,r?.fish,r?.base,r?.extra,+!!p.liked,+!!p.count].join('/')
  }
  function recipeImage(r,plate){
   const key=[r.fish,r.base,r.extra,+plate].join('/');
@@ -181,7 +188,34 @@
    }
    if(back)mug();actor(h*.22,h>.66,blink?-1:0);if(!back)mug()
   }
-  if(kind==='thanks'){
+  if(kind==='pay'){
+   const q=f/42,bow=pulse(q,.747,.856,.902,1),raise=pulse(q,0,.19,.68,.786);
+   const reach=pulse(q,.283,.475,.615,.75),take=pulse(q,.08,.24,.638,.75);
+   const x=side?11:back?10:5,y=-5-5*raise;
+   const tx=side?17:back?-12:-9,ty=back?-15:-6;
+   function cash(){
+    const hx=lerp(-6,x-3,take)+(tx-x+3)*reach,hy=-6-7*take+reach*(ty+11);
+    arm(1,x+3,y+1);
+    if(q>.035&&q<.775){
+     box(x-5,y-2,10,7,K);box(x-4,y-1,8,5,J);box(x-4,y,8,1,'#58c8af');box(x-1,y-3,3,2,Y);
+    }
+    arm(-1,hx,hy,1);
+    if(q>.245&&q<.63){
+     const cx=q<.48?hx:tx,cy=q<.48?hy:ty;
+     box(cx-2,cy-2,5,5,K);box(cx-1,cy-1,3,3,Y);dot(cx,cy-1,W)
+    }
+    if(q>.516&&q<.728){
+     const rx=lerp(tx,hx,ease(q,.52,.59)),ry=lerp(ty,hy,ease(q,.52,.59));
+     box(rx-2,ry-7,5,8,K);box(rx-1,ry-6,3,6,W);box(rx-1,ry-5,3,1,R);box(rx-1,ry-3,2,1,K)
+    }
+   }
+   if(back&&p.count)cash();actor(bow*1.7,bow>.4);if(!back&&p.count)cash();
+   if(p.liked&&q>.55&&q<.975){
+    const y=-30-Math.round(17*(q-.55));
+    box(9,y,4,5,R);box(14,y,4,5,R);box(10,y+1,7,5,R);box(11,y+5,5,2,R);box(12,y+7,3,1,R);dot(13,y+8,R);
+    box(10,y+1,2,1,W);twinkle(19,y+6,q-.4)
+   }
+  }else if(kind==='thanks'){
    // Settle the elbows, close the eyes and dip at the waist. Shoes
    // stay planted until the return walk actually begins.
    const dip=pulse(f,0,6,9,16);
@@ -296,7 +330,15 @@
  }
  function dinePerson(ctx,x,y,p,dir=p.dir,t=0){
   const a=pose(p,t);
-  if(!a){person(ctx,x,y,p.id,dir,p.act,t);return}
+  if(!a){
+   person(ctx,x,y,p.id,dir,p.act,t);
+   if(p.state==='out'&&!p.count){
+    const hx=Math.round(x+(dir==='left'?-13:13)),hy=Math.round(y-28+2*Math.sin(4*t));
+    ctx.save();ctx.fillStyle='#3588c5';ctx.fillRect(hx-1,hy-3,2,7);ctx.fillRect(hx-2,hy,4,3);
+    ctx.fillStyle=W;ctx.fillRect(hx-1,hy,1,2);ctx.restore()
+   }
+   return
+  }
   const key=[p.id,dir,dineFrame(p,t)].join('/');
   let v=memo.get(key);
   if(!v){
@@ -306,5 +348,5 @@
   }
   ctx.drawImage(v,Math.round(x)-28,Math.round(y)-46)
  }
- Object.assign(globalThis,{dinePerson,dineFrame,dineStack,dineTransfers})
+ Object.assign(globalThis,{dinePerson,dineFrame,dineStack,dineTransfers,checkoutPhase})
 })();

@@ -115,14 +115,16 @@ function startScene(resume=false){
  serviceRefresh(true);
 }
 function mote(g,text,type='cash'){fx.push({floorNo,x:g.x,z:g.z,life:1.65,text,type,uid:g.uid})}
-function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null){
+function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null,age){
  g.lastPrice=price;
  if(dishRank(r)>=3)G.stats.premium++;g.tried=false;
  g.longest=Math.max(g.longest||0,g.wait);g.lastDish=G.recipes.indexOf(r);
 
  let s=G.stats,special=matches(r,g.id)&&!g.liked,bargain=price<=r.fair,regular=g.id<24&&G.book[g.id].hearts>=3;
  const bonus=recipeBonus(r)+Market.sale(r.fish)+(r.fish===trend()?50+seasonTip(level()):0)+(special?90:0)+(hand?50:0)+(regular?60:0);
- let tip=bonus+(Math.random()<.07+(has('cat')?.15:0)+(g.tea?.15:0)+(bargain?.05:0)?50:0);
+ const extra=ambiance17(g).tip;
+ if(extra)s.seatBonus17=(s.seatBonus17||0)+extra;
+ let tip=bonus+extra+Rail17.fresh(g,age)+(Math.random()<.07+(has('cat')?.15:0)+(g.tea?.15:0)+(bargain?.05:0)?50:0);
  if(g.count===0)tip+=(has('tea')?60:0)+(has('arcade')?100:0);
  if(partner(3))tip+=25;tip+=councilBonus('tip');
  // Old save files carry no maker on ordinary plates.
@@ -137,7 +139,9 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null){
  s.cost+=cost;s.sales+=price;s.tips+=tip;s.orders++;r.sales++;G.totalOrders++;
  if(G.recipes.indexOf(r)>=3)s.newSales++;
  const index=G.recipes.indexOf(r);s.top[index]=(s.top[index]||0)+1;
- G.cash+=earned-cost;g.count++;g.tip+=earned;g.wait=0;g.state='eat';g.timer=3.15+Math.random()*1.9;g.mealRoute='rail';g.mealAt=simTime;g.mealLength=g.timer;g.act=special?'happy':'eat';g.flash=special?2.9:0;
+ G.cash+=earned-cost;g.count++;g.tip+=earned;g.mealRoute=custom?(ticketOf(g)?.kind||'rail'):'rail';
+ Receipts17.add(g,r,price,tip,custom,maker,g.mealRoute);
+ g.wait=0;g.state='eat';g.timer=3.15+Math.random()*1.9;g.mealAt=simTime;g.mealLength=g.timer;g.act=special?'happy':'eat';g.flash=special?2.9:0;
  if(special){g.liked=true;s.hits++}
  if(special&&traveller(g.id))earnStamp(g.id);
  if(special&&g.id<24){G.book[g.id].last=r.name;G.book[g.id].hearts++;
@@ -145,7 +149,14 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null){
 
  mote(g,'+'+money(earned-cost));dispatch('sale',special);
 }
+// Payment is booked per plate in eat(). This phase is visual only.
+function checkout17(g){
+ if(!g.count){leave(g);return}
+ g.state='checkout';g.act='checkout';g.checkoutAt=simTime;g.checkoutLeft=2.8;g.flash=0
+}
 function leave(g){
+ if(g.state==='out')return;
+ Receipts17.finish(g);
  g.longest=Math.max(g.longest||0,g.wait);
  if(invitedGuest(g.id))reviewVisit(g);else buzzLeave(g);
  const s=G.stats;
@@ -158,7 +169,7 @@ function leave(g){
  }
  g.state='out';g.path=route(g.si).reverse().slice(1).concat([[8,.18]]);g.act='walk';g.flash=0;
 }
-function maxWait(g){return 15+(has('bamboo')?3:0)+(has('lamp')?5:0)+(g.tea?7:0)+(g.loungePatience||0)}
+function maxWait(g){return 15+ambiance17(g).patience+(has('bamboo')?3:0)+(has('lamp')?5:0)+(g.tea?7:0)+(g.loungePatience||0)}
 function tick(dt){
  simTime+=dt;G.elapsed+=dt;
  G.cooldown=Math.max(0,G.cooldown-dt);G.rush=Math.max(0,G.rush-dt);
@@ -203,10 +214,12 @@ function tickFloor(dt){
     if(ideal&&!g.liked)return true;
     return g.wait>(g.liked?1.45:4.8)+(r.price>r.fair?2:0);
    });
-   if(p){plates.splice(plates.indexOf(p),1);eat(g,p.r,false,p.maker,p.r.price,false)}
-   else if(g.wait>=maxWait(g))leave(g);
+   if(p){plates.splice(plates.indexOf(p),1);eat(g,p.r,false,p.maker,p.r.price,false,p.age)}
+   else if(g.wait>=maxWait(g))checkout17(g);
+  }else if(g.state==='checkout'){
+   g.checkoutLeft-=dt;if(g.checkoutLeft<=0)leave(g);
   }else if(g.state==='eat'){
-   g.timer-=dt;if(g.timer<=0){if(g.count>=g.full||G.elapsed>DAY-5)leave(g);else{g.state='wait';g.act='sit';g.flash=g.liked?0:2.3}}
+   g.timer-=dt;if(g.timer<=0){if(g.count>=g.full||G.elapsed>DAY-5)checkout17(g);else{g.state='wait';g.act='sit';g.flash=g.liked?0:2.3}}
   }
  }
 }
@@ -215,7 +228,7 @@ function closeDay(){
  G.elapsed=DAY;
  onLevels(()=>{
  G.stats.dropped+=G.service.tickets.length;G.service.tickets=[];loungeClose();
- for(const g of guests)if(g.state!=='out'){if(g.count||invitedGuest(g.id))leave(g);else G.stats.missed++}
+ for(const g of guests)if(g.state!=='out'){if(g.count||invitedGuest(g.id))leave(g);else {Receipts17.finish(g);G.stats.missed++}}
  });
  talentEnd();const s=G.stats;
  s.rent=Math.min(G.cash,rent());

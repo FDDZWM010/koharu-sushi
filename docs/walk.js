@@ -220,7 +220,7 @@
       const staffed=onStation(p);
       if(!visible(x,z,staffed?1.46:1.05)||!over&&Math.hypot(x-camera.x,z-camera.z)<.39)continue;
       if(close&&!staffed)continue;
-      const seated=(act==='sit'||act==='eat'||act==='happy')&&(id<24||id>=42);
+      const seated=(act==='sit'||act==='eat'||act==='happy'||act==='checkout')&&(id<24||id>=42);
       const [dx,dz]=postVector[p.dir]||[0,1],yaw=facing[p.dir]||0;
       const give=staffed?handOff(p,p.dir):null;
       const reach=give?give.w:job?.progress>=handRelease?fastMax(0,(1-job.progress)/(1-handRelease)):0;
@@ -229,6 +229,21 @@
       const state={...p,staffed,seated,reach,tableY:shopGrid.bench-y,upper:job?.upper};
       if(!seated)B.shade(X,y,Z,.215,.165,.32);
       B.at(X,y,Z,yaw,()=>modelActor(B,state,t));
+      if(p.state==='checkout'&&p.liked){
+        const q=(checkoutPhase(p,t)-.51)/.49;
+        if(q>0&&q<1){
+          const size=fastMin(1,q*4.8,(1-q)*5)*(1+.075*sin(q*PI*4));
+          // Slightly offset the solid heart, so it cannot hide a visiting critic's crest.
+          const sx=(p.notable?.38:.21)+.052*sin(q*PI);
+          B.pose(X+sx*cos(camera.yaw),y+.82+.29*q,Z+sx*sin(camera.yaw),-camera.yaw,over?-.32:0,.07,()=>{
+            B.cache('pay17heart',()=>{
+              for(let s of [-1,1])B.box(.061*s,.064,0,.102,.056,.063,'#fa5360',.012);
+              for(let i=0;i<4;i++)B.box(0,.022-.038*i,0,.233-.055*i,.04,.066,i<2?'#fa5360':'#d7274f');
+              B.box(-.066,.055,.033,.038,.028,.009,'#fff7d8')
+            })
+          },size)
+        }
+      }
       if(give){
         const f=give.w,[a,b,c]=chefGrip(state);
         const ix=X+dx*c+dz*a,iz=Z+dz*c-dx*a;

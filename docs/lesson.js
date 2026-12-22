@@ -12,7 +12,7 @@ function drawLesson(){
  const watching=t=>'<span class="watching">'+t+'<i></i><i></i><i></i></span>';
  switch(n){
   case 0:
-   title='早安，店长！';copy='我是春树，站在回转带旁边的白帽师傅。先选一幅暖帘挂在门口，让街坊知道我们开张啦。';
+   title='早安，店长！';copy=G.opening17!=null?'我是春树。点布局看看店里怎么摆，选好后挂上喜欢的暖帘就能迎客啦。':'我是春树，站在回转带旁边的白帽师傅。先选一幅暖帘挂在门口，让街坊知道我们开张啦。';
    action=['靛青','桃红','竹绿'].map((name,i)=>btn('learn:open:'+i,'<i class="cloth dye'+i+'"></i>'+name,'choose')).join('');
    break;
   case 1:
@@ -40,7 +40,7 @@ function drawLesson(){
  const step=[1,2,3,4,4,5,6][n];
  card.innerHTML='<div class="lesson-bar"><b>'+(practiceReturn?'练习开店':'开店第一课')+'</b><span>'+step+' / 6</span><span class="lesson-progress" aria-hidden="true">'+[1,2,3,4,5,6].map(k=>'<i class="'+(k<=step?'on':'')+'"></i>').join('')+'</span><button data-go="learn:skip">'+(practiceReturn?'退出练习':'跳过教学')+'</button></div>'+
  '<div class="lesson-body">'+(demo?'<canvas id="demoCam" width="400" height="210" aria-label="单点制作特写"></canvas>':'<div class="lesson-face">'+portrait(face,64)+'</div>')+'<div><h2>'+title+'</h2><p id="lessonCopy">'+copy+'</p></div></div>'+
- '<div class="lesson-buttons">'+action+'</div>';
+ Islands17.picker()+'<div class="lesson-buttons">'+action+'</div>';
  paintIcons(card)
 }
 function lessonStep(n){
@@ -73,6 +73,7 @@ function finishLesson(){
 }
 function lessonAction(op,i){
  const g=guests.find(g=>g.id===0);
+ if(op==='layout'&&G.lesson===0)return Islands17.choose(i);
  if(op==='skip'||op==='finish'&&G.lesson===6){finishLesson();return}
  if(G.lesson===0&&op==='open'&&[0,1,2].includes(i)){
   G.curtain=i;

@@ -285,11 +285,14 @@ function chefDeck(){
 function decorDeck(){
  const g=plot.work,p=g.pick,[name,cost,desc]=facilities[g.type],move=g.from>=0;
  if(g.ask)return gridDiscard();
+ const local=decorType17(g.type);
+ if(local&&p?.ok)p.reach??=decorPreview17(p,g.type);
+ const seatsNote=local&&p?.ok?(p.reach.length?'本件覆盖 '+p.reach.length+' 席 · 其中花影雅座 '+p.reach.filter(q=>q.pair).length+' 席':'这里覆盖不到座位，建议靠近吧台。'):'';
  return '<div class="crewLine"><b>'+(move?'移动设施':'添置设施')+'</b><small>'+(floorNo+1)+' 楼 · '+Object.keys(G.props).length+' / '+slots.length+' 件</small></div>'+
  '<div class="item gridObject">'+prop(g.type,44)+info(name,desc)+'</div>'+
- '<div class="gridHint '+(p&&!p.ok?'red':'')+'" role="status">'+(g.error||p?.error||(p&&!p.same?'可以摆放在 '+furnishLabel(p.x,p.z):'点选地板格预览，确认后才会'+(move?'移动。':'扣款。')))+'</div>'+
+ '<div class="gridHint '+(p&&!p.ok?'red':'')+'" role="status">'+(g.error||p?.error||seatsNote||(p&&!p.same?'可以摆放在 '+furnishLabel(p.x,p.z):'点选地板格预览，确认后才会'+(move?'移动。':'扣款。')))+'</div>'+
  '<div class="gridBtns gridSave">'+btn('gridCancel','返回')+btn('decorApply',move?'确认移动':'确认摆放　'+money(furnishCost(cost)),'primary',!p?.ok||p.same)+'</div>'+
- '<div class="sub">每件设施占一格。为门口、座位、收银台和休闲区留出通道。拖动地图可查看其他地块。</div>'
+ '<div class="sub">'+(local?'青框标出本件覆盖的座位。花槽与屏风同时覆盖的金框雅座，每盘小费共加 ¥30，等餐耐心加 4 秒。':'每件设施占一格。为门口、座位、收银台和休闲区留出通道。拖动地图可查看其他地块。')+'</div>'
 }
 // Square construction coordinates stay independent of the isometric game
 // camera. Pinching, dragging and hit testing all share one inverse transform.
@@ -513,6 +516,13 @@ function drawWorkGrid(c,w,h,now,refresh){
   if(pos&&inShop(b,pos.x,pos.z)){
    const u=X(pos.x),m=Y(pos.z);
    if(pos.ok){
+    if(decorType17(g.type)){
+     const reach=pos.reach||decorReach17(g.type,pos.x+.5,pos.z+.5).map(i=>({x:seats[i][0],z:seats[i][1]}));
+     for(const s of reach){
+      const col=s.pair?'#ffd326':'#4cffe4';
+      if(k>=9)highlight(s.x-.5,s.z-.5,col);else dot(X(s.x),Y(s.z),3,col)
+     }
+    }
     shape(pos.x,pos.z,'#fcdf8c','#ffc72e',2);highlight(pos.x,pos.z);
     c.save();c.translate(u+k/2,m+k*.9);c.scale(k/45,k/45);propArt(c,0,0,g.type,t);c.restore()
    }else shape(pos.x,pos.z,'#c324405b','#fe4c49',3)

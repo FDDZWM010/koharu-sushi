@@ -146,7 +146,7 @@ function head(B,l,face){
      if(cook){B.box(0,.302,.218,.067,.058,.012,milk);B.box(0,.302,.229,.033,.033,.014,red)}
    }
  }
- const closed=face===1||face===2,ez=animal&&['panda','raccoon'].includes(k)?.21:.188;
+ const closed=face===1||face===2||face===4,ez=animal&&['panda','raccoon'].includes(k)?.21:.188;
  for(const s of sides){
    let x=s*.092;
    if(!animal)B.box(x,.206,.19,.055,.013,.02,hair);
@@ -158,6 +158,7 @@ function head(B,l,face){
    }else{
      B.box(x,.148,ez,.054,.015,.021,ink);
      if(face===2)B.box(x,.158,ez,.03,.012,.02,ink)
+     if(face===4)B.box(x+s*.025,.139,ez,.024,.016,.021,ink)
    }
    B.box(s*.13,.088,ez-.001,.057,.022,.016,pink);
    if(glasses){
@@ -169,7 +170,10 @@ function head(B,l,face){
    }
  }
  const mz=animal?.228:glasses?.215:.192;
- if(face===3||face===2){
+ if(face===4){
+   B.box(0,.071,mz,.035,.011,.015,ink);
+   for(let s of sides)B.box(.023*s,.063,mz,.015,.014,.014,ink)
+ }else if(face===3||face===2){
    B.box(0,.075,mz,.058,.045,.016,'#853243');
    B.box(0,.06,mz+.005,.038,.016,.014,'#ff7170')
  }else{
@@ -401,6 +405,66 @@ function modelPlate(B,dish){
    B.cyl(0,.047,0,.19,.005,.19,'#fff4dc',12)
  })
 }
+// The empty lacquer tray slides out over the counter. The little purse,
+// brass coins and ticket follow the two wrists and remain solid from the back.
+function settle(B,p,q,L,R){
+ const up=ease(q,0,.19)-ease(q,.676,.786);
+ const open=ease(q,.122,.24)-ease(q,.642,.72);
+ const pinch=ease(q,.065,.245)-ease(q,.655,.755);
+ const pay=ease(q,.282,.474)-ease(q,.598,.692);
+ const dip=ease(q,.744,.855)-ease(q,.903,1);
+ const x=.074+.104*(1-up),y=.115+.225*up,z=.166+.165*up;
+ R.splice(0,3,x+.072-.154*dip,y-.012+.052*dip,z+.078*dip);
+ if(q>.013&&q<.786){
+  const size=ease(q,.012,.073)-ease(q,.73,.787);
+  B.pose(x,y,z,-.2,.17,0,()=>{
+   B.box(0,0,0,.167,.088,.073,night,.019);
+   B.box(0,0,.018,.155,.081,.058,jade,.015);
+   B.box(0,.037,0,.162,.012,.073,ink);
+   for(const sign of sides){
+    B.box(0,.045,sign*(.011+.026*open),.154,.011,.013,gold);
+    B.box(sign*.014,.056,sign*(.009+.025*open),.023,.018,.018,gold,.004)
+   }
+   blossom(B,0,-.008,.045,'#ffdbad')
+  },size)
+ }
+ const tx=-.095,ty=.352,tz=.516,slide=ease(q,.02,.205)-ease(q,.612,.762);
+ const lX=mix(-.194,x-.046,pinch)+(tx-x+.046)*pay+.164*dip;
+ const lY=mix(.175,y+.058,pinch)+.017*pay+.054*Math.sin(Math.PI*pay)+.025*dip;
+ const lZ=mix(.177,z,pinch)+(tz-z)*pay+.068*dip;
+ L.splice(0,3,lX,lY,lZ);
+ if(slide>0)B.at(tx,ty,tz+.125*(1-slide),0,()=>{
+  B.cache('settle17tray',()=>{
+   B.box(0,0,0,.245,.018,.152,'#601c34',.008);
+   B.box(0,.011,0,.224,.008,.136,red);
+   for(const a of sides){
+    B.box(a*.116,.013,0,.012,.023,.152,'#832638');
+    B.box(0,.013,a*.072,.228,.024,.011,'#832638')
+   }
+  })
+ },slide);
+ if(q>.222&&q<.762){
+  const deposit=ease(q,.429,.496);
+  const cx=mix(lX+.015,tx-.037,deposit),cy=mix(lY-.025,ty+.025,deposit);
+  const cz=mix(lZ+.024,tz+.125*(1-slide),deposit);
+  B.at(cx,cy,cz,0,()=>B.cache('settle17coins',()=>{
+   for(let j=0;j<2;j++){
+    B.cyl(.042*j,.012*j,.009*j,.042,.012,.042,'#bc6815',10);
+    B.cyl(.042*j,.012*j+.007,.009*j,.039,.005,.039,gold,10);
+    B.cyl(.042*j,.012*j+.011,.009*j,.025,.004,.025,'#fff499',10)
+   }
+  }),Math.min(slide,ease(q,.222,.26)))
+ }
+ if(q>.515&&q<.719){
+  const print=ease(q,.515,.598),pull=ease(q,.59,.63);
+  B.pose(mix(tx+.086,lX+.025,pull),mix(ty+.01,lY,pull),mix(tz+.035,lZ+.034,pull),-.12,-.31,0,()=>{
+   B.box(0,.061,0,.086,.122,.009,milk);
+   B.box(0,.1,.005,.059,.009,.006,red);
+   for(let i=0;i<3;i++)B.box(-.004*i,.078-i*.019,.006,.061-i*.008,.006,.004,night)
+  },print-ease(q,.671,.719))
+ }
+ return dip>.4?(p.liked||p.tea?2:1):0
+}
 function diner(B,p,t,L,R){
  const eating=p.state==='eat',age=Number.isFinite(p.mealAt)?(t-p.mealAt)/(p.mealLength||4.2):Math.max(.2,1-(p.timer||0)/4.2);
  const s=eating?clamp(age):-1,end=p.tea?.75:.93;
@@ -411,6 +475,7 @@ function diner(B,p,t,L,R){
    B.shade(x,table,z,.123,.112,.28);
    for(let i=0;i<count;i++)B.at(x,table+.001+i*.022,z,.2*i,()=>modelPlate(B,i===count-1?dish:{fish:(i*3+2)%10}),.54)
  }
+ if(p.state==='checkout'&&p.count)return settle(B,p,checkoutPhase(p,t),L,R);
  if(eating){
    const lift=ease(s,.237,.461)-ease(s,.54,.709),grab=ease(s,0,.139)-ease(s,.625,.766);
    const relocate=ease(s,end-.191,end),arc=Math.sin(relocate*Math.PI);
@@ -486,7 +551,9 @@ function buySoda(B,p,l,L,R){
 function modelActor(B,p,t=0){
  const id=Number(p.id)||0,l=catalog[id]||catalog[((id%24)+24)%24];
  const phase=t*2.22+(p.uid||id)*.771,walk=['walk','return'].includes(p.act)&&!p.pickup&&!p.serving&&p.bow==null&&!p.seated;
- const step=walk?Math.sin(t*8.9+id*.629):0,bow=Math.sin(Math.PI*clamp(p.bow||0));
+ const paying=p.state==='checkout',missed=p.state==='out'&&!p.count;
+ const checkout=paying?checkoutPhase(p,t):0;
+ const step=walk?Math.sin(t*8.9+id*.629):0,bow=paying?.64*(ease(checkout,.744,.855)-ease(checkout,.903,1)):Math.sin(Math.PI*clamp(p.bow||0));
  const chef=!!p.staffed,q=clamp(p.job?.progress||0),active=chef&&p.job;
  const reach=clamp(p.reach||0),dip=active?ease(q,.13,.213)-ease(q,.246,.31)+ease(q,.533,.6)-ease(q,.64,.701):0;
  const base=p.seated?-.149:0,sway=.008*step;
@@ -499,6 +566,15 @@ function modelActor(B,p,t=0){
  else if(p.soda!=null)face=buySoda(B,p,l,L,R);
  else if(p.carrying!=null)service(B,p,L,R);
  else if(p.seated)face=diner(B,p,t,L,R);
+ if(missed){
+  face=4;L.splice(0,3,-.066,.237,.157);R.splice(0,3,.062,.203,.166);
+  // Drop of sweat glides from the temple to the cheek of a hungry guest.
+  B.at(.247,.693-.084*(.5+.5*Math.sin(4*t)),.166,0,()=>{
+   B.box(0,0,0,.053,.062,.051,'#3fabe2',.015);
+   B.box(0,.03,0,.027,.039,.027,'#77dafa');
+   B.box(.01,.002,.024,.012,.02,.008,snow)
+  })
+ }
  if(p.act==='happy'||active&&q>.89&&q<.969)face=2;
  if(face===0&&((t+id*.377)%4.35)<.132)face=1;
  for(let s of sides){
@@ -514,7 +590,7 @@ function modelActor(B,p,t=0){
  B.pose(x0,y0,z0,0,.073*bow,0,()=>B.cache('actor15c'+l.i,()=>coat(B,l)));
  arm(B,l,-1,x0,y0,z0,L);arm(B,l,1,x0,y0,z0,R);
  let yaw=active?.132*(ease(q,0,.044)-ease(q,.071,.133)-ease(q,.216,.282)+ease(q,.316,.39)):.116*Math.sin(.68*phase),
- pitch=chef?(active?.067+.097*dip-.13*reach:-.041):.035*Math.sin(phase)+bow*.437+(p.state==='eat'?.077:0);
+ pitch=chef?(active?.067+.097*dip-.13*reach:-.041):.035*Math.sin(phase)+bow*.437+(p.state==='eat'?.077:missed?.236:paying?.124*(ease(checkout,0,.21)-ease(checkout,.63,.74)):0);
  B.pose(x0,y0+.447,z0+.053*bow,yaw,pitch,-.043*step+.026*Math.sin(phase*.62),()=>B.cache('actor15h'+l.i+'/'+face,()=>head(B,l,face)));
 }
 Object.assign(globalThis,{chefGrip,modelActor})

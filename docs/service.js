@@ -50,6 +50,7 @@ function serviceValid(g,s,ix){
  if(!Array.isArray(z)||!z.length||z.length>4||!o||!ix(o.servers-1,2)||!['auto','walk','rail'].includes(o.policy)||!Number.isInteger(o.serial))return false;
  if(!Array.isArray(o.areas)||o.areas.length!==4||!o.areas.every(a=>a&&Object.keys(dailyAreas()[0]).every(k=>Number.isFinite(a[k])&&a[k]>=0)))return false;
  if(!Array.isArray(o.licenses)||o.licenses.length!==4||!o.licenses.every(x=>ix(x-1,3)))return false;
+ if(!Rail17.valid(g,s))return false;
  if(!z.every((p,i)=>p&&Array.isArray(p.crew)&&p.crew.every(j=>ix(j,g.career.staff.length)&&g.career.staff[j])&&p.tier===o.licenses[i]&&Number.isFinite(p.phase)&&Array.isArray(p.route)&&p.route.length<=4096&&p.route.every(t=>Array.isArray(t)&&t.length===2&&t.every(Number.isInteger))))return false;
  const chefs=z.flatMap(p=>p.crew);
  if(new Set(chefs).size!==chefs.length||!chefs.length||z.reduce((n,p)=>n+p.route.length,0)>g.estate.railOwned)return false;
@@ -349,7 +350,7 @@ function serviceTick(dt){
   const n=allZones()[p.zone].route.length;
   p.a=(p.a+dt*speeds[p.zone])%n;p.age+=dt
  }
- plates=plates.filter(p=>p.age<freshSeconds);
+ plates=plates.filter(p=>{if(p.age<freshSeconds)return true;Rail17.expire(p);return false});
  ticketTick(dt,speeds)
 }
 function orderSprites(people,dishes){

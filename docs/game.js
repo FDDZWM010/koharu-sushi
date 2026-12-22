@@ -16,7 +16,7 @@ function valid(s){
  const g=s.G,ix=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
  // Pre-release v4 saves predate the editable sign and separate curtain color.
  if(g.version===4){g.shopName??='小春寿司';g.curtain??=g.theme}
- if(!Market.accept(g))return false;
+ if(!Market.accept(g)||!Receipts17.valid(g,s))return false;
  if(!Object.keys(newShop()).every(k=>Object.hasOwn(g,k))||!ix(g.seatCount,15)||g.seatCount<10||!ix(g.theme,3)||!ix(g.today,10))return false;
  if(typeof g.shopName!=='string'||!g.shopName.trim()||g.shopName.length>6||!ix(g.curtain,3))return false;
  if(![g.day,g.cash,g.rep,g.elapsed,s.simTime,s.uid,s.spawnIn,s.belt].every(Number.isFinite)||g.elapsed<0||g.elapsed>DAY||g.day<1||g.rep<0)return false;
@@ -72,7 +72,7 @@ function restore(s){
  if(!G.street){freshStreet();G.guideOffer=true}
  migrateParcels();onLevels(dockLegacyPosts)
 }
-function startFresh(){floorNo=0;annex=[null];G=newShop();G.lesson=0;G.gentle=true;G.version=6;G.career=careerStart(G);G.estate=actualEstate();initialService();setFloor();startCity();growthStart(G,true);simTime=0;belt=0;uid=0;startScene();resetCamera()}
+function startFresh(){floorNo=0;annex=[null];G=newShop();G.lesson=0;G.gentle=true;G.version=6;G.career=careerStart(G);G.estate=actualEstate();initialService();Islands17.furnish();setFloor();startCity();growthStart(G,true);simTime=0;belt=0;uid=0;startScene();resetCamera()}
 function spend(n){if(G.cash<n){toast('资金不足，还差 '+money(n-G.cash));return false}G.cash-=n;G.stats.invest+=n;return true}
 function bonus(n){G.cash+=n;G.stats.bonus+=n;sound('up');toast('奖励到账　+'+money(n))}
 function unlockAudio(){
@@ -145,6 +145,8 @@ function action(code){
  if(code.startsWith('buzz')){buzzAction(code);save();hud();return}
  if(code.startsWith('talent')){talentAction(code);save();hud();return}
  if(code.startsWith('camp')){campAction(code);if(code.startsWith('campStart:')){onLevels(()=>{serviceRefresh();resetOrders()})}save();hud();return}
+ if(code==='receipt17'||code.startsWith('receipt17:'))return Receipts17.page(code.includes(':')?+code.split(':')[1]:-1);
+ if(code.startsWith('rail17:')){Rail17.action(code);hud();save();return}
  if(code.startsWith('market:')){Market.action(code);save();hud();return}
  if(code.startsWith('lounge')){loungeAction(code);save();hud();return}
  if(serviceAction(code)){hud();save();return}
@@ -239,7 +241,7 @@ function action(code){
  case 'invite':
   G.preferred=selectedGuest;dismiss();toast('下次有空位时，'+neighbours[selectedGuest]+' 会来光顾');break;
  case 'tea':
-  if(!g||g.tea)return;
+  if(!g||g.tea||g.state==='checkout'||g.state==='out')return;
   offerTea(g);dismiss();toast(dinerName(g.id)+' 收到热茶，心情变好啦！');break;
  case 'serve':{
   if(!g||g.state!=='wait')return;
@@ -304,7 +306,7 @@ function worldClick(p){
  let o=pick(p),g=o&&guests.find(v=>v.uid===o.uid);
  if(orbiting()&&o?.passer)return streetCall(o.passer.x,o.passer.y-18);
  if(orbiting()&&o?.prop){
-  if(o.prop.type==='till')ledger();else if(isLounge(o.prop.type))loungeAction('loungeSpot:'+o.prop.slot);else build(2);
+  if(o.prop.type==='till')ledger();else if(isLounge(o.prop.type))loungeAction('loungeSpot:'+o.prop.slot);else showroom(o.prop.type);
   return
  }
  if(o?.cookId!=null){openPosts(o.cookId);return}
@@ -331,7 +333,7 @@ function worldClick(p){
   const insideZone=floorPlan.parts.findIndex(part=>postArea(part).inside.has(at(a,b)));
   if(insideZone>=0){const chef=zoneCrew(insideZone)[0];if(chef!=null)openPosts(chef);else stationPage(insideZone);return}
   for(let [i,k] of Object.entries(G.props)){
-   let s=slots[i];if(Math.abs(x-px(s.x))<17&&y<py(s.z)+3&&y>py(s.z)-37){if(k==='till')ledger();else if(isLounge(k))loungeAction('loungeSpot:'+i);else build(2);return}
+   let s=slots[i];if(Math.abs(x-px(s.x))<17&&y<py(s.z)+3&&y>py(s.z)-37){if(k==='till')ledger();else if(isLounge(k))loungeAction('loungeSpot:'+i);else showroom(k);return}
   }
  }
 }
@@ -477,7 +479,12 @@ try{
  if(raw){
   const parsed=JSON.parse(raw);
   if(parsed.G?.estate?.lot?.mask==null)try{localStorage.setItem(keyName+'.beforeGrid',raw)}catch{}
-  restore(parsed)
+  restore(parsed);
+  // An untouched V16 welcome screen has no customers, furniture changes
+  // or sales to preserve. Offer the choices there, leaving old saves intact.
+  if(G.lesson===0&&G.opening17==null&&G.day===1&&G.totalOrders===0&&!G.builds&&!guests.length&&G.estate.bounds.mask===START_MASK&&!G.estate.bounds.furniture&&G.estate.zones.length===1){
+   G.opening17=-1
+  }
  }else startFresh();
 }catch(e){
  // Keep the previous JSON available for manual recovery, even on a damaged import.

@@ -11,7 +11,7 @@ function describeRecipe(r){
 function menu(keep=false){
  const on=active().length;
  let a='<div class="wrap">'+btn('cook','研发新品','primary')+btn('station','分区派遣','mint')+btn('orders','查看单点')+'</div>';
- a+=Market.promo();
+ a+=Market.promo()+Rail17.mini(0);
  a+='<div class="notice">'+(towerCount()>1?'全店共用菜单，以下显示 '+(floorNo+1)+' 楼厨师的能力。':'')+'回转菜仅在有合格厨师的分区上带。单点可在同层跨区送达。两用菜同时接受这两种订单。<div class="sub">今日人气 · '+fishNames[trend()]+'每盘多赚 '+money(50+seasonTip(level()))+'。未上架时也可预设供应方式。</div></div>';
  const indices=G.recipes.map((r,i)=>i).sort((a,b)=>Number(G.recipes[b].active)-Number(G.recipes[a].active));
  for(let i of indices){
@@ -33,6 +33,7 @@ function stationPage(i=0,keep=false){
  a+='<div class="stationBox"><div class="row">'+zoneTag(i)+info(tracks[z.tier]+' · '+z.route.length+' 格',(z.route.length/sectionSpeed(i)).toFixed(1)+' 秒一圈 · '+p.places.length+' 席 · '+staff.length+' 位在岗')+btn('design:'+i,'改布局')+'</div>'+
    '<div class="sectionReport"><span>当前占座 <b>'+occupied+' / '+p.places.length+'</b>　已售 <b>'+day.plates+' 盘 · '+money(day.sales)+'</b></span><span>单点 <b>'+day.count+'</b>　跨区送入 <b>'+day.cross+'</b>　平均送达 <b>'+(day.count?(day.seconds/day.count).toFixed(1)+' 秒':'—')+'</b></span></div>'+
    '<div class="row"><div class="sub">'+(items.length?'本区回转　'+items.map(r=>esc(r.name)).join('、'):'<span class="red">本区暂时无回转菜</span>')+'<br>'+(x.length?'跨区点单　'+x.map(r=>esc(r.name)).join('、'):'客人可点 '+G.recipes.filter(r=>isCustom(r)&&kitchens(r).length).length+' 道菜')+'</div>'+btn('menu','配菜单','mint')+'</div>';
+ a+=Rail17.mini(i);
  a+='<div class="stationUpgrade">'+icon('express',41)+info(z.tier===3?'跨区特急已开通':tracks[next]+' · 店铺 Lv.'+serviceTier[next],z.tier===1?'下层回转，上层专送本区单点。店铺 Lv.29 可再升级，接收跨区单点。':z.tier===2?'升级后，其他分区的厨师可把单点送上本区快轨。':'接收其他厨房的单点，再由上层送到客人面前。')+(z.tier<3?btn('upgrade:'+i,'升级 '+money(tierCost[next]),'primary',level()<serviceTier[next]||G.cash<tierCost[next]):'')+'</div>';
  a+='<div class="row sub">店铺 Lv.'+level()+'<b>可用资金 '+money(G.cash)+'</b></div></div>';
  a+='<div class="row"><b>派遣厨师 · '+z.crew.length+' / '+sectionCapacity(i)+' 人</b>'+'<div class="wrap">'+btn('talent','面试','mint')+btn('crew','职人名册')+'</div>'+'</div>';
