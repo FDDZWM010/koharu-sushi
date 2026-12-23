@@ -1,0 +1,277 @@
+'use strict';
+// The compact menu dispatches the same live actions as the full desk.
+const Replay19=(()=>{
+ const groups=[
+  ['建造','build',[['回转带','planner:belt'],['厨师工位','workpost'],['设置设施','construct19'],['移动设施','build:2'],['店铺外观','build:1'],['扩大店面','planner:land'],['增建楼层','tower']]],
+  ['料理','food,0,0,0',[['料理一览','menu19'],['店内菜单','menu'],['研发寿司','cook'],['职人试作','lab18'],['出餐调度','station'],['单点配送','orders']]],
+  ['购买','coin',[['料理道具','menu19:tools:6'],['寿司食材','market:shop'],['客席道具','seat18'],['候位设施','build:4'],['当季渔获','market:season']]],
+  ['顾问室','badge,advisor',[['聘请顾问','advisors'],['委托管理','office'],['职人面试','talent'],['厨师修行','camp']]],
+  ['经营','ledger',[['推荐','menu19:recommend'],['竞赛','league'],['师傅管理','crew'],['收银台','cash19'],['全国寿司排名','rank19'],['宣传','buzz:ad'],['招揽客人','call']]],
+  ['信息','book',[['顾客图鉴','guests'],['四季手帐','almanac18'],['营业账本','ledger'],['人气评价','press'],['店铺成长','growth'],['经营目标','quest']]],
+  ['系统','plan,map',[['游戏设置','settings'],['旋转镜头','camera:pan'],['重置角度','camera:home'],['全景切换','lens'],['店内漫步','view'],['观察师傅','camera:watch'],['展开工具栏','tools19']]]
+ ];
+ const setup=[['保存','save'],['更改设定','config19'],['游戏说明','help19'],['纪录','ledger']];
+ let shell,menuOpen=false;
+ const put=(id,text)=>{const v=$(id),s=String(text);if(v.textContent!==s)v.textContent=s};
+ function init(){
+  shell=document.createElement('div');shell.id='tapeHud19';
+  shell.innerHTML=
+   '<div class="r19-top">'+
+    '<button data-go="pause" id="r19Sky" title="暂停或继续" aria-label="暂停或继续"></button>'+
+    '<button data-go="almanac18" id="r19Date" title="查看四季手帐"><b id="r19Year"></b>年<b id="r19Month"></b>月</button>'+
+    '<button data-go="speed" title="切换速度" id="r19Clock"><small id="r19Half"></small><b id="r19Time"></b></button>'+
+    '<button data-go="ledger" id="r19Money" title="营业账本"></button>'+
+    '<button data-go="seat18" id="r19Tokens" title="寿司币与客席道具">'+icon('coin',24)+'<b id="r19Count"></b></button>'+
+   '</div>'+
+   '<div id="r19Drawer" hidden><div class="r19-stack">'+groups.map(([name,art],i)=>'<button id="r19Cat'+i+'" data-cat="'+i+'" aria-expanded="false">'+icon(art,23)+'<span>'+name+'</span></button>').join('')+'</div>'+
+   '<div id="r19Choices" class="r19-stack" hidden></div></div>'+
+   '<div class="r19-bar"><button class="r19-button" id="r19Save" data-go="save">保存</button>'+
+    '<button id="r19Moment" data-go="cash19" hidden><span id="r19Who"></span><b id="r19What"></b><span id="r19How"></span><span id="r19Face"></span><i id="r19Progress"></i></button>'+
+    '<div id="r19Stats" hidden><button data-go="guests" title="今日接待">'+portrait(0,24)+'<b id="r19Visitors"></b></button><button data-go="seat18" title="客席数量">'+prop('stool',22)+'<b id="r19Plates"></b></button><button data-go="press">店铺人气<b id="r19Fame"></b></button></div>'+
+    '<button class="r19-button" id="r19Menu" aria-controls="r19Drawer" aria-expanded="false" data-r19="menu">菜单</button></div>';
+  const toggle=document.createElement('button');toggle.id='r19Return';toggle.className='r19-button';toggle.textContent='简洁菜单';
+  toggle.hidden=true;toggle.addEventListener('click',()=>{if(view3)switchView();if(!orbit.on)cameraAction('orbit');tools(false)});
+  $('hud').appendChild(shell);$('hud').appendChild(toggle);paintIcons(shell);
+  shell.addEventListener('click',e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.cat!=null){choices(+b.dataset.cat);return}
+   if(b.dataset.r19==='menu'){show(!menuOpen);return}
+   const expand=b.dataset.r19==='tools',help=b.dataset.r19==='help';
+   if(expand)e.stopPropagation();
+   show(false);
+   if(expand)tools(true);
+   if(help)panel('help19','游戏说明','book',openingHelp()+
+    '<p>拖动查看店面，双指缩放。按左上角的季节图案暂停或继续，按时间调整速度。</p>'+
+    '<p>师傅在吧台里取料、捏寿司并放上回转带。客人吃完起身，前往入口旁的收银台结账。点收银员可以查看前台和小票。</p>'+
+    '<p>首笔结账后可以购买道具。选择「工具栏」即可切换视角、安排职人、查看经营目标。</p>'+
+    '<div class="wrap">'+btn('settings','设置与存档')+'</div>',true)
+  });
+  document.addEventListener('pointerdown',e=>{
+   if(menuOpen&&!shell.contains(e.target)){show(false);if(e.target===world)e.stopPropagation()}
+  },true);
+  document.addEventListener('input',e=>{
+   const bus=e.target.dataset?.volume19;if(modal!=='config19'||!['music','effects'].includes(bus))return;
+   adjust(bus,+e.target.value);put('v19'+bus,amount(bus));save()
+  });
+  document.addEventListener('keydown',e=>{
+   if(menuOpen&&e.key==='Escape'){e.stopPropagation();e.preventDefault();show(false)}
+  },true)
+ }
+ function tools(on){
+  if(on){G.expanded19=true;G.fullDesk=true}else delete G.expanded19;
+  hud();fit();save()
+ }
+ function show(open){
+  menuOpen=open;
+  if(open)$('r19Moment').hidden=true;
+  $('r19Drawer').hidden=$('r19Stats').hidden=!open;
+  $('r19Choices').hidden=true;
+  $('r19Drawer').dataset.sub='no';
+  for(const b of shell.querySelectorAll('button[data-cat]'))b.setAttribute('aria-expanded','false');
+  $('r19Menu').setAttribute('aria-expanded',String(open));
+  put('r19Menu',open?'返回':'菜单');
+  const save=$('r19Save');
+  if(open){save.removeAttribute('data-go');save.dataset.r19='tools'}
+  else{delete save.dataset.r19;save.dataset.go='save'}
+  put('r19Save',open?'工具栏':'保存')
+ }
+ function choices(i){
+  const col=$('r19Choices'),same=!col.hidden&&col.dataset.cat===String(i);
+  col.dataset.cat=String(i);col.hidden=same;
+  for(const b of shell.querySelectorAll('button[data-cat]'))b.setAttribute('aria-expanded',String(!same&&+b.dataset.cat===i));
+  $('r19Drawer').dataset.sub=same?'no':'yes';
+  $('r19Stats').hidden=!same;
+  if(same)return;
+  const actions=i===6&&G.opening17===5?setup:groups[i][2];
+  col.innerHTML=actions.map(([name,action])=>{
+   if(action==='help19')return '<button data-r19="help">'+name+'</button>';
+   if(action==='tools19')return '<button data-r19="tools">'+name+'</button>';
+   if(action==='camera:pan')name=orbit.pan?'拖动旋转':'拖动平移';
+   return '<button data-go="'+action+'">'+name+'</button>'
+  }).join('');
+  col.scrollTop=0;
+  const root=$('r19Drawer');
+  col.style.marginTop=clamp($('r19Cat'+i).offsetTop||0,0,Math.max(0,root.clientHeight-col.offsetHeight))+'px';
+ }
+ function update(){
+  if(view3&&G.opening17===5&&!floorNo&&cam.x<5&&!floorPlan.from.has(at(Math.floor(cam.x),Math.floor(cam.z)))){
+   Object.assign(cam,{x:8,z:.72,yaw:2.68,pitch:.018})
+  }
+  const visible=replayLayout19()&&!G.pending&&!placement&&!inLesson();
+  if(!visible&&!shell)return;
+  if(!shell)init();
+  const compact=visible&&!G.expanded19&&!view3&&orbit.on;
+  document.body.classList.toggle('replay19',compact);
+  $('r19Return').hidden=!visible||compact;
+  shell.hidden=!compact;
+  if(menuOpen&&(!compact||modal))show(false);
+  if(!compact)return;
+  const opening=G.opening17===5;
+  shell.classList.toggle('opening19',opening);
+  const shopLocked=opening&&G.day===1&&!G.stats.cashBills19;
+  $('r19Cat2').hidden=shopLocked;
+  $('r19Tokens').hidden=shopLocked&&!G.tokens18;
+  $('r19Cat3').hidden=opening&&!councilSlots();
+  const t=(opening?30*Math.floor(G.elapsed/DAY*20):Math.floor(G.elapsed/DAY*600))+660,hr=Math.floor(t/60);
+  const d=Almanac18.label().match(/(\d+)年(\d+)月/);
+  put('r19Year',d?.[1]??1);put('r19Month',d?.[2]??4);
+  put('r19Half',hr<12?'上午':'下午');put('r19Time',(hr%12||(opening?0:12))+':'+String(t%60).padStart(2,'0'));
+  $('r19Clock').setAttribute('aria-label','当前 '+mult+' 倍速，点按切换速度');
+  const sky=paused?'pause':t>=1080?'moon':opening&&season()==='春'?'sakura':'sun';
+  if($('r19Sky').dataset.sky!==sky){
+   $('r19Sky').dataset.sky=sky;
+   $('r19Sky').innerHTML=paused?'▶':sky==='sakura'?'':icon(sky,30);
+   paintIcons($('r19Sky'))
+  }
+  put('r19Money',money(G.cash));put('r19Count',G.tokens18);
+  if(!menuOpen)moment();
+  put('r19Visitors',G.stats.guests);put('r19Plates',seats.length);put('r19Fame',fame())
+ }
+ function moment(){
+  const g=guests.find(g=>g.state==='checkout')||
+   guests.find(g=>g.state==='eat'&&g.mealAt!=null&&simTime-g.mealAt<2.8);
+  const el=$('r19Moment');el.hidden=!g;if(!g)return;
+  const pay=g.state==='checkout',face=dinerFace(g.id);
+  el.dataset.go=pay?'cash19':'profile:'+g.id;
+  put('r19Who',dinerName(g.id));put('r19What',pay?'结账中':g.act==='happy'?'满意':'用餐');
+  put('r19How',pay?money(g.tip):g.count+' 盘');
+  if($('r19Face').dataset.id!==String(face)){
+   $('r19Face').dataset.id=String(face);
+   $('r19Face').innerHTML=portrait(face,24);paintIcons($('r19Face'))
+  }
+  const portion=pay?1-g.checkoutLeft/(g.span19||2.8):1-g.timer/(g.mealLength||4);
+  $('r19Progress').style.width=clamp(portion*100,0,100)+'%'
+ }
+ function machine(B,p,t){
+  B.at(0,0,0,0,()=>{
+   modelProp(B,p,t);
+   const coat=p.slot%2?'#ecece2':'#50c836',trim=p.slot%2?'#b7c1c4':'#2a9934';
+   B.box(0,1.168,-.02,.892,.035,.59,coat);
+   for(const s of [-1,1]){
+    B.box(s*.445,.617,-.008,.04,1.107,.555,coat);
+    B.box(s*.404,.619,.28,.058,1.051,.043,trim);
+    for(let i=0;i<4;i++)B.box(s*.468,.15+.03*i,-.035,.007,.013,.258,'#455147')
+   }
+   B.box(0,.612,-.305,.903,1.104,.03,coat);
+   B.box(0,.108,.304,.81,.064,.042,trim);
+   B.box(0,.468,.304,.787,.105,.023,coat)
+  },.84)
+ }
+ // The full entry wall is cut away, leaving a small tiled gate.
+ function entry(B,scene){
+  const dark='#1b213b',edge='#344a71',eave='#52668b',wood='#70402c',gold='#f6b951',paper='#f9dfa1';
+  const cloth=['#375786','#d85375','#33806d'][scene.curtain]||edge;
+  B.at(8,0,0,0,()=>{
+   B.box(0,.019,-.06,2.84,.06,.4,wood);
+   B.box(0,.028,-.36,1.65,.035,.61,gold);
+   B.box(0,.052,-.36,1.52,.018,.49,'#cc3838');
+   for(const side of [-1,1]){
+    const x=side*1.23;
+    B.box(x,.72,0,.67,1.44,.17,wood);
+    B.box(x,.88,-.09,.57,.86,.04,paper);
+    for(const k of [-1,0,1])B.box(x+k*.144,.88,-.12,.025,.86,.04,wood);
+    B.box(x,.88,-.118,.57,.036,.04,wood);
+    for(const dx of [-.33,.33]){
+     B.box(x+dx,.74,0,.098,1.48,.251,dark);
+     B.box(x+dx,.22,0,.108,.074,.277,gold)
+    }
+   }
+   B.box(1.552,.738,.554,.158,1.47,1.11,paper);
+   for(const y of [.08,.192,1.368])B.box(1.552,y,.554,.19,.126,1.11,wood);
+   B.box(1.552,.716,1.064,.213,1.432,.128,wood);
+   B.rod(1.62,.835,.512,1.69,.835,.512,.328,wood,16);
+   B.rod(1.69,.835,.512,1.716,.835,.512,.285,dark,16);
+   for(let i=-2;i<=2;i++)B.box(1.725,.835,.512+i*.102,.035,.51-.048*Math.abs(i),.035,wood);
+   B.box(1.552,1.493,.596,.381,.155,1.318,dark);
+   B.box(1.552,1.599,.596,.378,.088,1.318,edge);
+   for(let i=0;i<5;i++)B.box(1.552,1.663,.47+i*.169,.378,.06,.066,eave);
+   B.box(0,1.41,0,3.35,.14,.32,wood);
+   for(let k=-2;k<=2;k++){
+    B.box(.347*k,1.071,-.162,.323,.608,.071,cloth);
+    B.box(.347*k,.826,-.207,.314,.036,.014,paper);
+    B.box(.347*k,1.179,-.208,.131,.112,.017,paper)
+   }
+   B.box(0,1.49,0,3.66,.096,.93,dark);
+   for(let j=-1;j<=1;j+=2)B.pose(0,1.58,.22*j,0,-.29*j,0,()=>{
+    B.box(0,0,0,3.72,.119,.486,edge);
+    for(let k=-10;k<=10;k++)B.box(k*.172,.078,0,.06,.061,.49,eave)
+   });
+   B.box(0,1.723,0,3.85,.13,.14,dark);
+   B.box(0,1.793,0,3.83,.04,.074,eave)
+  })
+ }
+ // Rotate partitions to meet adjacent segments after a remodel.
+ function partition(B,p,all){
+  const {x,z,type}=p,screen=type==='screen';
+  const neighbor=(dx,dz)=>all.some(v=>v.type===type&&v.x===x+dx&&v.z===z+dz);
+  const along=neighbor(0,1)||neighbor(0,-1);
+  const cap=along?!neighbor(0,-1):!neighbor(1,0);
+  B.at(x,0,z,along?Math.PI/2:0,()=>B.cache('r19:'+type+':'+cap,()=>{
+   B.shade(0,0,0,.61,screen?.11:.24,.2);
+   if(screen){
+    const frame='#774831',light='#d39952',paper='#fff0bc';
+    B.box(0,.29,0,1,.56,.094,paper);
+    for(const y of [.038,.49,.73])B.box(0,y,0,1,.062,.154,frame);
+    B.box(0,.435,0,1,.038,.117,light);
+    B.box(0,.692,0,1,.04,.131,light);
+    for(let j=-3;j<=3;j++)B.box(j*.135,.6,0,.029,.208,.071,light);
+    for(const dx of cap?[-.456,.456]:[-.456]){
+     B.box(dx,.403,0,.085,.798,.172,frame);
+     B.box(dx,.804,0,.096,.051,.182,light);
+     B.box(dx,.043,0,.114,.086,.252,frame)
+    }
+    for(let j=-1;j<=1;j++){
+     const x=.217*j,y=.983-Math.abs(j)*.103;
+     B.box(x,(y+.63)*.5,.055,.038,y-.63,.048,'#408535');
+     B.box(x,y-.11,.055,.054,.028,.059,'#89b943');
+     for(const sign of [-1,1])B.pose(x+sign*.066,y-.077,.051,.21,0,-sign*.72,()=>{
+      B.box(0,0,0,.083,.218,.076,sign>0?'#398632':'#5eb63e');
+      B.box(0,.087,0,.048,.062,.057,'#8dc444')
+     })
+    }
+   }else{
+    B.box(0,.033,0,.932,.066,.384,'#755038');
+    B.box(0,.189,0,.992,.293,.455,'#fdf4d6');
+    B.box(0,.345,0,1,.051,.48,'#fff8db');
+    B.box(0,.386,0,.966,.085,.396,'#386735');
+    B.box(0,.455,0,.972,.125,.357,'#48a43c');
+    for(let i=-2;i<=2;i++)B.box(i*.191,.509+(i%2)*.008,0,.198,.066,.316,i%2?'#6cba3e':'#65b539')
+   }
+  }))
+ }
+ const amount=bus=>Number.isInteger(G.settings19?.[bus])?clamp(G.settings19[bus],0,5):5;
+ const volume=bus=>amount(bus)/5;
+ function adjust(bus,n){
+  if(!Number.isFinite(n))return;
+  G.settings19={...G.settings19,[bus]:clamp(Math.round(n),0,5)};
+  if(amount(bus)){audioOn=true;unlockAudio()}
+  if(bus==='effects')sound('tap');else note(659,.26,.026,'triangle',0,'music')
+ }
+ function config(code){
+  if(G.opening17!==5||G.pending)return;
+  const [,key,n]=code.split(':'),setting=G.settings19;
+  if(key==='fine'){
+   G.settings19={...setting,fine:n==='1'};fit()
+  }else if(key==='pace'){
+   G.pace=mult=n==='1'?2:1
+  }else if(key==='music'||key==='effects')adjust(key,amount(key)+Number(n));
+  const fine=!!G.settings19?.fine,fast=mult>1;
+  const pair=(label,name,a,b,left)=>{
+   const pick=(v,txt,current='')=>'<button data-go="config19:'+name+':'+v+'" '+current+'>'+txt+'</button>';
+   return '<div class="r19-choice"><span>'+label+'</span>'+pick(+!left,'◀','aria-label="切换'+label+'"')+
+    pick(1,a,'aria-pressed="'+left+'"')+pick(0,b,'aria-pressed="'+!left+'"')+pick(+!left,'▶','aria-label="切换'+label+'"')+'</div>'
+  };
+  const slider=(name,label)=>'<div class="r19-volume"><label for="adj19'+name+'">'+label+'<output id="v19'+name+'">'+amount(name)+'</output></label>'+
+   '<button data-go="config19:'+name+':-1" aria-label="调低'+label+'">⊖</button>'+
+   '<input type="range" id="adj19'+name+'" min="0" max="5" step="1" value="'+amount(name)+'" data-volume19="'+name+'">'+
+   '<button data-go="config19:'+name+':1" aria-label="调高'+label+'">⊕</button></div>';
+  const help={fine:'画质优先显示更精细的画面。速度优先降低绘制负担。',pace:'当前 '+mult+' 倍速。回到店内点时间，还可切换半速和四倍速。',music:'调节店内播放的音乐音量。',effects:'调节收银、招揽客人和按键音量。'};
+  panel('config19','设定','book','<section class="m19retro settings19"><div class="m19paper">'+
+   pair('画面','fine','画质优先','速度优先',fine)+pair('速度','pace','高速','普通',fast)+
+   slider('music','音乐')+slider('effects','音效')+'</div><div class="r19-hint">'+
+   (help[key]||'选择画面和游戏速度，调节音乐与音效。')+'</div><div class="m19bar">'+
+   '<button data-go="settings">更多设置</button><button data-go="close">返回</button></div></section>',true);
+  save()
+ }
+ return {hud:update,entry,partition,machine,volume,config}
+})();

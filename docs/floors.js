@@ -26,11 +26,11 @@ function analyzeZones(b,zones,base=10){
    if(owner.has(k))return bad(j,'各区的传送带与厨房不能重合或嵌套',p);
    taken.add(k)
   }
-  if(n<10)return bad(j,'先围出至少 10 格的回路');
+  if(n<8)return bad(j,'先围出至少 8 格的回路');
   if(!nearby(route[0],route[n-1]))return bad(j,'首尾还没接上，请点起点或自动闭合',route[0]);
   const inside=insideCells(b,route);
   if(b.mask!=null&&inside.some(([x,z])=>!inShop(b,x,z)))return bad(j,'不能用回转带围住未建地块');
-  if(inside.length<2)return bad(j,'回路内至少留两个厨师工位');
+  if(inside.length<1)return bad(j,'回路内至少留一个厨师工位');
   for(const p of inside)if(owner.has(tileKey(p)))return bad(j,'各区不能相互嵌套，请将回路分开',p);
   for(const p of route){
    const k=tileKey(p);

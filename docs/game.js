@@ -1,11 +1,12 @@
 'use strict';
 // A partial network response is not a corrupt save. Stop before attaching
 // pagehide, input or autosave listeners until every dependency is available.
-if(window.KoharuBoot?.stopped||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'){
+if(window.KoharuBoot?.stopped||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'||typeof Rank19==='undefined'||typeof Guest19==='undefined'||typeof Cash19==='undefined'||typeof Replay19==='undefined'||typeof Menu19==='undefined'){
  window.KoharuBoot?.failed();
  throw new Error('Incomplete game files')
 }
-const keyName='koharu.sushi.v9.growth';
+const filmStart=window.location?.hash==='#play=video'||/(?:^|[?&])play=video(?:&|$)/.test(window.location?.search||'');
+const keyName=filmStart?'koharu.sushi.film.19':'koharu.sushi.v9.growth';
 let storageOK=true,audioOn=false,audio=null,songStep=0,viewTimer,restoring;
 let keys={},drag=null,pad={x:0,y:0};
 const touches=new Map();let pinch=null;
@@ -24,8 +25,8 @@ function valid(s){
  if(g.version===4){g.shopName??='小春寿司';g.curtain??=g.theme}
  if(!Almanac18.valid(g))return false;
  if(!Market.accept(g)||!Receipts17.valid(g,s))return false;
- if(!Lab18.valid(s))return false;
- if(!Object.keys(newShop()).every(k=>Object.hasOwn(g,k))||!ix(g.seatCount,15)||g.seatCount<10||!ix(g.theme,3)||!ix(g.today,10))return false;
+ if(!Rank19.valid(g)||!Guest19.valid(g)||!Lab18.valid(s)||!Cash19.valid(s)||!Menu19.check(g))return false;
+ if(!Object.keys(newShop()).every(k=>Object.hasOwn(g,k))||!ix(g.seatCount,15)||g.seatCount<4||!ix(g.theme,3)||!ix(g.today,10))return false;
  if(typeof g.shopName!=='string'||!g.shopName.trim()||g.shopName.length>6||!ix(g.curtain,3))return false;
  if(![g.day,g.cash,g.rep,g.elapsed,s.simTime,s.uid,s.spawnIn,s.belt].every(Number.isFinite)||g.elapsed<0||g.elapsed>DAY||g.day<1||g.rep<0)return false;
  // Early advisor contracts were saved before the five style counters existed.
@@ -38,7 +39,7 @@ function valid(s){
  const stage=g.version===4?0:g.career?.stage;
  if(!ix(stage,3)||(g.version>=5&&!validCareer(g,ix))||(g.version>=6&&!validateGridEstate(g.estate)))return false;
  if(!Object.entries(g.props).every(([i,t])=>ix(+i,g.version>=6?fixtures(g.estate.bounds).length:18+4*stage)&&Object.hasOwn(facilities,t))||g.book.length!==24||!Array.isArray(g.skins)||!Array.isArray(g.claimed))return false;
- if(!Array.isArray(g.recipes)||!g.recipes.length||g.recipes.length>150||!g.recipes.some(r=>r.active)||!g.recipes.every(r=>ix(r.fish,10)&&ix(r.base,3)&&ix(r.extra,5)&&typeof r.name==='string'&&[r.price,r.cost,r.fair,r.sales,r.taste].every(Number.isFinite)))return false;
+ if(!Array.isArray(g.recipes)||!g.recipes.length||g.recipes.length>156||!g.recipes.some(r=>r.active)||!g.recipes.every(r=>ix(r.fish,10)&&ix(r.base,3)&&Menu19.valid(r)&&typeof r.name==='string'&&[r.price,r.cost,r.fair,r.sales,r.taste].every(Number.isFinite)))return false;
  if(g.version<7&&Array.isArray(g.history))for(let rec of [...g.history,g.stats])Object.assign(rec,newFigures());
  if(g.version===6&&analyzeFloor(g.estate.bounds,g.estate.route,g.seatCount).error)return false;
  if(g.version>=7&&!serviceValid(g,s,ix))return false;
@@ -78,9 +79,9 @@ function restore(s){
   resetCamera()
  }
  if(!G.street){freshStreet();G.guideOffer=true}
- migrateParcels();onLevels(dockLegacyPosts)
+ Menu19.start(true);migrateParcels();onLevels(()=>{dockLegacyPosts();Cash19.init()})
 }
-function startFresh(){floorNo=0;annex=[null];G=newShop();G.tokens18=0;G.lesson=0;G.gentle=true;G.version=6;G.career=careerStart(G);G.estate=actualEstate();initialService();Islands17.furnish();setFloor();startCity();growthStart(G,true);simTime=0;belt=0;uid=0;startScene();resetCamera()}
+function startFresh(){floorNo=0;annex=[null];G=newShop();G.tokens18=0;G.lesson=0;G.gentle=true;G.version=6;G.career=careerStart(G);G.estate=actualEstate();initialService();Menu19.start();Cash19.init();Islands17.furnish(5);Menu19.layout(G.opening17);G.cash=500000;G.tokens18=0;setFloor();startCity();growthStart(G,true);simTime=0;belt=0;uid=0;startScene();resetCamera()}
 function spend(n){if(G.cash<n){toast('资金不足，还差 '+money(n-G.cash));return false}G.cash-=n;G.stats.invest+=n;return true}
 function bonus(n){G.cash+=n;G.stats.bonus+=n;sound('up');toast('奖励到账　+'+money(n))}
 function unlockAudio(){
@@ -90,7 +91,8 @@ function unlockAudio(){
   if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{})
  }catch(e){audioOn=false}
 }
-function note(hz,d=.12,vol=.025,type='sine',delay=0){
+function note(hz,d=.12,vol=.025,type='sine',delay=0,bus='effects'){
+ if(G?.opening17===5){vol*=Replay19.volume(bus);if(vol<=0)return}
  if(!audioOn||!audio||audio.state!=='running'||document.hidden)return;
  const osc=audio.createOscillator(),gain=audio.createGain(),at=audio.currentTime+delay;
  osc.type=type;osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(vol,at+.014);gain.gain.exponentialRampToValueAtTime(.0001,at+d);
@@ -108,9 +110,9 @@ const song=[76,79,81,0,79,76,74,0,72,74,76,79,74,0,0,0,69,72,74,76,79,0,76,74,72
 setInterval(()=>{
  if(!audioOn||!audio||audio.state!=='running'||paused||document.hidden)return;
  const k=songStep++%song.length,f=song[k],hz=n=>440*2**((n-69)/12);
- if(k%4===0)note(hz([48,52,50,43,45,48,41,43,48,52,50,43,45,41,43,48][k>>2]),.87,.04,'triangle');
- if(k%4===2)note(hz([67,65,64,62][(k>>2)%4]),.35,.013,'sine');
- if(f)note(hz(f),.51,.028,'triangle')
+ if(k%4===0)note(hz([48,52,50,43,45,48,41,43,48,52,50,43,45,41,43,48][k>>2]),.87,.04,'triangle',0,'music');
+ if(k%4===2)note(hz([67,65,64,62][(k>>2)%4]),.35,.013,'sine',0,'music');
+ if(f)note(hz(f),.51,.028,'triangle',0,'music')
 },240);
 dispatch=(type,msg)=>{
  if(offlineRun||officeRunning)return;
@@ -119,7 +121,7 @@ dispatch=(type,msg)=>{
  else if(type==='sale'&&msg)sound('sale')
 };
 function switchView(){
- view3=!view3;resetKeys();fit();viewLabel();clearTimeout(viewTimer);
+ view3=!view3;resetKeys();Replay19.hud();fit();viewLabel();clearTimeout(viewTimer);
  $('walkHelp').hidden=!view3;
  if(view3){
   $('walkHelp').textContent=touchScreen()?'摇杆移动 · 拖动环顾 · 点客人招待':'WASD 移动 · 拖动环顾 · V 返回';
@@ -153,7 +155,12 @@ function action(code){
  if(code.startsWith('buzz')){buzzAction(code);save();hud();return}
  if(code.startsWith('talent')){talentAction(code);save();hud();return}
  if(code.startsWith('camp')){campAction(code);if(code.startsWith('campStart:')){onLevels(()=>{serviceRefresh();resetOrders()})}save();hud();return}
+ if(code.startsWith('config19'))return Replay19.config(code);
  if(code.startsWith('lab18')){Lab18.action(code);hud();save();return}
+ if(code.startsWith('menu19')){Menu19.action(code);hud();save();return}
+ if(code.startsWith('construct19'))return construct19(code);
+ if(code.startsWith('rank19'))return Rank19.page(code.split(':')[1]);
+ if(code.startsWith('cash19')){Cash19.action(code);hud();save();return}
  if(code.startsWith('seat18')){Seats18.action(code);hud();save();return}
  if(code.startsWith('almanac18')){Almanac18.action(code);hud();save();return}
  if(code==='receipt17'||code.startsWith('receipt17:'))return Receipts17.page(code.includes(':')?+code.split(':')[1]:-1);
@@ -268,7 +275,7 @@ function action(code){
   else {const t=tasks()[i];if(G.claimed.includes(i)||t[2]<t[3])return;G.claimed.push(i);bonus(t[4])}
   quests(true);break
  }
- case 'next':if(G.pace===.5&&G.gentle&&G.day===1)G.pace=mult=1;nextDay();paused=false;dismiss();fit();toast(G.career.entry?.day===G.day?'今天参加'+ribbon(G.career.entry.tier)+'，打烊后公布排名！':'今天流行'+fishNames[trend()]+'，每盘多赚 ¥50！');break
+ case 'next':if(G.pace===.5&&G.gentle&&G.day===1)G.pace=mult=1;nextDay();paused=false;dismiss();fit();toast(G.career.entry?.day===G.day?'今天参加'+ribbon(G.career.entry.tier)+'，打烊后公布排名！':'今天流行'+fishNames[trend()]+'，每盘多赚 '+money(50)+'！');break
  default:manage(op,i);break
  }
  hud();save();
@@ -316,8 +323,8 @@ function worldClick(p){
  if(placement){let i=atSlot(p);if(i>=0)finishPlace(i);else toast('点一下绿色的加号');return}
  let o=pick(p),g=o&&guests.find(v=>v.uid===o.uid);
  if(orbiting()&&o?.passer)return streetCall(o.passer.x,o.passer.y-18);
- if(orbiting()&&o?.prop){
-  if(o.prop.type==='stool')Seats18.page(o.prop.si);else if(o.prop.type==='till')ledger();else if(isLounge(o.prop.type))loungeAction('loungeSpot:'+o.prop.slot);else showroom(o.prop.type);
+ if(orbiting()&&o?.prop||o?.prop?.type==='till'){
+  if(o.prop.type==='stool')Seats18.page(o.prop.si);else if(o.prop.type==='till')Cash19.page();else if(isLounge(o.prop.type))loungeAction('loungeSpot:'+o.prop.slot);else showroom(o.prop.type);
   return
  }
  if(o?.cookId!=null){openPosts(o.cookId);return}
@@ -344,7 +351,7 @@ function worldClick(p){
   const insideZone=floorPlan.parts.findIndex(part=>postArea(part).inside.has(at(a,b)));
   if(insideZone>=0){const chef=zoneCrew(insideZone)[0];if(chef!=null)openPosts(chef);else stationPage(insideZone);return}
   for(let [i,k] of Object.entries(G.props)){
-   let s=slots[i];if(Math.abs(x-px(s.x))<17&&y<py(s.z)+3&&y>py(s.z)-37){if(k==='till')ledger();else if(isLounge(k))loungeAction('loungeSpot:'+i);else showroom(k);return}
+   let s=slots[i];if(Math.abs(x-px(s.x))<17&&y<py(s.z)+3&&y>py(s.z)-37){if(k==='till')Cash19.page();else if(isLounge(k))loungeAction('loungeSpot:'+i);else showroom(k);return}
   }
  }
 }
@@ -487,7 +494,9 @@ function frame(now){
  floatText();detailView(s)
 }
 try{
- let raw=localStorage.getItem(keyName)||localStorage.getItem('koharu.sushi.v8.city')||localStorage.getItem('koharu.sushi.v7')||localStorage.getItem('koharu.sushi.v6')||localStorage.getItem('koharu.sushi.v5')||localStorage.getItem('koharu.sushi.v4');
+ let raw=localStorage.getItem(keyName);
+ // Only migrate early stores into the regular slot.
+ if(!raw&&!filmStart)raw=localStorage.getItem('koharu.sushi.v8.city')||localStorage.getItem('koharu.sushi.v7')||localStorage.getItem('koharu.sushi.v6')||localStorage.getItem('koharu.sushi.v5')||localStorage.getItem('koharu.sushi.v4');
  if(raw){
   const parsed=JSON.parse(raw);
   if(parsed.G?.estate?.lot?.mask==null)try{localStorage.setItem(keyName+'.beforeGrid',raw)}catch{}
@@ -497,7 +506,7 @@ try{
   if(G.lesson===0&&G.opening17==null&&G.day===1&&G.totalOrders===0&&!G.builds&&!guests.length&&G.estate.bounds.mask===START_MASK&&!G.estate.bounds.furniture&&G.estate.zones.length===1){
    G.opening17=-1
   }
- }else startFresh();
+ }else{startFresh();if(filmStart){delete G.lesson;G.curtain=0;G.pace=1;G.gentle=false;spawnIn=1.8}}
 }catch(e){
  if(e instanceof ReferenceError){window.KoharuBoot?.failed();throw e}
  // Keep the previous JSON available for manual recovery, even on a damaged import.

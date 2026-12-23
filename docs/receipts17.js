@@ -6,13 +6,13 @@ const Receipts17=(()=>{
  const inRange=(n,hi)=>Number.isSafeInteger(n)&&n>=0&&n<=hi;
  const finite=n=>Number.isFinite(n)&&n>=0;
  const label=s=>typeof s==='string'&&s.length<=80;
- const lineOk=p=>p&&label(p.name)&&inRange(p.fish,9)&&inRange(p.base,2)&&inRange(p.extra,4)&&
+ const lineOk=p=>p&&label(p.name)&&inRange(p.fish,9)&&inRange(p.base,2)&&Menu19.valid(p)&&
   [p.price,p.tip,p.wait,p.fair].every(finite)&&inRange(p.source,3)&&inRange(p.zone,3)&&
   Object.hasOwn(paths,p.path)&&label(p.cook)&&typeof p.match==='boolean'&&inRange(p.taste,100);
  const linesOk=a=>Array.isArray(a)&&a.length<=8&&a.every(lineOk);
  function valid(g,s){
   if(g.receipts17!==undefined&&(!Array.isArray(g.receipts17)||g.receipts17.length>24||!g.receipts17.every(t=>
-   t&&label(t.name)&&label(t.shop)&&label(t.wish)&&inRange(t.face,83)&&inRange(t.floor,2)&&inRange(t.zone,3)&&
+   t&&(!t.paid19||label(t.paid19.name)&&inRange(t.paid19.id,8)&&finite(t.paid19.span)&&finite(t.paid19.wait))&&label(t.name)&&label(t.shop)&&label(t.wish)&&inRange(t.face,83)&&inRange(t.floor,2)&&inRange(t.zone,3)&&
    inRange(t.seat,43)&&inRange(t.day,g.day)&&inRange(t.minute,1260)&&inRange(t.count,8)&&finite(t.total)&&finite(t.wait)&&
    ['tea','liked','short','closed'].every(k=>typeof t[k]==='boolean')&&linesOk(t.lines)&&t.lines.length<=t.count)))return false;
   const billOk=v=>v.bill18===undefined||v.bill18&&['sales','cost','tips','plates','bonus'].every(k=>Number.isSafeInteger(v.bill18[k])&&v.bill18[k]>=0)&&
@@ -33,7 +33,7 @@ const Receipts17=(()=>{
  }
  function record(g){
   const lines=g.slip17||[],hidden=isUndercover(g.id);
-  return {name:clean(dinerName(g.id)),face:dinerFace(g.id),shop:clean(G.shopName),day:G.day,
+  return {paid19:g.paid19,name:clean(dinerName(g.id)),face:dinerFace(g.id),shop:clean(G.shopName),day:G.day,
    minute:660+Math.floor(Math.min(DAY,G.elapsed)/DAY*600),floor:floorNo,zone:g.zone18??guestZone(g),seat:g.seat18??g.si,lines,coins:g.tokens18||0,due:g.bill18?g.bill18.sales+g.bill18.tips:0,
    count:g.count,total:g.tip,liked:!!g.liked,tea:!!g.tea,wait:Math.max(g.longest||0,g.wait||0,...lines.map(l=>l.wait)),
    short:g.count<g.full&&G.elapsed<DAY-5,closed:g.count<g.full&&G.elapsed>=DAY-5,
@@ -46,7 +46,7 @@ const Receipts17=(()=>{
  // A private estimate. Public press reports have their own review criteria.
  function verdict(t){
   const last=t.lines.at(-1),dear=last&&last.price>last.fair*1.14;
-  const score=!t.count?1:t.short?2:clamp(3+Number(t.liked)+Number(t.tea||last?.taste>=93||t.wait<=4.5)-Number(!!dear)-(t.wait>18?2:Number(t.wait>12)),1,5);
+  const score=!t.count?1:t.short?2:clamp(3+Number(t.liked)+Number(t.tea||last?.taste>=93||t.wait<=4.5)-Number(!!dear)-Cash19.rating(t)-(t.wait>18?2:Number(t.wait>12)),1,5);
   const dish=last?'「'+last.name+'」':'这盘寿司';
   if(t.closed&&!t.count)return [0,'还没吃上就打烊了。','临近打烊，优先处理已入座客人的单点。','orders'];
   if(!t.count||t.short)return [score,t.count?'只吃到 '+t.count+' 盘，后面等得有点久。':'等了 '+sec(t.wait)+'，没能吃上'+t.wish+'。','检查 '+sectionName(t.zone)+' 是否有能做这道菜的师傅，或从别区派人送餐。','station'];
@@ -99,7 +99,7 @@ const Receipts17=(()=>{
    a='<div class="row">'+btn('receipt17','小票簿')+btn(link(+index-1),'较新','',+index===0)+btn(link(+index+1),'较早','',+index===all.length-1)+'</div>'+
     '<section class="r17-paper"><div class="r17-shop">'+esc(t.shop)+'<small>第 '+t.day+' 天　'+clock(t)+'　'+(t.floor+1)+' 楼 · '+sectionName(t.zone)+' · '+(t.seat+1)+' 号席</small></div>'+
     '<div class="r17-mini">'+portrait(t.face,45)+info(esc(t.name),(t.tea?'已送茶 · ':'')+'最长等餐 '+sec(t.wait))+rates(score)+'</div>'+
-    summary(t)+'<div class="r17-note">用餐感受 · '+esc(voice)+'</div></section>'+
+    summary(t)+(t.paid19?row('收银员 · '+esc(t.paid19.name),t.paid19.closing?'打烊清账':'排队 '+sec(t.paid19.wait)+' · 结账 '+sec(t.paid19.span)):'')+'<div class="r17-note">用餐感受 · '+esc(voice)+'</div></section>'+
     '<div class="notice">'+esc(hint)+'</div><div class="row">'+back+(G.pending?'':btn(go,({menu:'菜单规划',station:'分区派遣',orders:'单点追踪',guests:'街坊图鉴'})[go],'mint'))+'</div>'+
     '<div class="sub">星级为店内估计。休闲设施收入另计，不重复记账。</div>'
   }

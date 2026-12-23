@@ -185,6 +185,12 @@
  function modelTrack(B,q,scene){
   const line=path(q),tier=q.tier||1,code=accent[q.index%accent.length]||accent[0];
   const base=baseProfile(code),upper=tier>1&&raisedProfile(tier);
+  if(replayLayout19()){
+   for(const pt of base)if(pt[0]>.26){
+    if(pt[1]>=.523){pt[0]=.26+(pt[0]-.26)*1.61;pt[2]=pt[1]>=.58?'#ffd66a':pt[1]>=.56?'#ffdf8c':'#914629'}
+    else if(pt[1]>=.44){pt[0]+=.06;pt[2]='#61352c'}
+   }
+  }
   const stools=new Set(scene.props.filter(o=>o.type==='stool').map(o=>Math.floor(o.x)+','+Math.floor(o.z)));
   for(const [x,z] of q.inside){
    B.box(x+.5,.064,z+.5,1,.128,1,'#989392');

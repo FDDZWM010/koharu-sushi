@@ -286,11 +286,11 @@ function analyzeFloor(b,route,base=10){
   if(i>0&&!nearby(p,route[i-1]))return bad('两段之间有空隙',p);
   taken.add(tileKey(p))
  }
- if(n<10)return bad('先围出至少 10 格的回路');
+ if(n<8)return bad('先围出至少 8 格的回路');
  if(!nearby(route[0],route[n-1]))return bad('首尾还没接上，请点起点或自动闭合',route[0]);
  const inside=insideCells(b,route);
  if(b.mask!=null&&inside.some(([x,z])=>!inShop(b,x,z)))return bad('不能用回转带围住未建地块');
- if(inside.length<2)return bad('请在回路内至少留两个厨师工位');
+ if(inside.length<1)return bad('请在回路内至少留一个厨师工位');
  const blocked=new Set([...taken,...inside.map(tileKey)]),bays=fixtures(b);
  const conflict=furnitureCollision(b,blocked),visits=furnitureAccess(b),walls=fixtureWalls(b,bays);
  if(conflict)return bad('回路或厨房与设施重叠，请移动设施或调整轨道',conflict);
@@ -377,7 +377,7 @@ function setFloor(){
 }
 function capacity(){return seats.length}
 function rent(){return buildingRent()}
-function maxDishes(){return Math.max(G.growth?.menu||0,5+estateGrade(atLevel(0).estate.bounds)+menuBonus(level()))}
+function maxDishes(){return Math.max(G.growth?.menu||0,7+estateGrade(atLevel(0).estate.bounds)+menuBonus(level()))}
 function route(i){return floorPlan.paths[i].slice()}
 function activeSpeed(plan=floorPlan){return sectionSpeed(0)}
 function lotAlert(previousSales,previousLevel){

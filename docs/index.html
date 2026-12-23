@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" sizes="192x192" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>小春寿司屋 · 匠心商店街 V18</title>
+<title>小春寿司屋 · 柜台物语 V19</title>
 <style>
 #prepare18:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px;color:#fff1cb;background:repeating-linear-gradient(90deg,#472537 0 12px,#482638 12px 24px);font:700 16px/1.55 system-ui,sans-serif}
 #prepare18 div{color:#ffda7e;font-size:1.62rem;letter-spacing:3px}
@@ -25,7 +25,7 @@
 // chance to replace a player's save by booting a fresh restaurant.
 window.KoharuBoot=(()=>{
  let stopped=false,done=false;
- const retryKey='koharu.load.18';
+ const retryKey='koharu.load.19';
  function failed(){
   if(done||stopped)return;
   stopped=true;
@@ -84,6 +84,11 @@ window.KoharuBoot=(()=>{
 <link rel="stylesheet" href="islands17.css">
 <link rel="stylesheet" href="seats18.css">
 <link rel="stylesheet" href="almanac18.css">
+<link rel="stylesheet" href="rank19.css">
+<link rel="stylesheet" href="cash19.css">
+<link rel="stylesheet" href="guest19.css">
+<link rel="stylesheet" href="replay19.css">
+<link rel="stylesheet" href="menu19.css">
 </head>
 <body>
 <div id="prepare18" role="status"><i aria-hidden="true"></i><div>小春寿司屋</div><span id="prepLabel18">正在准备开店…</span><button hidden id="again18" type="button">重新加载</button></div>
@@ -238,6 +243,11 @@ window.KoharuBoot=(()=>{
 <script defer src="almanac18.js"></script>
 <script defer src="register18.js"></script>
 <script defer src="lab18.js"></script>
+<script defer src="menu19.js"></script>
+<script defer src="replay19.js"></script>
+<script defer src="guest19.js"></script>
+<script defer src="cash19.js"></script>
+<script defer src="rank19.js"></script>
 <script defer src="game.js"></script>
 </body>
 </html>

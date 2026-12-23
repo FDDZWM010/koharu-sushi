@@ -66,7 +66,10 @@
     if(tile(x0,z0)||tile(x1,z0)||tile(x0,z1)||tile(x1,z1))return false;
     for(const p of props){
       const dx=x-p.x,dz=z-p.z,r=p.type==='stool'?.39:.47;
-      if(dx*dx+dz*dz<r*r)return false;
+      if(p.type==='till'){
+        const u=fastMax(0,Math.abs(dx)-.49),v=fastMax(0,Math.abs(dz)-.49);
+        if(u*u+v*v<.0441)return false
+      }else if(dx*dx+dz*dz<r*r)return false;
     }
     return true;
   }
@@ -109,10 +112,12 @@
       if(!built(x,z)||!inFrame(view,x,z,w,h))continue;
       const edges=mask&((!built(x,z-1)?1:0)|(!built(x+w,z)?2:0)|(!built(x,z+h)?4:0)|(!built(x-1,z)?8:0));
       const entry=z===0&&x<=8&&x+w>8;
-      B.cache('room:'+JSON.stringify([x,z,w,h,edges,entry,over,entry?quarter:0,scene.theme,scene.night,scene.shopName,scene.curtain]),
+      B.cache('room:'+JSON.stringify([x,z,w,h,edges,entry,over,replayLayout19(),entry?quarter:0,scene.theme,scene.night,scene.shopName,scene.curtain]),
         ()=>modelRoom(B,scene,{x,z,w,h,edges,entry,over,quarter}))
     }
     if(cam.close)return;
+    if(over&&c<-.035&&replayLayout19()&&inFrame(view,6,-1,4,2,2))
+      B.cache('noren19:'+scene.curtain,()=>Replay19.entry(B,scene));
     for(let z=over?-32:-16;z<=(over?80:-16);z+=16)for(let x=over?-48:-16;x<=(over?64:16);x+=16){
       if(built(x,z)||!inFrame(view,x,z,16,16,4.5))continue;
       if(!over&&x!==0)continue;
@@ -146,26 +151,12 @@
       }
     })
   }
-  // The floor mat, extending counter and customer-facing display all turn
-  // toward the very same reachable square the navigation graph selected.
+  // Each counter has its own operator and payer. The static furniture and
+  // the joint animation share one orientation in both 3D cameras.
   function cashDesk(B,slot,people,t){
     const payer=people.find(p=>p.till18===slot&&p.state==='checkout');
-    const q=payer?checkoutPhase(payer,t):0;
-    B.cache('register18base',()=>{
-      B.box(0,.006,.885,.711,.012,.723,'#873337',.006);
-      B.box(0,.014,.885,.679,.004,.689,'#f5c580');
-      B.box(0,.018,.885,.647,.005,.658,'#aa3837');
-      for(let s of [-1,1])B.box(s*.264,.022,.872,.019,.003,.52,'#ed955a');
-      B.box(.062,.436,.35,.595,.077,.286,'#6b3227',.01);
-      B.box(.062,.473,.35,.609,.023,.296,'#f6c07e',.009);
-      B.box(.062,.437,.491,.546,.017,.012,'#e2974d');
-      for(let s of [-1,1])B.box(.055+s*.226,.383,.307,.043,.097,.116,'#8d4735',.008);
-      B.box(-.233,.538,.308,.176,.106,.127,'#312236',.014);
-      B.box(-.233,.545,.371,.148,.063,.012,'#304d61');
-      B.box(-.233,.592,.308,.129,.007,.024,'#15172c');
-    });
-    const accepted=q>.465&&q<.92;
-    for(let i=0;i<3;i++)B.box(-.273+.04*i,.552,.381,.024,.024,.011,accepted?'#7effb5':q?'#ffdf78':'#54a2a2');
+    const clerk=typeof Cash19!=='undefined'?Cash19.person(slot):{id:0,face:15};
+    modelCounterStaff(B,clerk,payer?checkoutPhase(payer,t):0,t,payer?.bill18)
   }
   function walkDraw(ctx,w,h,camera,scene){
     if(camera.tilt==null)fitCamera(camera,scene);else prepare(scene);
@@ -180,12 +171,18 @@
     }
     // Keep the parcel, doorway and software depth caches on the same season.
     const quarter=typeof season==='function'&&typeof G!=='undefined'&&G?fastMax(0,'春夏秋冬'.indexOf(season())):0;
-    const baseKey=[layoutKey,quarter,scene.theme,scene.night,scene.curtain,scene.shopName,
+    const dividers19=replayLayout19()?props.filter(p=>p.type==='hedge'||p.type==='screen'):null;
+    const garden19=G.opening17===5&&dividers19.filter(p=>p.type==='screen'&&p.x===4.5&&p.z<16).length===16;
+    const baseKey=[layoutKey,garden19,dividers19?.map(p=>[p.x,p.z,p.type])??'-',quarter,scene.theme,scene.night,scene.curtain,scene.shopName,
       staff.map(p=>[p.x,p.z,p.dir]),seatsKey,props.filter(p=>p.type==='stool').map(p=>[p.grade,p.dir]),!!close].join('|');
     architecture(A,B,view,scene,quarter);
+    if(garden19&&!close){
+      const cut=over&&sin(camera.yaw)>.02;
+      A.cache('orchard:'+quarter+':'+cut,()=>orchard19(A,quarter,cut))
+    }
     for(const q of zones){
       if(!q.route?.length||!q.route.some(a=>visible(a[0]+.5,a[1]+.5))&&!q.inside?.some(a=>visible(a[0]+.5,a[1]+.5)))continue;
-      A.cache('track:'+layoutKey+'::'+q.index+'::'+seatsKey,()=>modelTrack(A,q,scene));
+      A.cache('track:'+replayLayout19()+':'+layoutKey+'::'+q.index+'::'+seatsKey,()=>modelTrack(A,q,scene));
       movingTrack(B,q,scene,visible)
     }
     for(const p of staff){
@@ -205,13 +202,23 @@
         if(over)mark(x,.24,z,{uid:1150000,prop},.24);
         continue
       }
+      if(dividers19&&(type==='screen'||type==='hedge')){
+        if(!(garden19&&type==='screen'&&x===4.5&&z<16))Replay19.partition(A,prop,dividers19);
+        if(over)mark(x,.4,z,{uid:1100000,prop});
+        continue
+      }
       const desk=type==='till'&&typeof Register18!=='undefined'?Register18.front(prop.slot):null;
       const angle=desk?desk.angle:type==='soda'?(sodaFront(prop.slot)?.angle??0):!built(x,z-1)?0:!built(x,z+1)?PI:!built(x-1,z)?PI/2:!built(x+1,z)?-PI/2:0;
       B.at(x,0,z,angle,()=>{
-        modelProp(B,prop,t);
-        if(desk)cashDesk(B,prop.slot,scene.people,t)
+        if(type==='soda'&&G.opening17===5)Replay19.machine(B,prop,t);
+        else modelProp(B,prop,t);
+        if(type==='till')cashDesk(B,prop.slot,scene.people,t)
       });
-      if(over)mark(x,.4,z,{uid:1100000,prop})
+      if(type==='till'){
+        const target={uid:1100000,prop};
+        mark(x,.77,z,target,.32);
+        mark(x+.29*sin(angle),.41,z+.29*cos(angle),target,.4)
+      }else if(over)mark(x,.4,z,{uid:1100000,prop})
     }
     if(!floorNo&&!close)for(const passer of G.street?.people||[]){
       const x=(passer.x-64)/32,z=passer.y<0?passer.y/22-2.05:passer.y/46-2.05;

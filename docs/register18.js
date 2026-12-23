@@ -138,7 +138,7 @@ const Register18=(()=>{
    if(d>.001)g.dir=face(dx,dz);
    if(!leaving&&!g.claim18&&d>.01){
     if(blocked(g,x,z)){
-     g.state='tillLine';g.act='idle';g.lineAt18??=simTime;
+     g.waitLine19??=simTime;g.state='tillLine';g.act='idle';g.lineAt18??=simTime;
      return true
     }
     g.state='toTill';g.act='walk';g.claim18=true;delete g.lineAt18
@@ -152,7 +152,7 @@ const Register18=(()=>{
   }else{
    const d=front(g.till18);
    if(!d||d.dest!==key(g.x,g.z)){reseat();return true}
-   Object.assign(g,{state:'checkout',act:'checkout',dir:d.dir,checkoutAt:simTime,checkoutLeft:2.8,flash:0})
+   g.dir=d.dir;Cash19.begin(g)
   }
   return true
  }

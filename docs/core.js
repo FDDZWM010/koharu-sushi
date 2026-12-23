@@ -12,12 +12,12 @@ facilities={
  bamboo:['青竹盆栽',850,'等餐耐心 +3 秒'],cat:['招财猫',8500,'小费概率 +15%'],tea:['抹茶机',10500,'每位用餐客人 +¥60 茶饮'],
  tank:['水族箱',12400,'进店速度 +12%'],sakura:['八重樱',18000,'好评提升每日满意度经验'],lamp:['石灯笼',1600,'等餐耐心 +5 秒'],
  arcade:['扭蛋机',28900,'每位用餐客人 +¥100'],drum:['祭典太鼓',15600,'招揽冷却缩短 8 秒'],
- till:['收银台',0,'结账与记账'],shelf:['食器柜',0,'盛放每日食器']
+ till:['前台',0,'收银员核对账单，按用餐内容发放寿司币'],shelf:['食器柜',0,'盛放每日食器']
 };
 // Seats and furnishing bays are derived from the layout. Never assume a rectangular loop.
 const seats=[],slots=[];
 const DAY=180;
-const rand=a=>a[Math.floor(Math.random()*a.length)],money=n=>'¥'+Math.round(n).toLocaleString('en-US'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=a=>a[Math.floor(Math.random()*a.length)],money=n=>G?.opening17>=3?(Math.round(n)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'G':'¥'+Math.round(n).toLocaleString('en-US'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let G,guests=[],plates=[],uid=0,spawnIn=0,belt=0,simTime=0,fx=[],dispatch=()=>{};
 function makeRecipe(fish,base=0,extra=0,name='',market=G?.market){
  const cost=costs[fish]+[0,12,16][base]+[0,8,12,15,22][extra];
@@ -41,13 +41,13 @@ function trend(day=G.day){
  const t=pool[(day-1)%pool.length];return day===G.day?(G.today??(G.today=t)):t;
 }
 
-function wishes(id){if(traveller(id))return {fish:favouriteFish(id),base:-1,extra:-1};if(id>=24)return visitWish(id);const f=faves[id],n=G.book[id].hearts;return {fish:f,base:n>=1?pairings[f][0]:-1,extra:n>=2?pairings[f][1]:-1}}
+function wishes(id){if(G.opening17>=3&&inLesson()&&id===0)return {fish:2,base:-1,extra:-1};if(traveller(id))return {fish:favouriteFish(id),base:-1,extra:-1};if(id>=24)return visitWish(id);const f=faves[id],n=G.book[id].hearts;return {fish:f,base:n>=1?pairings[f][0]:-1,extra:n>=2?pairings[f][1]:-1}}
 function wishName(id){const w=wishes(id);return (w.extra<0?'':extras[w.extra])+fishNames[w.fish]+(w.base<0?'':bases[w.base])}
-function matches(r,id){let w=wishes(id);return r.fish===w.fish&&(w.base<0||r.base===w.base)&&(w.extra<0||r.extra===w.extra)}
+function matches(r,id){if(r.extra>=5)return Menu19.matches(r,id);let w=wishes(id);return r.fish===w.fish&&(w.base<0||r.base===w.base)&&(w.extra<0||r.extra===w.extra)}
 function regulars(){return G.book.filter(p=>p.hearts>=3).length}
 function tasks(){
  return [
- ['小春初味','研制第一道自创寿司',G.recipes.length-3,1,900],
+ ['小春初味','研制第一道自创寿司',G.recipes.filter(r=>r.extra<5).length-3,1,900],
  ['给常客的茶','亲手为客人送茶 3 次',G.loyalTea,3,700],
  ['装修开张','添置 2 件设施或座位',G.builds,2,1500],
  ['街角新星','店铺升到 2 级',level(),2,1200],
@@ -79,10 +79,10 @@ function tasks(){
 function objective(){let a=G.day%4;return a===1?['满足心愿 6 次',G.stats.hits,6]:a===2?['卖出 8 盘自创寿司',G.stats.newSales,8]:a===3?['亲手送茶 5 次',G.stats.tea,5]:['卖出 36 盘寿司',G.stats.orders,36]}
 // Returning diners order an extra plate and tolerate higher prices.
 const fan18=id=>id<24&&(G.book[id]?.hearts||0)>=3;
-const budget18=id=>fan18(id)?.10:0;
+const budget18=id=>(fan18(id)?.10:0)+Guest19.budget(id);
 function addGuest(id,si,init=false){
  let [x,z,dir]=seats[si];
- const v={uid:++uid,id,si,x:init?x:8,z:init?z:.35,dir:init?dir:'down',act:init?'sit':'walk',state:init?'wait':'in',path:init?[]:route(si),wait:0,count:0,full:2+Number(fan18(id))+(Math.random()<.42?1:0),tea:false,liked:false,tip:0,flash:init?.8+Math.random()*3:0,timer:0,served:false};
+ const v={uid:++uid,id,si,x:init?x:8,z:init?z:.35,dir:init?dir:'down',act:init?'sit':'walk',state:init?'wait':'in',path:init?[]:route(si),wait:0,count:0,full:2+Guest19.appetite(id)+Number(fan18(id))+(Math.random()<.42?1:0),tea:false,liked:false,tip:0,flash:init?.8+Math.random()*3:0,timer:0,served:false};
  guests.push(v);if(traveller(id))G.stats.tourists=(G.stats.tourists||0)+1;if(id<24)G.book[id].visits++;G.stats.guests++;buzzSeat(v);
  return v;
 }
@@ -124,8 +124,8 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null,age){
  g.longest=Math.max(g.longest||0,g.wait);g.lastDish=G.recipes.indexOf(r);
 
  let s=G.stats,special=matches(r,g.id)&&!g.liked,bargain=price<=r.fair,regular=g.id<24&&G.book[g.id].hearts>=3;
- const seasonal=Market.sale(r.fish),fresh=Rail17.fresh(g,age);
- const bonus=(r.artisan18||0)+recipeBonus(r)+seasonal+(r.fish===trend()?50+seasonTip(level()):0)+(special?90:0)+(hand?50:0)+(regular?60:0);
+ const seasonal=Menu19.market(r)?Market.sale(r.fish):Menu19.inSeason(r)?12:0,fresh=Rail17.fresh(g,age);
+ const bonus=(r.artisan18||0)+recipeBonus(r)+seasonal+(r.fish===trend()&&Menu19.market(r)?50+seasonTip(level()):0)+(special?90:0)+(hand?50:0)+(regular?60:0);
  const extra=ambiance17(g).tip;
  let tip=bonus+extra+fresh+(Math.random()<.07+(has('cat')?.15:0)+(g.tea?.15:0)+(bargain?.05:0)?50:0);
  if(g.count===0)tip+=(has('tea')?60:0)+(has('arcade')?100:0);
@@ -146,7 +146,7 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null,age){
  tab.sales+=price;tab.tips+=tip;tab.cost+=cost;tab.plates++;tab.bonus+=Number(special);
  const area=G.service.areas[guestZone(g)];area.plates++;
  s.orders++;r.sales++;G.totalOrders++;
- if(G.recipes.indexOf(r)>=3)s.newSales++;
+ if(G.recipes.indexOf(r)>=3&&r.extra<5)s.newSales++;
  const index=G.recipes.indexOf(r);s.top[index]=(s.top[index]||0)+1;
  g.count++;g.tip+=earned;g.mealRoute=custom?(ticketOf(g)?.kind||'rail'):'rail';
  Receipts17.add(g,r,price,tip,custom,maker,g.mealRoute);
@@ -159,12 +159,12 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null,age){
   dispatch('up',neighbours[g.id]+' 成为常客！'+(n===1?'解锁「街坊带朋友」宣传':n===5?'解锁「常客推荐周」宣传':'下次多吃一盘，预算提高 10%'))
  }}
 
- mote(g,(special?'♥ ':'')+money(price)+' · '+g.count+' 盘');dispatch('sale',special);
+ mote(g,(special?'♥ ':'')+money(price)+' · '+g.count+' 盘');dispatch('sale',special);Guest19.bite(g);
 }
 function collect18(g){
  const bill=g.bill18;
  if(!bill)return;
- delete g.bill18;
+ Guest19.credit(g);delete g.bill18;Cash19.credit(g,bill);
  const {sales,tips,cost,plates,bonus}=bill,s=G.stats;
  const coins=plates+bonus;
  G.cash+=sales+tips-cost;G.career.sales+=sales;
@@ -179,7 +179,7 @@ function collect18(g){
 function checkout17(g){
  if(!g.count){leave(g);return}
  if(Register18.start(g))return;
- g.state='checkout';g.act='checkout';g.checkoutAt=simTime;g.checkoutLeft=2.8;g.flash=0
+ Cash19.begin(g)
 }
 function leave(g){
  if(g.state==='out'||g.state==='fromTill')return;
@@ -219,6 +219,7 @@ function stepWalker(g,dt){
    }else{g.x+=dx/d*step;g.z+=dz/d*step;g.dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'right':'left'):(dz>0?'down':'up')}
 }
 function tickFloor(dt){
+ Cash19.tick(dt);
  if(!floorNo)streetTick(dt);
  serviceTick(dt);
  spawnIn-=dt;
@@ -260,15 +261,15 @@ function closeDay(){
  G.stats.dropped+=G.service.tickets.length;G.service.tickets=[];loungeClose();
  for(const g of guests)if(g.state!=='out'&&g.state!=='fromTill'){if(g.count||invitedGuest(g.id))leave(g);else {Receipts17.finish(g);G.stats.missed++}}
  });
- talentEnd();Almanac18.close();const s=G.stats;
- s.rent=Math.min(G.cash,rent());s.seatFee18=Math.min(s.rent,seatFees18());
+ talentEnd();Almanac18.close();Rank19.close();const s=G.stats;
+ s.rent=Math.min(G.cash,rent());s.seatFee18=Math.min(s.rent,seatFees18());Cash19.expense(s);
  G.cash-=s.rent;
  finishContest();pressClose();councilClose();
  if(!G.daily&&objective()[1]>=objective()[2]){s.bonus+=1200;G.cash+=1200;G.daily=true}
  craftClose();settleShop(recipeClose());officeClosing();G.history.unshift({...s,day:G.day});G.history=G.history.slice(0,28);G.pending=true;
  if(G.office.on&&G.office.flags.next){nextDay();if(!offlineRun){save();toast(s.promotion?'店铺升至 Lv.'+s.promotion+' · '+unlockText(s.promotion):'副店长已开店 · 第 '+G.day+' 天')}}else dispatch('close');
 }
-function nextDay(){if(!G.pending)return;G.day++;Market.morning();G.growth.bonus=0;G.stats=dayStats();G.daily=false;G.elapsed=0;G.pending=false;G.today=null;G.cooldown=G.rush=0;officeMorning();onLevels(i=>{if(!i){pressDay();talentDay();buzzDay();campDay()}startScene();campCheck()})}
+function nextDay(){if(!G.pending)return;G.day++;Market.morning();G.growth.bonus=0;G.stats=dayStats();G.daily=false;G.elapsed=0;G.pending=false;G.today=null;G.cooldown=G.rush=0;officeMorning();onLevels(i=>{if(!i){pressDay();talentDay();buzzDay();campDay()}Cash19.morning();startScene();campCheck()})}
 function scene(now){
  const people=guests.filter(g=>!g.queued).map(g=>({...g,id:dinerFace(g.id),dir:g.dir,notable:invitedGuest(g.id)&&!isUndercover(g.id)}));
  people.push(...lineCook(now),...loungePeople());

@@ -51,7 +51,7 @@ const shortCash=n=>G.cash<n?'<div class="sub red">还差 '+money(n-G.cash)+'</di
 function landPanel(){return deedPanel(zoning())}
 function railQuote(r=plot.paths){
  const e=G.estate,extra=Math.max(0,r.reduce((n,p)=>n+p.length,0)-e.railOwned);
- return {extra,cost:furnishCost(extra*280),same:r.length===e.zones.length&&r.every((p,i)=>sameRail(p,e.zones[i].route))}
+ return {extra,cost:furnishCost(extra*(replayLayout19()?10000:280)),same:r.length===e.zones.length&&r.every((p,i)=>sameRail(p,e.zones[i].route))}
 }
 function beltPanel(){
  const {rail:r,preview:f,tool}=plot,n=r.length,pencil=tool==='pencil',stretch=tool==='stretch',q=railQuote(),e=G.estate;
@@ -264,7 +264,7 @@ function advanceDrawing(p,first){
 // A straight run is the interval between two consecutive bends. Dragging edits
 // those two vertices together, keeping both neighbouring runs perpendicular.
 function findRun(r,p,selected){
- if((!p&&selected==null)||r.length<10||!nearby(r[0],r.at(-1)))return null;
+ if((!p&&selected==null)||r.length<8||!nearby(r[0],r.at(-1)))return null;
  const bends=r.filter((v,i)=>{
   const a=r[(i+r.length-1)%r.length],b=r[(i+1)%r.length];return a[0]!==b[0]&&a[1]!==b[1]
  });

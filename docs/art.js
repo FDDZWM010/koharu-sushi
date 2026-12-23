@@ -167,9 +167,67 @@
       r(x-1,y-1,2,2,yellow);p(x,y,gold)
     }
   }
-  globalThis.dishArt=function(ctx,x,y,fish,base=0,extra=0,plate=true){
+  // The carton, the plate and the two pieces of sushi are separate sprites.
+  function carton(){
+    shape(0,ink,[[9,14],[8,16],[7,17],[6,17],[6,17],[6,17],[6,17],[6,17],[6,17],[6,17],[6,17],[6,17],[7,16],[10,14]]);
+    r(7,4,7,8,white);r(14,4,3,8,slate);r(14,4,3,5,ochre);
+    h(8,2,8,gold);h(9,1,6,ochre);h(8,3,9,gold);h(10,2,3,white);
+    h(7,4,7,lime);h(7,5,7,leaf);h(7,11,7,mint);h(10,12,4,slate);
+    disk(8,6,5,5,ochre);disk(8,6,4,4,gold);p(9,7,white);p(10,9,yellow);
+    h(11,6,2,jade);p(13,7,leaf);h(15,5,2,gold);h(15,7,2,cream);
+    v(15,9,2,white)
+  }
+  function pairPiece(e,x,y){
+    c.save();c.translate(x,y);
+    if(e===5){
+      box(0,2,11,7,ink,2);box(1,3,9,5,peach);box(1,3,9,4,white);
+      box(0,0,11,6,ink,1);r(1,1,9,4,ochre);r(1,1,9,3,gold);h(1,1,8,yellow);
+      r(4,0,2,8,deep);v(4,1,4,blue);p(4,2,slate)
+    }else{
+      box(0,2,10,8,ink,2);box(1,3,8,6,deep);v(2,5,3,blue);p(2,6,slate);
+      disk(0,1,10,6,ink);disk(1,2,8,4,cream);
+      if(e===7){
+        box(2,0,6,6,peach);r(3,0,4,5,white);h(1,3,8,cream);
+        spots(coral,[[2,2],[6,3],[4,4]]);spots(leaf,[[5,1],[3,3],[7,4]]);p(5,2,yellow)
+      }else if(e===8){
+        for(const dx of [4,1]){
+          for(let j=0;j<6;j++){
+            const i=dx+Math.floor(j/2);
+            h(i,j,3,jade);if(j>0&&j<5)h(i+1,j,2,j%2?'#edfdbb':'#a7ec7c');
+          }
+          p(dx+2,2,white)
+        }
+      }else{
+        disk(1,1,8,5,wood);
+        shape(0,ochre,[[3,6],[2,3],[2,5],[5,7],[3,5]]);
+        spots(pine,[[3,0],[6,1],[2,2],[5,2],[6,4],[2,4]]);
+        h(3,1,3,dark);h(2,3,3,dark);h(5,5,2,dark)
+      }
+    }
+    c.restore()
+  }
+  function amaebi(){
+    disk(3,4,16,10,ink);disk(4,5,14,8,peach);disk(4,5,13,7,white);
+    for(let i=0;i<4;i++){
+      c.save();c.translate(2+i*3,6-i*2);
+      shape(0,ruby,[[1,3],[0,5],[0,7],[0,8],[2,10],[4,11],[7,11],[9,10]]);
+      shape(1,blush,[[1,4],[1,6],[1,7],[3,8],[5,9],[8,10]]);
+      h(1,2,4,white);h(2,3,4,cream);h(5,4,3,white);p(7,5,peach);
+      h(8,5,3,red);h(9,6,3,coral);p(10,7,red);c.restore()
+    }
+  }
+  globalThis.dishArt=function(ctx,x,y,fish,base=0,extra=0,plate=true,single=false){
     start(ctx,x-12,y-9);
     const f=fishColor[fish]?+fish:0;
+    if(+extra>=5){
+      const e=+extra,lemon=e===6||e===9||e===10;
+      if(plate)porcelain(lemon?ochre:slate,lemon?yellow:white);
+      if(e===10)carton();
+      else if(e===6)amaebi();
+      else if(single)pairPiece(e,7,4);
+      else{pairPiece(e,11,1);pairPiece(e,3,4)}
+      c.restore();return
+    }
     if(plate)porcelain(fishColor[f][4],fishColor[f][5]);
     if(+base===2)maki(f);else if(+base===1)gunkan(f);else nigiri(f);
     garnish(+extra,+base);c.restore()

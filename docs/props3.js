@@ -12,10 +12,11 @@
  const palette=[red,teal,amber,blue,rose,fern,clay,navy,plum];
  function modelProp(B,p,t=0){
    const type=p.type;
+   if(type==='till'&&p.slot==null&&typeof modelCounterStaff==='function')modelCounterStaff(B,{id:0,face:15},0,t);
    // Cache locally, including the shadows at the bottom of each model.
    B.at(0,0,0,0,()=>{
      const grade=type==='stool'?p.grade||0:0;
-     B.cache('sushi:fixture:'+type+(grade?':'+grade:''),()=>fixed(B,type,grade));
+     B.cache('sushi:fixture:'+replayLayout19()+':'+type+(grade?':'+grade:''),()=>fixed(B,type,grade));
      if(type==='lab18')research(B,t);
      else if(type==='soda')vend(B,p,t);
      else if(movers.has(type))motion(B,type,t);
@@ -174,26 +175,76 @@
    if(books)for(let j=0;j<3;j++)box(-11+j*2,115+j*4.6,0,35,4.3,23,palette[j*2+1])
   }
   function checkout(){
-   cabinet(49);
-   box(0,53,-2,62,8,38,slate,2);
-   box(0,53,17.5,57,5,1.8,ink);
-   box(0,54,19,12,2,2,alum);
-   box(-4,61,-4,51,9,29,ivory,2);
-   box(-6,74,-10,42,25,10,navy,2);
-   box(-6,75,-4.6,38,20,2,alum);
-   box(-6,75,-3.3,33,14,1.2,'#1a3e44');
-   for(let i=0;i<4;i++){
-    box(5-i*5,75,-2.3,3,7,.8,mint);
-    box(5-i*5,75,-1.6,1.4,3,.9,'#1a3e44')
+   // One square: raised cedar floor, low slatted screen, short return and
+   // a clear space behind the counter for the attendant. Customers stand at +Z.
+   shade(0,0,0,54,54,.35);
+   box(0,4,0,97,8,97,lacquer,1);
+   for(let j=0;j<7;j++)box(0,9,-42+j*14,96,3,13.6,j%2?cedar:'#de8a46');
+   function rail(x,z,w,h,angle){
+    shift(x,0,z,angle,()=>{
+     for(let j=-w/2+4;j<w/2;j+=8){
+      box(j,10+h/2,0,6,h,3,wood);
+      box(j-1,10+h/2,1.6,2,h,1,sand)
+     }
+     for(let a of pairs)box(a*(w/2-2),10+h/2,0,5,h+6,5,wood,1);
+     for(let y of [14,h+9]){
+      box(0,y,0,w,4,5,lacquer);
+      box(0,y+2,0,w,1.5,6,sand)
+     }
+    })
    }
-   pitch(-4,64,7,.24,()=>{
-    box(0,0,0,52,5,20,ivory,1);
-    for(let j=0;j<3;j++)for(let i=0;i<7;i++)
-     box((i-3)*6.5,3,j*5-5,5.2,2,4,i===6?red:i===5?teal:navy)
+   rail(0,-46,96,39,0);
+   rail(-46,-13,64,28,pi/2);
+   rail(46,-17,56,21,-pi/2);
+   box(-37,24,0,20,30,37,wood,1);
+   box(-37,40,0,22,5,39,sand,1);
+   box(0,23,31,92,30,30,wood,2);
+   box(0,11,31,93,5,31,lacquer);
+   for(let j=-5;j<=5;j++){
+    box(j*8,25,46,7.5,23,2,cedar);
+    box(j*8-2,25,47,1.4,22,1,sand)
+   }
+   box(0,38,31,96,5,34,lacquer,1);
+   box(0,42,31,96,4,34,'#ffce86',1);
+   box(0,43,48,94,1,1,ivory);
+   // Cream point-of-sale unit. Keypad faces the employee, display the guest.
+   box(-29,46,29,32,4,27,slate,1);
+   box(-29,49,29,31,4,26,ivory,1);
+   box(-29,54,41,29,8,5,alum,1);
+   box(-29,58,41,28,11,5,navy,1);
+   box(-29,58,44,25,8,1,'#183e46');
+   pitch(-31,52,23,-.26,()=>{
+    box(0,0,0,22,3,13,milk,1);
+    for(let j=0;j<3;j++)for(let i=0;i<5;i++)
+     box((i-2)*4.1,2,j*3.6-3.6,3,1.5,2.6,i===4?red:i===3?teal:slate)
    });
-   box(24,68,-9,12,15,18,stone,1);
-   box(24,76,-9,10,2,4,ink);
-   pitch(24,81,-10,-.28,()=>{box(0,0,0,9,12,1,paper);for(let i=0;i<3;i++)box(0,2*i-2,.55,6,1,.4,slate)})
+   box(-23,55,33,18,9,8,alum,1);
+   box(-23,59,33,16,2,8,milk,1);
+   box(-23,60,33,13,1,2,ink);
+   // Lacquer coin tray, brass trim and a folded blue counter card.
+   box(9,45,38,24,2,15,'#721e31',1);
+   box(9,46.2,38,22,1,13,red);
+   for(const a of pairs){
+    box(9+11.5*a,46.5,38,1,2,15,ruby);
+    box(9,46.5,38+7*a,22,2,1,ruby)
+   }
+   pitch(36,50,38,-.32,()=>{
+    box(0,0,0,15,12,2,navy,1);
+    box(0,0,1,13,10,1,milk);
+    box(0,3,2,13,3,1,teal);
+    for(let j=0;j<2;j++)box(j,1-3*j,2,9-j*2,1.4,1,blue)
+   });
+   // A low pot of leaves on the short return beside the till.
+   shift(-37,43,-7,0,()=>{
+    round(0,5,0,7,10,ruby,8);round(0,10,0,8,3,milk,8);
+    round(0,12,0,6,1,wood,8);
+    for(let i=0;i<6;i++){
+     const a=i*tau/6;
+     beam(0,12,0,6*cos(a),20+3*(i%2),6*sin(a),2,2,moss);
+     orb(6*cos(a),21+i%3*3,6*sin(a),5,6,5,[moss,fern,leaf][i%3])
+    }
+    orb(0,28,0,6,7,6,fern)
+   })
   }
   function tea(){
    cabinet(41,72,55);
@@ -260,6 +311,16 @@
    })
   }
   function stool(){
+   if(replayLayout19()&&!grade){
+    shade(0,0,0,25,21,.34);
+    for(const x of pairs)for(const z of pairs){
+     box(x*16,10,z*13,4,20,4,wood);box(x*16+1,11,z*13+1,3,20,3,sand);
+     box(0,7,z*13,33,3,2,cedar)
+    }
+    box(0,20,0,40,4,34,wood);box(0,23,0,39,3,33,sand);
+    for(const x of pairs){box(x*16,32,-15,4,25,4,cedar);box(x*16,33,-14,2,25,3,sand)}
+    box(0,39,-15,36,10,4,wood);box(0,39,-14,34,7,4,sand);return
+   }
    if(grade)return upholstered(grade);
    shade(0,0,0,26,25,.36);
    round(0,2,0,17,4,ink,12);

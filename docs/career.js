@@ -15,7 +15,7 @@ function careerStart(g){
   entry:null,wins:[0,0,0,0,0],results:[],lastMatch:0};
 }
 function partner(i){return G.career.partners[i]===2}
-function foodCost(r){return Math.round(r.cost*(1-G.market.grade[r.fish][1]/100)*(partner(0)?.9:1)*(1-councilBonus('food')))}
+function foodCost(r){return Math.round(r.cost*(1-(Menu19.market(r)?G.market.grade[r.fish][1]:0)/100)*(partner(0)?.9:1)*(1-councilBonus('food')))}
 function furnishCost(n){return Math.round(n*(partner(1)?.85:1))}
 const chefs=[
  {name:'春树',title:'握寿司学徒',rank:1,rep:0,cost:0,skills:[60,48,64],special:0},

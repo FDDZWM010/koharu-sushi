@@ -27,7 +27,7 @@ const sodaSeason=()=>seasons.indexOf(season()),sodaPick=()=>G.lounge.flavor??1;
 const sodaValid=n=>Number.isInteger(n)&&n>=0&&n<4;
 function sodaFront(slot){
  const s=slots[slot];if(!s)return null;
- for(const [dx,dz] of [[0,1],[1,0],[-1,0],[0,-1]]){
+ for(const [dx,dz] of (G.opening17===5&&s.x===5.5?[[1,0],[0,1],[-1,0],[0,-1]]:[[0,1],[1,0],[-1,0],[0,-1]])){
   const k=at(s.x-.5+dx,s.z-.5+dz);
   if(!furnishDoor(s.x-.5+dx,s.z-.5+dz)&&floorPlan.from.has(k))return {dest:k,angle:Math.atan2(dx,dz)}
  }
@@ -63,7 +63,7 @@ function validLounge(g){
  return l.queue.every(v=>{
   if(!v||!Number.isInteger(v.id)||v.id<0||v.id>=24||ids.has(v.id)||taken.has(v.slot)||!slot(v.slot)||
      !isLounge(v.type)||g.props[v.slot]!==v.type||!Number.isInteger(v.uid)||v.uid<500000||v.uid>=600000||
-     ![v.x,v.z,v.left,v.duration,v.price,v.rest,v.delay].every(Number.isFinite)||v.left<0||v.duration<1||v.duration>15||v.price<0||v.price>500||
+     ![v.x,v.z,v.left,v.duration,v.price,v.rest,v.delay].every(Number.isFinite)||v.left<0||v.duration<1||v.duration>15||v.price<0||v.price>(v.type==='soda'?1600:500)||
      v.rest<0||v.rest>20||typeof v.ready!=='boolean'||!Number.isInteger(v.dest)||!['down','right','up','left'].includes(v.dir)||
      !Array.isArray(v.path)||v.path.length>4096||!v.path.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)))return false;
   if(v.type==='soda'&&!sodaValid(v.flavor))return false;

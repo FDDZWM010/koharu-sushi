@@ -23,10 +23,10 @@ function drawLesson(){
    face=0;action=next('给小铃送茶','tea',icon('tea',26));break;
   case 3:
    title='认一认客人的心愿';copy='小铃说「好想吃三文鱼呀！」帮她选一盘，师傅会按单现做。';face=0;
-   action=[2,0,1].map(i=>btn('learn:dish:'+i,food(G.recipes[i],33)+fishNames[i],'choose sushi')).join('');break;
+   action=(G.opening17>=3?[4,3,6]:[2,0,1]).map(i=>btn('learn:dish:'+i,food(G.recipes[i],33)+(i>=3?G.recipes[i].name:fishNames[i]),'choose sushi')).join('');break;
   case 4:
    title=G.waitForMe?'第一份单点订单':'看师傅捏寿司';copy='师傅站在回转带边，伸手就能放盘。跟着小红旗，看看这盘三文鱼从哪个出餐口送到小铃面前。';
-   action=G.waitForMe?next('交给师傅制作','send',food(G.recipes[0],32)):watching('正在制作和配送');break;
+   action=G.waitForMe?next('交给师傅制作','send',food(G.recipes[G.opening17>=3?3:0],32)):watching('正在制作和配送');break;
   case 5:
    title='第一笔生意，赚了 '+money(balance(G.stats));
    copy='菜价 '+money(G.stats.sales)+'，小费和茶饮 '+money(G.stats.tips)+'，食材花了 '+money(G.stats.cost)+'。这次得到 '+(G.stats.tokens18||0)+' 枚寿司币。用它改善客席，集满三颗心还能留住常客。';
@@ -38,9 +38,10 @@ function drawLesson(){
  const paying=n===4&&guests.some(g=>g.id===0&&g.count);
  const demo=n===4&&!G.waitForMe&&!paying;
  if(paying){
-  face=0;title='跟小铃去买单';copy='吃一盘，记一笔。客人起身后就能腾出座位，走到收银台付完钱，店里才会收到菜款和寿司币。';action=watching('等小铃吃完结账')
+  face=0;title='跟小铃去买单';copy='小铃起身后就能腾出座位。收银员'+Cash19.person().name+'会在前台核对盘数、收款、递小票，这时店里才收到菜款和寿司币。';action=watching('等小铃吃完结账')
  }
  if(demo){title='看师傅捏寿司';copy='从取料到递盘，都在这里看。';action='<b class="watching" id="demoPhase">准备接单</b>'}
+ if(G.opening17>=3)copy=copy.replaceAll('三文鱼','鸡蛋');
  const step=[1,2,3,4,4,5,6][n];
  card.innerHTML='<div class="lesson-bar"><b>'+(practiceReturn?'练习开店':'开店第一课')+'</b><span>'+step+' / 6</span><span class="lesson-progress" aria-hidden="true">'+[1,2,3,4,5,6].map(k=>'<i class="'+(k<=step?'on':'')+'"></i>').join('')+'</span><button data-go="learn:skip">'+(practiceReturn?'退出练习':'跳过教学')+'</button></div>'+
  '<div class="lesson-body">'+(demo?'<canvas id="demoCam" width="400" height="210" aria-label="单点制作特写"></canvas>':'<div class="lesson-face">'+portrait(face,64)+'</div>')+'<div><h2>'+title+'</h2><p id="lessonCopy">'+copy+'</p></div></div>'+
@@ -70,14 +71,14 @@ function finishLesson(){
   delete G.lesson;delete G.waitForMe;mult=.5;G.pace=mult;
   // Keep an in-flight greeting or ticket if the player skips mid-animation.
   spawnIn=guests.length||needSeat(0)?8:1.6;pan=panY=0;magnify=1;fx=[];
-  toast('已开启半速 · 点左上角 0.5× 可切换速度')
+  toast(G.opening17>=3?'已开启半速 · 点时间切速，点天气暂停':'已开启半速 · 点左上角 0.5× 可切换速度')
  }
  resetKeys();drawLesson();hud();fit();last=performance.now();
  if(G.pending)endPanel();save()
 }
 function lessonAction(op,i){
  const g=guests.find(g=>g.id===0);
- if(op==='layout'&&G.lesson===0)return Islands17.choose(i);
+ if(op==='layout'&&G.lesson===0&&Number.isInteger(i)&&i>=0&&i<=5){G.cash=i>=3?500000:8800;G.tokens18=i===3||i===4?10:0;Menu19.layout(i);return Islands17.choose(i)}
  if(op==='skip'||op==='finish'&&G.lesson===6){finishLesson();return}
  if(G.lesson===0&&op==='open'&&[0,1,2].includes(i)){
   G.curtain=i;
@@ -91,8 +92,8 @@ function lessonAction(op,i){
  }else if(G.lesson===2&&op==='tea'&&g){
   offerTea(g);mote(g,'热茶 +7 秒');lessonStep(3)
  }else if(G.lesson===3&&op==='dish'&&g){
-  if(i!==0){
-   $('lessonCopy').textContent='小铃指了指橙色、有白色花纹的那盘。再找找「三文鱼」吧。';return
+  if(i!==(G.opening17>=3?3:0)){
+   $('lessonCopy').textContent=G.opening17>=3?'小铃想吃上面包着海苔的金黄色鸡蛋。':'小铃指了指橙色、有白色花纹的那盘。再找找「三文鱼」吧。';return
   }
   if(placeTicket(g,i,true)){G.waitForMe=true;fx=[];lessonStep(4)}
  }else if(G.lesson===5&&op==='yard')lessonStep(6)
@@ -164,7 +165,7 @@ function nextFirstJob(){
   [G.stats.invited||G.day>1,'招呼一位路人','点街上的人试着邀请。有人想吃还没解锁的食材，换个街坊再试试。','close','回到街边'],
   [G.loyalTea>=3,'试着送三杯茶','点吧台旁的客人，再点送茶。已送 '+Math.min(3,G.loyalTea)+' 杯。','close','回店试试'],
   [G.service.stock17?.some(v=>v&&(v.dish>=0||v.second>=0)),'选一道推荐菜','点推荐栏位，师傅空闲时会优先补这道菜。每条回转带最多可以推荐两道。','rail17:0','调备餐'],
-  [G.recipes.length>3,'做一道新寿司','从甜虾开始，选饭底和配料，研发后在菜单上架。','cook','去研发'],
+  [G.recipes.filter(r=>r.extra<5).length>3,'做一道新寿司','从甜虾开始，选饭底和配料，研发后在菜单上架。','cook','去研发'],
   [G.arranged,'安排厨师站位','点师傅，选择紧贴回转带的绿色工位。转角处点相邻的带面，就能选出餐方向。','workpost','去排工位'],
   [Object.keys(G.service.seating18?.tiles||{}).length>0,'升级一个座位','用寿司币换道具，再选座位使用。抹茶会延长等餐时间，魅力高了椅子会变样。','seat18','看客席'],
   [G.builds>0,'添一件设施','选好设施后点地板格预览，确认后才扣款。先留够今天的租金。','build','去装修'],

@@ -143,7 +143,7 @@
   const q=towerQuote();
   let a='<div class="box">'+icon('plan,land',48)+info('加盖'+title(i),'新增 '+areaOf(actualEstate().bounds)+' 格店面和一条独立回转带')+'</div>';
   a+='<div class="tw-bill">'+row('店铺等级',met(level()>=q.lv,'Lv.'+level()+' / Lv.'+q.lv))+row('累计营业额',met(G.career.sales>=q.sales,money(G.career.sales)+' / '+money(q.sales)))+row('现有资金',money(G.cash))+row('本次施工费',money(q.cost))+row('施工后余额',G.cash>=q.cost?money(G.cash-q.cost):met(false,'还差 '+money(q.cost-G.cash)))+'</div>';
-  a+='<div class="notice">新楼层每日租金和 10 席维护共 '+money(floorRent(actualEstate().bounds,10)+200)+'，并调入一名合格厨师。优先从待命席选择，人手不足时会从其他楼层调班。上层扩建范围受下层店面大小限制。</div>';
+  a+='<div class="notice">新楼层每日租金、前台及 10 席维护约 '+money(floorRent(actualEstate().bounds,10)+seatFee19()*10+400+(G.opening17>=3?0:200))+'，并调入一名合格厨师。优先从待命席选择，人手不足时会从其他楼层调班。上层扩建范围受下层店面大小限制。</div>';
   if(!q.can)a+='<b class="red">'+esc(q.why||'还未达到施工条件')+'</b>';
   a+='<div class="wrap">'+btn('tower','返回楼层')+(q.needChef?btn('talent','去面试','mint'):'')+btn('tower:build:'+i,'确认加盖 '+money(q.cost),'primary',!q.can)+'</div>';
   panel('tower','施工确认','plan,land',a,true)

@@ -26,10 +26,10 @@ const Seats18=(()=>{
  }
  function calculate(si,used){
   const flags=decorFlags17()[si],d=decorEffects17[flags],bonus=[0,3,3,6][flags];
-  const [a,b]=used,quality=10+5*a+b,charm=4+a+5*b+bonus;
+  const [a,b]=used,quality=10+5*a+b+(G.opening17>=3?bonus:0),charm=4+a+5*b+bonus;
   const grade=thresholds.filter(v=>charm>=v).length-1;
   const patience=d.patience+Math.floor((quality-10)/5)*2+grade,tip=d.tip+grade*10;
-  const summary=[d.text.split(' · ')[0],grade?names[grade]:'',tip?'每盘小费 +¥'+tip:'',patience?'等餐 +'+patience+' 秒':''];
+  const summary=[d.text.split(' · ')[0],grade?names[grade]:'',tip?'每盘小费 +'+money(tip):'',patience?'等餐 +'+patience+' 秒':''];
   return {quality,charm,grade,flags,bonus,used,patience,tip,text:summary.filter(Boolean).join(' · ')}
  }
  function stats(si){
@@ -60,7 +60,7 @@ const Seats18=(()=>{
   // Tea suits food stalls. Gilding suits games and craft stations.
   // Free activities always stay free, apart from existing pair bonuses.
   const fee=food?[0,30,50,60][a]+10*b:10*a+20*b;
-  const price=f.earn?f.earn+fee:0,rest=f.rest+Math.floor(gain/4);
+  const price=f.earn?(type==='soda'&&replayLayout19()?1200:f.earn)+fee:0,rest=f.rest+Math.floor(gain/4);
   return {used,base,quality:base+gain,price,rest,food}
  }
  function toolCards(id,q,fixture=false){
@@ -76,7 +76,7 @@ const Seats18=(()=>{
     preview='使用后　品质 '+p.quality+' · '+(p.price?'基础收费 '+money(p.price):'免费')+' · 耐心 +'+p.rest+' 秒'
    }else{
     const p=full?q:calculate(id,used);
-    preview=(p.grade>q.grade?'升为'+names[p.grade]+' · ':'')+'使用后　品质 '+p.quality+' · 魅力 '+p.charm+' · 等餐 +'+p.patience+' 秒 · 小费 +¥'+p.tip
+    preview=(p.grade>q.grade?'升为'+names[p.grade]+' · ':'')+'使用后　品质 '+p.quality+' · 魅力 '+p.charm+' · 等餐 +'+p.patience+' 秒 · 小费 +'+money(p.tip)
    }
    const prefix=fixture?'seat18:facility':'seat18:',tail=':'+id+':'+i;
    body+='<div class="s18-tool"><div><b>'+t.name+' × '+bag[i]+'</b><small>'+help+' · '+q.used[i]+'/3 次</small></div>'+
@@ -100,13 +100,13 @@ const Seats18=(()=>{
   let body='<div class="s18-pick">'+btn('seat18:'+prev,'◀')+'<b>'+(floorNo+1)+' 楼 · '+'ABCD'[zone]+' 区 '+(si+1)+' 号席</b>'+btn('seat18:'+next,'▶')+'</div>';
   body+='<div class="sr-hero s18-hero"><div class="sr-stage"><canvas width="212" height="184" id="srModel" aria-label="'+names[q.grade]+'立体模型"></canvas>'+
    '<div><button id="srPrev" aria-label="左转">◀</button><span>旋转</span><button id="srNext" aria-label="右转">▶</button></div></div>'+
-   '<div class="sr-spec"><b>'+names[q.grade]+'</b><small>'+furnishLabel(x,z)+'<br>'+(guest?esc(dinerName(guest.id))+' · 已占座':'空席')+'<br>维护 ¥20 / 日</small>'+
-   '<div>品质 '+q.quality+'　魅力 '+q.charm+'</div>'+
-   '<strong>等餐 +'+q.patience+' 秒<br>每盘小费 +¥'+q.tip+'</strong></div></div>';
+   '<div class="sr-spec"><b>'+names[q.grade]+'</b><small>'+furnishLabel(x,z)+'<br>'+(guest?esc(dinerName(guest.id))+' · 已占座':'空席')+'<br>维护费 '+money(seatFee19())+' / 日</small>'+
+   '<div>品质　基本 10<br>奖励 +'+(q.quality-10)+'　合计 '+q.quality+'<br>魅力 '+q.charm+'</div>'+
+   '<strong>等餐 +'+q.patience+' 秒<br>每盘小费 +'+money(q.tip)+'</strong></div></div>';
   const rank=q.grade===3?'已达最高阶':('再加 '+(thresholds[q.grade+1]-q.charm)+' 魅力升为'+names[q.grade+1]);
   body+='<div class="s18-rank"><div>'+rank+'</div><div class="s18-track">'+thresholds.map((n,i)=>'<span class="'+(i<=q.grade?'lit':'')+'">'+n+'</span>').join('')+'</div>'+
    '<small>'+['附近没有装饰加成','矮篱花槽 +3 魅力','木格屏风 +3 魅力','花槽与屏风 +6 魅力'][q.flags]+' · 半径 2.5 格</small></div>';
-  body+=toolCards(si,q)+'<div class="sub">结账时每盘得 1 枚寿司币，满足心愿再送 1 枚。道具也可用于本层休闲设施。品质从 10 起每增加 5 点多等 2 秒。每升一阶多等 1 秒，每盘多收 ¥10 小费。装饰移走后按当前魅力重新评定。</div>';
+  body+=toolCards(si,q)+'<div class="sub">结账时每盘得 1 枚寿司币，满足心愿再送 1 枚。道具也可用于本层休闲设施。品质从 10 起每增加 5 点多等 2 秒。每升一阶多等 1 秒，每盘多收 '+money(10)+' 小费。装饰移走后按当前魅力重新评定。</div>';
   const idle=inactive(s);
   if(idle.length)body+='<div class="item">'+info('改建后有 '+idle.length+' 处空置','保留原格的强化，或取回这些格子的全部道具。')+btn('seat18:recover:'+si,'取回')+'</div>';
   body+='<div class="row"><b>本层选座</b><small>座椅强化保留在原地格</small></div><div class="s18-list">'+

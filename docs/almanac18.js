@@ -134,5 +134,5 @@ const Almanac18=(()=>{
   const tabs='<nav>'+names.map((n,i)=>jump(pages[i],n,page===i?'mint':'')).join('')+'</nav>';
   panel('almanac18','四季营业历','badge,cup','<div class="alm18 s'+date().s+'">'+tabs+[calendar,board,team,archive][page](a)+'</div>',true,k==='pick')
  }
- return {valid,close,mini,action,traffic,label,alert}
+ return {valid,close,mini,action,traffic,label,alert,date}
 })();

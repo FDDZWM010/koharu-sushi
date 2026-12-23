@@ -6,7 +6,7 @@ const touchScreen=()=>matchMedia('(any-pointer:coarse)').matches||navigator.maxT
 const installedApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const appPhone=()=>/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 function shortMoney(n){
- if(!handset()||Math.abs(n)<1000000)return money(n);
+ if(G?.opening17>=3||!handset()||Math.abs(n)<1000000)return money(n);
  const big=Math.abs(n)>=1e8;
  return '¥'+(n/(big?1e8:1e4)).toFixed(big?1:0).replace(/\.0$/,'')+(big?'亿':'万')
 }

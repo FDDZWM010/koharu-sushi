@@ -37,7 +37,7 @@ function towerInfo(i){
  const a=atLevel(i),stats=a.service.areas;
  return {area:areaOf(a.estate.bounds),seats:a.fp.places.length,occupied:a.guests.filter(v=>!v.queued&&v.state!=='out'&&!Register18.active(v)).length,
   orders:stats.reduce((n,x)=>n+x.plates,0),sales:stats.reduce((n,x)=>n+x.sales,0),crew:a.estate.zones.flatMap(z=>z.crew),
-  zones:a.estate.zones.length,rent:floorRent(a.estate.bounds,a.seatCount)+20*a.fp.places.length,theme:a.theme}
+  zones:a.estate.zones.length,rent:floorRent(a.estate.bounds,a.seatCount)+seatFee19()*a.fp.places.length+Cash19.fees(a).total,theme:a.theme}
 }
 function towerGo(i){
  if(!Number.isInteger(i)||i<0||i>=towerCount()||G.pending)return false;
@@ -65,7 +65,7 @@ function towerValid(g,s,ix){
   below=b;
   roster.push(...t.estate.zones.flatMap(z=>z.crew));
   if(i!==a.index){
-   if(!ix(v.theme,3)||!ix(v.curtain,3)||!ix(v.seatCount,15)||v.seatCount<10||!Number.isFinite(v.spawnIn)||!Number.isFinite(v.belt))return false;
+   if(!ix(v.theme,3)||!ix(v.curtain,3)||!ix(v.seatCount,15)||v.seatCount<4||!Number.isFinite(v.spawnIn)||!Number.isFinite(v.belt))return false;
    if(!Object.entries(v.props).every(([k,x])=>ix(+k,fixtures(b).length)&&Object.hasOwn(facilities,x)))return false;
    if(!Array.isArray(v.guests)||v.guests.length>64||!v.guests.every(d=>ix(d.id,58)&&(i===0||!invitedGuest(d.id))&&Number.isFinite(d.uid)&&Array.isArray(d.path)&&[d.wait,d.x,d.z,d.timer,d.count,d.tip].every(Number.isFinite)))return false;
    if(!Array.isArray(v.plates)||v.plates.length>320||!v.plates.every(p=>ix(p[1],g.recipes.length)&&Number.isFinite(p[0]))||!serviceValid({...g,...v},v,ix))return false
@@ -110,15 +110,16 @@ function towerBuild(){
  e.zones=[{route:e.route,tier:1,phase:0,crew:[id]}];
  annex.push({estate:e,seatCount:10,theme:base.theme,curtain:base.curtain,props:{0:'bamboo',1:'shelf',5:'bamboo',11:'till'},lounge:loungeStart(),
   service:{areas:dailyAreas(),tickets:[],recent:[],serial:0,policy:'auto',servers:1,licenses:[1,1,1,1]},guests:[],plates:[],belt:0,spawnIn:.15});
- G.builds++;swapLevel(idx);serviceRefresh(true);if(officeRunning)swapLevel(origin);else towerGo(idx);sound('up');return true
+ G.builds++;swapLevel(idx);Cash19.init();serviceRefresh(true);if(officeRunning)swapLevel(origin);else towerGo(idx);sound('up');return true
 }
+const seatFee19=()=>G?.opening17>=3?200:20;
 function seatFees18(){
- let cost=0;for(let i=0;i<annex.length;i++)cost+=atLevel(i).fp.places.length*20;
+ let cost=0;for(let i=0;i<annex.length;i++)cost+=atLevel(i).fp.places.length*seatFee19();
  return cost
 }
 function buildingRent(){
  let v=0;for(let i=0;i<annex.length;i++){
-  const t=atLevel(i);v+=floorRent(t.estate.bounds,t.seatCount)+20*t.fp.places.length
+  const t=atLevel(i);v+=floorRent(t.estate.bounds,t.seatCount)+seatFee19()*t.fp.places.length+Cash19.fees(t).total
  }
  return v
 }

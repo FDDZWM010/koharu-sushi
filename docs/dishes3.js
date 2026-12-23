@@ -203,9 +203,102 @@
    B.cyl(0,y+.013,0,.014,.014,.014,'#ffe354',6)
   }
  }
+ // A folded gable-top carton. The raised orange, leaves, cap and seams are
+ // separate solids so they stay readable as a guest raises the box to drink.
+ function carton(B){
+  const orange='#ff8613',amber='#c34d14',leaf='#27853b';
+  B.box(0,.11,0,.157,.22,.135,pearl,.006);
+  B.box(0,.02,0,.16,.032,.138,'#6ab7c9');
+  B.box(0,.041,0,.159,.009,.137,leaf);
+  B.box(0,.189,0,.159,.018,.137,'#90d839');
+  B.box(0,.206,0,.16,.018,.138,orange);
+  for(const sign of [-1,1]){
+   const z=sign*.068,x=sign*.079;
+   B.quad([-.08,.216,z],[.08,.216,z],[.08,.26,0],[-.08,.26,0],orange);
+   B.tri([x,.215,-.068],[x,.261,0],[x,.215,.068],amber);
+   B.box(x,.117,0,.005,.122,.123,orange);
+   for(let n=0;n<3;n++)B.box(x*1.045,.101+.021*n,-.009,.004,.009,.077-.013*n,cream);
+   for(let n=0;n<4;n++)B.box(x*1.04,.026,(n-1.5)*.016,.006,.017,.007,nori);
+   B.ball(-.004,.105,z,.054,.054,.008,amber,10,3);
+   B.ball(-.005,.107,z*1.08,.048,.048,.007,orange,10,3);
+   for(let j=0;j<6;j++){
+    const a=j*tau/6;
+    B.rod(-.005,.106,z*1.176,.033*Math.sin(a)-.005,.106+.033*Math.cos(a),z*1.18,.0035,cream,4)
+   }
+   B.pose(.031,.151,z*1.08,0,0,.46,()=>B.box(0,0,0,.043,.019,.012,leaf,.004))
+  }
+  B.box(0,.268,0,.161,.021,.018,amber,.003);
+  B.box(0,.275,0,.163,.007,.019,'#ffbd39');
+  B.pose(-.033,.242,.037,0,.59,0,()=>B.cyl(0,0,0,.021,.011,.021,pearl,8))
+ }
+ function shrimpFan(B){
+  riceBite(B);
+  for(let i=0;i<4;i++){
+   B.at(-.006+(i%2)*.013,.113-.005*(i-1.5)**2,(i-1.5)*.043,(1.5-i)*.044,()=>{
+    for(let j=0;j<5;j++){
+     const q=j-1.8,x=-.107+.05*j,y=-q*q*.006;
+     B.ball(x,y,0,.038,.031-.0015*j,.024-.001*j,'#f46348',7,3);
+     B.ball(x+.004,y+.009,0,.031,.028-.002*j,.021-.001*j,j%2?'#ffd6c3':'#fff1da',7,3)
+    }
+    for(const s of [-1,1]){
+     B.beam(.104,-.027,0,.171,-.052,s*.016,.017,.021,'#c73922');
+     B.beam(.111,-.019,0,.17,-.044,s*.016,.009,.014,'#ff7954')
+    }
+   })
+  }
+ }
+ function chefPair(B,e){
+  if(e===5)return nigiri(B,2);
+  turn(B,12,[[.13,0,.073],[.147,.015,.082,'#101824'],[.149,.128,.085,nori],[.14,.139,.08,noriEdge],[.127,.131,.071,nori]],nori,cream);
+  for(const s of [-1,1]){
+   B.box(.036*s,.069,.081*s,.014,.108,.006,noriEdge);
+   B.box(.049*s,.095,.08*s,.006,.044,.006,'#517060')
+  }
+  if(e===7){
+   const colors=['#f8ca51','#85be41','#ffdba5','#f5784c','#fff0c7'];
+   B.ball(0,.143,0,.127,.061,.073,pearl,9,4);
+   for(let j=0;j<16;j++){
+    const a=j*2.4,d=Math.sqrt((j+.5)/16);
+    B.pose(Math.cos(a)*.107*d,.202-.034*d*d,Math.sin(a)*.062*d,a,.32,-.21,()=>{
+     B.box(0,0,0,.031,.026,.036,colors[j%5],.004)
+    })
+   }
+  }else if(e===8){
+   for(let j=0;j<2;j++){
+    B.pose((j-.5)*.094,.165,0,.13,0,-.57,()=>{
+     B.cyl(0,0,0,.087,.028,.066,'#187443',11);
+     B.cyl(0,.016,0,.081,.005,.059,'#a7ee87',11);
+     B.cyl(0,.019,0,.058,.004,.045,'#e5ffc6',9);
+     for(let k=-1;k<=1;k++)for(const s of [-1,1]){
+      B.box(.024*k,.022,.014*s,.012,.004,.01,'#ffffed')
+     }
+    })
+   }
+  }else{
+   for(let a=-1;a<=1;a++){
+    for(let j=-3;j<3;j++){
+     const point=k=>[k*.037,.174+.021*Math.cos(k*2+a),a*.039+.012*Math.sin(k*1.5)];
+     const p=point(j),q=point(j+1);
+     B.beam(...p,...q,.036,.036,j%2?'#803615':'#9f4717');
+     B.beam(p[0],p[1]+.015,p[2],q[0],q[1]+.015,q[2],.013,.023,j%2?'#dc772b':'#ffb344')
+    }
+   }
+  }
+ }
  globalThis.modelDish=function(B,recipe,scale=1,plate=true){
   const f=fish[recipe?.fish|0]?recipe?.fish|0:0,b=recipe?.base|0,e=recipe?.extra|0;
-  B.at(0,0,0,0,()=>B.cache('sushi15/'+[f,b,e,Number(plate)].join('/'),()=>{
+  const single=!!recipe?.single19,empty=!!recipe?.empty19;
+  B.at(0,0,0,0,()=>B.cache('sushi19/'+[f,b,e,Number(plate),+single,+empty].join('/'),()=>{
+   if(e>=5){
+    if(plate)porcelain(B,[0,0,0,0,...([6,9,10].includes(e)?['#cb8914','#ffed28']:['#aeafb7',pearl])]);
+    if(empty)return;
+    const y=plate?.034:0;
+    if(e===10)B.at(0,y,0,-.13,()=>carton(B));
+    else if(e===6)B.at(0,y,0,-.27,()=>shrimpFan(B),.95);
+    else if(single)B.at(0,y,0,-.28,()=>chefPair(B,e),.80);
+    else for(const s of [-1,1])B.at(s*.024,y,s*.075,-.28,()=>chefPair(B,e),.80);
+    return
+   }
    if(plate)porcelain(B,fish[f]);
    B.at(0,plate?.034:0,0,-.14,()=>{
     const y=b===2?rolls(B,f):b===1?boat(B,f):nigiri(B,f);

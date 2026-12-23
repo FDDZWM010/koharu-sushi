@@ -333,6 +333,17 @@
    if(!over)B.cache(key+'ceiling.'+w+'.'+h,()=>ceiling(B,w,h,P));
    for(const [bit,a,b,yaw,len,side] of [[1,0,0,0,w,0],[2,w,0,-pi/2,h,1],[4,w,h,pi,w,2],[8,0,h,pi/2,h,3]]){
     if(!(edges&bit))continue;
+    if(over&&replayLayout19()&&!(entry&&bit===1)){
+     B.at(a,0,b,yaw,()=>{
+      B.box(len/2,.51,-.05,len,1.04,.13,'#ffefc1');
+      B.box(len/2,.155,.025,len,.31,.044,'#b66839');
+      for(let j=0;j<7*len;j++)B.box((j+.5)/7,.165,.051,.115,.325,.02,j%3?'#f2b76a':'#eda253');
+      B.box(len/2,.351,.04,len,.054,.074,'#94522d');
+      B.box(len/2,1.04,-.05,len,.07,.18,'#944c2f');
+      B.box(len/2,1.09,-.05,len,.052,.2,'#303457')
+     });
+     continue
+    }
     const door=entry&&bit===1;
     const wallKey=key+'wall.'+side+'.'+len+'.'+(scene.night?1:0)+(door?'.entry.'+quarter+'.'+scene.curtain+'.'+scene.shopName:'');
     B.at(a,0,b,yaw,()=>B.cache(wallKey,()=>wall(B,P,scene,len,door,side,quarter)))

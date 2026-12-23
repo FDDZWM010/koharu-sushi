@@ -65,7 +65,7 @@ const Market=(()=>{
   const m=G.market,f=m.pact,done=f>=0&&m.count===target(f);
   let a='<div class="mkSection"><b>'+sayings[quarter()]+'</b><p>每季 7 天。选一种食材接下委托，之后全店售出的同类寿司都算进度。每季限一单，换季后重新选择。</p><p>本季 '+special[quarter()].map(i=>fishNames[i]).join('、')+'，每盘额外收 ¥12 小费。</p></div>';
   for(const k of f>=0?[f]:special[quarter()]){
-   const n=G.recipes.filter(r=>r.fish===k&&r.active).length;
+   const n=G.recipes.filter(r=>r.fish===k&&Menu19.market(r)&&r.active).length;
    const note=!fishOpen(k)?'店铺 Lv.'+lvReq[k]+' 解锁':n?'已上架 '+n+' 道':'需研发或上架';
    const pick=f<0?btn('market:choose:'+k,'选这道','mint',!fishOpen(k)):btn(n?'menu':'market:cook:'+k,n?'看菜单':'去研发');
    a+='<div class="mkCard"><div class="mkFlex">'+dish(k)+info(fishNames[k]+' · '+(done?'已达成':(f<0?'售出 ':m.count+' / ')+target(k)+' 盘'),note)+pick+'</div>'+
@@ -80,7 +80,7 @@ const Market=(()=>{
   }).join('')
  }
  function upgrade(f,i,receipt){
-  const m=G.market,v=m.grade[f],u=preview(i,f),g=goods[i],r=G.recipes.filter(d=>d.fish===f),match=g[5].includes(f);
+  const m=G.market,v=m.grade[f],u=preview(i,f),g=goods[i],r=G.recipes.filter(d=>d.fish===f&&Menu19.market(d)),match=g[5].includes(f);
   let a='<div class="mkFish">'+fishNames.map((n,k)=>'<button class="'+(f===k?'mkChosen':'')+'" data-go="market:lab:'+k+':'+i+'" '+(!fishOpen(k)?'disabled':'')+'>'+dish(k)+'<span>'+n+'</span>'+(!fishOpen(k)?'<small>Lv.'+lvReq[k]+'</small>':'')+'</button>').join('')+'</div>';
   a+='<div class="mkCard"><div class="mkFlex">'+dish(f)+info(fishNames[f]+' · 全店 '+r.length+' 道配方','强化效果永久保留，新菜也能受益。')+'</div>';
   const summary=['鲜味','节材'];
@@ -119,7 +119,7 @@ const Market=(()=>{
    const v=m.grade[f],u=preview(i,f);
    if(v[0]===u[0]&&v[1]===u[1])return;
    m.bag[i]--;m.grade[f]=u;m.uses++;
-   for(const r of G.recipes)if(r.fish===f)r.taste=makeRecipe(f,r.base,r.extra).taste;
+   for(const r of G.recipes)if(r.fish===f&&Menu19.market(r)){if(r.extra>=5)Menu19.refresh(r);else r.taste=makeRecipe(f,r.base,r.extra).taste}
    const msg=fishNames[f]+'强化成功！鲜味 +'+(u[0]-v[0])+'，节材 +'+(u[1]-v[1])+'。';
    sound('up');toast(msg);return page('lab',f,i,msg,true)
   }

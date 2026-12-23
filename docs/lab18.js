@@ -69,7 +69,7 @@ const Lab18=(()=>{
    '<div><button id="srPrev" aria-label="向左旋转">◀</button><span>旋转</span><button id="srNext" aria-label="向右旋转">▶</button></div></div>'+
    '<div class="sr-spec"><small>'+(loc<0?'全店限建一台':(loc+1)+' 楼 · '+(s?s.left?'试作中':'待品尝':G.labBuild18?'施工中':'空闲'))+'</small><b>寿司研究台</b>'+
    '<div>用寿司币换取食材，派一位师傅试作。完成后师傅自动归队，新品每盘有额外收入。</div><strong>'+G.tokens18+' 寿司币</strong></div></div>'+
-   '<div class="row">'+btn('menu','回到菜单')+(loc<0?btn('buy:lab18','建造 '+money(furnishCost(2500)),'primary',G.cash<furnishCost(2500)):
+   '<div class="row">'+btn('menu','回到菜单')+(loc<0?btn('buy:lab18','建造 '+money(furnishCost(facilities.lab18[1])),'primary',G.cash<furnishCost(facilities.lab18[1])):
     slot>=0?btn('move:'+Object.keys(G.props)[slot],'移动研究台','mint'):btn('tower','查看楼层','mint'))+'</div>'
  }
  function page(r){

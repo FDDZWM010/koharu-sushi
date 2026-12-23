@@ -36,6 +36,7 @@ function fit(){
  minLens=Math.min(.93,full/base);
  magnify=clamp(wasWide?minLens:magnify,minLens,phone?2.6:1.92);
  let scale=orbiting()||lessonAngle()?Math.max(1,w/950,h/730):view3?Math.max(w/790,h/520,Math.min(w/400,h/350)):base*magnify;
+ if(G.opening17===5&&G.settings19?.fine&&(orbiting()||view3))scale*=.78;
  const nw=Math.ceil(w/scale),nh=Math.ceil(h/scale);
  topDensity=!(orbiting()||lessonAngle()||view3)&&nw*nh<=3100000&&Math.max(nw,nh)<=2048?2:1;
  if(world.width!==nw*topDensity)world.width=nw*topDensity;
@@ -195,6 +196,12 @@ function topView(s){
  function show(g){
   let {x,z,act,dir,id}=g,X=px(x),Y=py(z);
   const sitting=g.till18==null&&g.cookId==null&&act!=='walk'&&(id<24||id>=42)&&!g.leisure;
+  if(g.till18!=null&&g.state==='checkout'){
+   // Step up to the same edge of the till as the staff member.
+   const lean=Math.round(5*Math.sin(Math.PI*checkoutPhase(g,s.t)));
+   if(dir==='left'||dir==='right')X+=dir==='left'?-lean:lean;
+   else Y+=dir==='up'?-lean:lean
+  }
   if(sitting)Y+=dir==='up'?7:dir==='down'?-5:-1;
   if(!sitting&&g.cookId==null)shadow(X,Y,16);
   // Guests on the near side turn toward one another between bites.
@@ -215,11 +222,17 @@ function topView(s){
   hit.push({x:X+offsetX,y:Y-13+offsetY,r:14,uid:g.uid});
  }
  const transfers=[];
+ const counters=s.props.filter(p=>p.type==='till');
  const sprites=[...s.props,...s.people].sort((a,b)=>a.z-b.z);
  function decorate(o){
   if(!o.type)return show(o);
-  const x=px(o.x),y=py(o.z)+(o.type==='stool'?6:0);
-  shadow(x,y,20);ctx.save();ctx.translate(x,y);if(o.type==='stool')ctx.scale(.76,.76);propArt(ctx,0,0,o.type,s.t,o.grade);ctx.restore()
+  const x=px(o.x),y=py(o.z)+(o.type==='stool'?6:o.type==='till'?3:0);
+  if(o.type==='till')hit.push({x:x+offsetX,y:y-21+offsetY,r:15,uid:1100000,prop:o});
+  shadow(x,y,20);ctx.save();ctx.translate(x,y);
+  if(o.type==='stool')ctx.scale(.76,.76);
+  // Keep the register visible when the counter adjoins a hedge.
+  if(o.type==='hedge'&&counters.some(t=>t.x===o.x&&t.z+1===o.z))ctx.scale(1,.59);
+  propArt(ctx,0,0,o.type,s.t,o.grade,o.slot,s.people);ctx.restore()
  }
  const chefs=s.people.filter(o=>o.uid<0).sort((a,b)=>a.z-b.z);
  const drawPlate=p=>{

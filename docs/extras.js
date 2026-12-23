@@ -512,7 +512,72 @@
     }
     ctx.drawImage(tile,Math.round(x),Math.round(y))
   }
-  globalThis.propArt=function(ctx,x,y,type,t=0,grade=0){
+  // A separate, hand-drawn overhead sprite. The same four orientations as
+  // the walkable checkout survive moving a register into a tight corner.
+  function counter(ctx,x,y,t,slot,people){
+    const desk=slot!=null&&typeof Register18!=='undefined'?Register18.front(slot):null;
+    const staff=slot!=null&&typeof Cash19!=='undefined'?Cash19.person(slot):{id:0,face:15};
+    const payer=people?.find(g=>g.till18===slot&&g.state==='checkout');
+    const q=payer?checkoutPhase(payer,t):0;
+    const dir=desk?.dir,side=dir==='left'||dir==='right',back=dir==='down';
+    const wave=(a,b,d,e)=>Math.max(0,Math.min(1,(q-a)/(b-a),(e-q)/(e-d)));
+    const bow=Math.round(3*wave(.717,.85,.89,1)),keys=wave(.02,.1,.26,.31),cash=wave(.39,.52,.56,.7);
+    const take=wave(.31,.45,.57,.7),pass=wave(.46,.58,.62,.69);
+    const old=c;c=ctx;c.save();c.translate(Math.round(x)-16,Math.round(y)-42);
+    if(dir==='right'){c.translate(32,0);c.scale(-1,1)}
+    box(0,22,32,20,ink);r(1,23,30,17,wood);r(1,25,30,12,oak);
+    for(let a=2;a<31;a+=4){r(a,19,2,15,dark);v(a,19,14,pine)}
+    r(1,18,30,3,ink);h(1,19,30,sand);
+    function table(x,y,w,l){
+      box(x,y,w,42-y,ink);
+      r(x+1,y+1,w-2,40-y,wood);
+      for(let a=x+2;a<x+w-1;a+=3)v(a,y+l,40-y-l,pine);
+      r(x+1,y+1,w-2,l,oak);r(x+1,y+1,w-2,l-2,sand);
+      h(x+2,y+1,w-4,milk);h(x+2,y+l,w-4,dark);
+      h(x+1,39,w-2,dark)
+    }
+    function terminal(x,y){
+      gem(x,y,10,10,milk,white);r(x+1,y+2,8,4,denim);
+      for(let j=0;j<3;j++)v(x+2+2*j,y+3,2,!staff?dark:q>.46&&q<.91?sun:mint);
+      for(let j=0;j<4;j++)p(x+1+j*2,y+7,j===3?red:denim)
+    }
+    function tray(x,y){
+      box(x,y,8,5,ink);r(x+1,y+1,6,3,red);h(x+2,y+1,4,coral);
+      if(q>.44&&q<.65)gem(x+2,y-1,4,4,gold,sun)
+    }
+    if(back){table(0,20,32,8);terminal(21,11);tray(1,20)}
+    if(staff){
+      const bx=side?12:16,blink=bow>1||(t+.17*staff.id)%3.67<.15;
+      gem(bx-6,18,13,14,white,milk);r(bx-4,26,9,7,navy);
+      for(let k=0;k<4;k++){p(bx-3+k,21+k,navy);p(bx+3-k,21+k,navy)}
+      h(bx-3,26,7,red);r(bx+3,23,2,2,gold);
+      // Reuse the employee's own face and hair from the roster. Clip above
+      // the shoulders so the uniform always stays behind the counter.
+      c.save();c.translate(bx+(side?bow:0),2+bow);c.scale(.75,.75);
+      c.imageSmoothingEnabled=false;c.beginPath();c.rect(-16,0,32,25);c.clip();
+      actor(c,0,38,staff.face,side?'right':back?'up':'down','idle',blink?7.97-staff.face*.31:t);
+      c.restore();
+      if(staff.face===15){
+        const a=bx-8+(side?bow:0);
+        box(a,9+bow,5,5,coral);p(a+2,11+bow,sun);p(a+2,8+bow,ink)
+      }
+    }
+    if(side){table(21,21,11,15);table(0,32,23,5);tray(23,27);terminal(12,24)}
+    else if(!back){table(0,27,32,7);tray(15,29);terminal(2,21);gem(25,27,6,6,white,ice);h(26,29,4,blue)}
+    if(staff&&!back){
+      const a=Math.round((side?18:12)+(side?2:-5)*keys+take*(side?3:-3)+pass*6);
+      const b=Math.round((side?26:27)+2*keys-4*take+pass*4+bow/2);
+      if(q>.345&&q<.575){gem(a-3,b-7,5,8,white,milk);h(a-2,b-5,3,red);h(a-2,b-3,2,ink)}
+      gem(a-2,b-2,5,5,skin,milk);
+      const u=Math.round((side?19:22)+cash*(side?7:-3));
+      gem(u-2,Math.round(24+cash*4+bow*.5),5,5,skin,milk)
+    }
+    if(back){table(1,33,30,3);for(let a=2;a<31;a+=4)v(a,30,10,sand);h(1,31,30,wood)}
+    if(side){gem(2,28,7,6,red,sand);box(1,23,9,7,forest);box(2,24,7,5,leaf);h(4,24,3,lime)}
+    c.restore();c=old
+  }
+  globalThis.propArt=function(ctx,x,y,type,t=0,grade=0,slot,people){
+    if(type==='till')return counter(ctx,x,y,t,slot,people);
     if(type==='stool'&&grade)return draw(ctx,x-16,y-42,32,42,'stool/'+grade,()=>upholstered(grade));
     if(type==='lab18'){
       const lab=typeof Lab18==='undefined'?null:Lab18,state=lab?.status()||'idle';

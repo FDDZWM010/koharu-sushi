@@ -91,7 +91,7 @@ function officeMenu(){
  if(!active().some(r=>kitchens(r).length&&isCommon(r)&&dishRank(r)===1)){
   if(sell(G.recipes[0]))officeNote('安排基础回转菜，学徒也能正常供餐')
  }
- if(o.done.recipe||G.recipes.length>=150)return;
+ if(o.done.recipe||G.recipes.filter(r=>r.extra<5).length>=150)return;
  const order=[fish,trend(),...fishNames.map((_,i)=>i)];
  for(const f of order){
   if(!fishOpen(f))continue;
@@ -274,7 +274,7 @@ function officeRedraw(){
  if(!split&&capacity()>=seatAllowance(b,G.seatCount))return;
  const z=splitTemplates(b,n).map(route=>({route})),f=analyzeZones(b,z,G.seatCount);
  if(f.error||f.places.length<capacity()||!split&&f.places.length===capacity())return;
- const cost=furnishCost(Math.max(0,f.route.length-G.estate.railOwned)*280),groups=plannedStaff(f);
+ const cost=furnishCost(Math.max(0,f.route.length-G.estate.railOwned)*(replayLayout19()?10000:280)),groups=plannedStaff(f);
  if(groups.some(a=>!a.some(i=>!campAway(i))))return;
  o.done.redraw=officePurchase(cost,(split?'启用 ':'重铺 ')+n+' 条独立回路，共 '+f.places.length+' 席',()=>{
   if(!spend(cost))return false;

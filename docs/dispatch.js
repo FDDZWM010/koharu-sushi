@@ -11,12 +11,12 @@ function describeRecipe(r){
 function menu(keep=false){
  const on=active().length;
  let a='<div class="wrap">'+btn('cook','研发新品','primary')+btn('station','分区派遣','mint')+btn('orders','查看单点')+'</div>';
- a+=Rail17.mini(0)+Lab18.mini()+Market.promo();
+ a+=Menu19.mini()+Rail17.mini(0)+Lab18.mini()+Market.promo();
  a+='<div class="notice">'+(towerCount()>1?'全店共用菜单，以下显示 '+(floorNo+1)+' 楼厨师的能力。':'')+'回转菜仅在有合格厨师的分区上带。单点可在同层跨区送达。两用菜同时接受这两种订单。<div class="sub">今日人气 · '+fishNames[trend()]+'每盘多赚 '+money(50+seasonTip(level()))+'。未上架时也可预设供应方式。</div></div>';
  const indices=G.recipes.map((r,i)=>i).sort((a,b)=>Number(G.recipes[b].active)-Number(G.recipes[a].active));
  for(let i of indices){
   const r=G.recipes[i];
-  a+='<div class="recipeTicket '+(!r.active?'stored':'')+'"><div class="row">'+food(r,59)+info(esc(r.name)+(r.fish===trend()?' <em class="tag">人气</em>':''),money(r.price)+' · 风味 '+r.taste+(r.artisan18?' · 试作 +'+money(r.artisan18):'')+(Market.premium(r.fish)?' · 鲜味小费 +'+money(Market.premium(r.fish)):'')+' · 已售 '+r.sales+' 盘')+btn('edit:'+i,'编辑')+btn('toggle:'+i,r.active?'下架':'上架',r.active?'':'mint')+'</div>'+
+  a+='<div class="recipeTicket '+(!r.active?'stored':'')+'"><div class="row">'+food(r,59)+info(esc(r.name)+(r.fish===trend()&&Menu19.market(r)?' <em class="tag">人气</em>':''),money(r.price)+' · 风味 '+r.taste+(r.artisan18?' · 试作 +'+money(r.artisan18):'')+(Menu19.market(r)&&Market.premium(r.fish)?' · 鲜味小费 +'+money(Market.premium(r.fish)):'')+' · 已售 '+r.sales+' 盘')+btn('edit:'+i,'编辑')+btn('toggle:'+i,r.active?'下架':'上架',r.active?'':'mint')+'</div>'+
    dishProgress(r)+'<div class="row recipeOptions"><div class="sub">'+describeRecipe(r)+'</div><div class="wrap">'+serviceModes.map((txt,k)=>btn('mode:'+i+':'+k,txt,r.mode===k?'mint':'')).join('')+'</div></div></div>'
  }
  panel('menu','菜单规划 · '+on+' / '+maxDishes(),'book',a,false,keep)

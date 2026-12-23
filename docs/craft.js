@@ -29,7 +29,7 @@
     if(p<.475)return r.base===2?'摊平醋饭':'捏合饭团';
     if(p<.565)return r.base===1?'围上海苔':r.base===2?'铺上馅料':'覆上食材';
     if(p<.64)return r.base===1?'填入馅料':r.base===2?'卷紧定形':'轻压定形';
-    if(p<.69&&r.extra)return ['','撒香葱','挤蛋黄酱','刷味噌','点缀樱花'][r.extra];
+    if(p<.69&&r.extra&&r.extra<5)return ['','撒香葱','挤蛋黄酱','刷味噌','点缀樱花'][r.extra];
     if(p<.74)return '装盘';
     if(p<.78)return '双手托起';
     if(p<.93)return '递出寿司';

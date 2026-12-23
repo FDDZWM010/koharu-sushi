@@ -10,6 +10,7 @@ const isCommon=r=>r.active&&r.mode!==1, isCustom=r=>r.active&&r.mode!==0;
 const dailyAreas=()=>Array.from({length:4},()=>({sales:0,plates:0,count:0,cross:0,seconds:0}));
 const newFigures=()=>({custom:0,cross:0,premium:0,leisure:0,manual:0,express:0,ordinary:0,dropped:0});
 function dishRank(r){
+ if(r.extra>=5)return 1;
  const raw=[1,2,1,2,1,3,3,4,4,5][r.fish];
  const detail=r.extra===4||r.base===2&&r.extra!==0||r.base===1&&r.extra===3;
  return Math.min(5,raw+(detail?1:0))

@@ -85,7 +85,8 @@
   return '<div class="dish6-detail">'+dishProgress(r)+'<div class="sub">'+
    (next?'练到 Lv.'+next[0]+'「'+next[1]+'」，每盘小费增加到 ¥'+next[2]+'。':'已获得最高小费加成。')+
    '厨师要求固定为 Lv.'+dishNeed(r)+'。</div>'+
-   (next?'<div class="sub">全店销量合计，打烊时结算熟练度。前 10 盘每盘 1 点，第 11 至 30 盘每 2 盘 1 点，此后每 5 盘 1 点，每天最多 24 点。</div>':'')+'</div>'
+   (next?'<div class="sub">全店销量合计，打烊时结算熟练度。前 10 盘每盘 1 点，第 11 至 30 盘每 2 盘 1 点，此后每 5 盘 1 点，每天最多 24 点。</div>':'')+
+   (r.extra>=5?'<div class="row">'+btn('menu19:show:'+r.extra,'料理信息')+btn('menu19:tools:'+r.extra,'强化食材','mint')+'</div>':'')+'</div>'
  }
  Object.assign(globalThis,{dishNeed,dishLevel,dishProgress,recipeDetail,recipeBonus,recipeClose,recipesMigrate,recipesValid})
 })();

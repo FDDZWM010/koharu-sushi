@@ -1,8 +1,13 @@
 'use strict';
-const shopAngle={on:true,started:true,wide:false,pan:false,x:8,z:5.4,yaw:Math.PI/4,tilt:.61,zoom:1};
+const shopAngle={replay19:false,on:true,started:true,wide:false,pan:false,x:8,z:5.4,yaw:Math.PI/4,tilt:.61,zoom:1};
 const orbit={...shopAngle,scale:28,sx:0,sy:0};
 const orbiting=()=>orbit.on&&!view3&&!inLesson();
 let watchId=null;
+const replayAngle19={...shopAngle,x:6.1,z:6.9,yaw:Math.PI*1.25,tilt:Math.PI/6,pan:true};
+const startAngle19={...replayAngle19,x:7.36,z:5.83};
+const replayLayout19=()=>G?.opening17===3||G?.opening17===4||G?.opening17===5;
+const homeAngle19=()=>G?.opening17===5?startAngle19:replayLayout19()?replayAngle19:shopAngle;
+
 // Keep the street greeting and the parcel lesson flat, with a fixed
 // cutaway of the island for plating and learning the seat controls.
 function lessonAngle(){return inLesson()&&G.lesson!==1&&G.lesson!==6}
@@ -12,6 +17,13 @@ function lessonCamera(){
  const vw=Math.max(w*.43,w-(extraLeft+extraRight)*sx);
  const vh=Math.max(h*.33,h-(extraTop+extraBottom)*sy);
  const diner=G.lesson>=4&&guests.find(g=>g.id===0&&g.count);
+ if(replayLayout19()){
+  const sx0=(extraLeft-extraRight)*sx*.5,sy0=(extraTop-extraBottom)*sy*.5;
+  if(diner)return {...replayAngle19,x:diner.x-.45,z:diner.z,scale:Math.min(vw/6.2,vh/4.5),sx:sx0,sy:sy0};
+  if(G.opening17===5)return {...startAngle19,...(door?{}:{x:10.2,z:5.1}),scale:Math.min(vw/(door?12.9:6.3),vh/(door?7.5:4.6)),sx:sx0,sy:sy0};
+  return {...replayAngle19,...(door?{}:{x:8.25,z:4.9}),
+   scale:Math.min(vw/(door?16.8:7.7),vh/(door?10.1:5.9)),sx:sx0,sy:sy0};
+ }
  if(diner)return {...shopAngle,x:diner.x,z:diner.z,scale:Math.min(vw/6.8,vh/4.7),sx:(extraLeft-extraRight)*sx*.5,sy:(extraTop-extraBottom)*sy*.5};
  return {...shopAngle,x:8,z:door?4.55:5.3,scale:Math.min(vw/(door?11.6:10.7),vh/(door?9.6:7.9)),
   sx:(extraLeft-extraRight)*sx*.5,sy:(extraTop-extraBottom)*sy*.5}
@@ -25,7 +37,7 @@ function angledOverlay(camera){
   lessonPointer(Math.round(u),Math.round(v-h))
  };
  if(inLesson()){
-  if(G.lesson===0)aim(8,2.34,0,11);
+  if(G.lesson===0)aim(8,replayLayout19()?1.76:2.34,0,11);
   if(G.lesson===2){
    const target=hit.find(o=>o.uid===guests[0]?.uid);
    if(target)lessonPointer(Math.round(target.x),Math.round(target.y-k*.61-6))
@@ -87,6 +99,10 @@ function cameraHud(){
 }
 function sizeCameras(w,h,bar){
  const sx=world.width/w,sy=world.height/h;
+ const replay=replayLayout19()?G.opening17:false;
+ if(replay!==orbit.replay19){
+  Object.assign(orbit,homeAngle19(),{replay19:replay})
+ }
  const vw=Math.max(w*.6,w-extraLeft-extraRight);
  const vh=Math.max(h*.42,h-extraTop-extraBottom);
  const root=$('hud').style;
@@ -96,6 +112,15 @@ function sizeCameras(w,h,bar){
  const inset=watchId!=null&&w<h&&!inLesson()?Math.min(154,$('closeUp').getBoundingClientRect().height*.72):0;
  orbit.sy=(extraTop-extraBottom-18+inset)*sy*.5;
  orbit.base=Math.min(vw*sx/(w<h?8.4:10.9),vh*sy/(h<510?6.45:6.95));
+ if(replay){
+  orbit.base=Math.min(vw*sx/(w<h?15.4:16.8),vh*sy/9.7);
+  if(!G.expanded19&&!inLesson()&&!view3){
+   orbit.base=replay===5?Math.min(world.width/(w<h?12.3:14.1),world.height/8.03):
+    Math.min(world.width/(w<h?16:16.9),world.height/10.3);
+   orbit.sx=orbit.sy=0;
+   root.setProperty('--top-h','max(50px, calc(44px + env(safe-area-inset-top)))')
+  }
+ }
  orbitSize();cameraHud()
 }
 function orbitSize(){
@@ -126,8 +151,8 @@ function orbitUpdate(){
  toolbarCopy()
 }
 function orbitCenter(wide=false){
- const l=G.estate.lot;
- orbit.x=wide?(l.left+l.right)*.5:8;orbit.z=wide?l.bottom*.5:shopAngle.z;
+ const l=G.estate.lot,home=homeAngle19();
+ orbit.x=wide?(l.left+l.right)*.5:home.x;orbit.z=wide?l.bottom*.5:home.z;
  orbit.zoom=1;orbit.wide=wide;orbitUpdate()
 }
 function orbitZoom(amount,p,anchor=orbitPoint(p)){
@@ -179,14 +204,14 @@ function cameraAction(op){
   cameraHud();fit();drawTime=-1;return
  }
  const active=orbiting();
- if(op==='orbit'&&active){orbit.on=false;fit();viewLabel();return}
+ if(op==='orbit'&&active){orbit.on=false;Replay19.hud();fit();viewLabel();return}
  if(!active){
   if(view3){view3=false;$('walkHelp').hidden=true;clearTimeout(viewTimer)}
-  resetKeys();orbit.on=true;orbit.pan=false;fit();viewLabel();
+  resetKeys();orbit.on=true;orbit.pan=homeAngle19().pan;Replay19.hud();fit();viewLabel();
   if(!orbit.started){orbit.started=true;orbitCenter()}
   toast(touchScreen()?'左右拖动旋转 · 上下调俯角 · 双指缩放':'拖动旋转和调俯角 · 滚轮缩放 · 按住 Shift 平移')
  }
- if(op==='home'){orbit.yaw=shopAngle.yaw;orbit.tilt=shopAngle.tilt;orbit.pan=false;orbitCenter()}
+ if(op==='home'){const home=homeAngle19();orbit.yaw=home.yaw;orbit.tilt=home.tilt;orbit.pan=home.pan;orbitCenter()}
  if(op==='left'||op==='right')orbit.yaw+=(op==='left'?-1:1)*Math.PI/4;
  if(op==='pan'){orbit.pan=!orbit.pan;if(orbit.pan)toast('拖动移动店面 · 再点平移切回旋转')}
  orbitUpdate();cameraHud()

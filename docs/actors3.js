@@ -362,14 +362,15 @@ function cook(B,p,q,l,r){
      let place=ease(q,.686,.731);
      B.at(0,h-.052+.055*place,z-.26*(1-place),0,()=>modelPlate(B,dish))
    }
-   B.at(0,plateY+(plate?0:offset),z,0,()=>modelDish(B,dish.extra&&q<.673?{...dish,extra:0}:dish,.91+.09*ease(q,.59,.722),plate))
+   B.at(0,plateY+(plate?0:offset),z,0,()=>modelDish(B,dish.extra&&dish.extra<5&&q<.673?{...dish,extra:0}:dish,.91+.09*ease(q,.59,.722),plate))
  }
- if(q>.641&&q<.686&&dish.extra)B.box(r[0],r[1]-.05,r[2],.039,.034,.037,['',jade,'#ffefa3','#b56229','#ff7493'][dish.extra]||gold);
+ if(q>.641&&q<.686&&dish.extra&&dish.extra<5)B.box(r[0],r[1]-.05,r[2],.039,.034,.037,['',jade,'#ffefa3','#b56229','#ff7493'][dish.extra]||gold);
 }
 function arm(B,l,s,x0,y0,z0,wrist){
  const [x,y,z]=wrist;
  const a=x0+.138*s,b=y0+.379,d=z0+.002;
  let e=(a+x)*.5+s*(.052-.029*clamp(z/.47)),f=(b+y)*.5-.069,g=(d+z)*.5-.036;
+ if(l.clerk)f=Math.max(f,.492);
  B.beam(a,b,d,e,f,g,.107,.111,l.c);
  B.box(e,f,g,.099,.096,.099,l.c,.016);
  B.beam(e,f,g,mix(e,x,.61),mix(f,y,.61),mix(g,z,.61),.093,.095,l.c);
@@ -394,6 +395,8 @@ const platePairs=[
  ['#33487c','#b9d0ff'],['#772659','#e58fb9']
 ];
 function modelPlate(B,dish){
+ const e=dish?.extra|0;
+ if(e>=5&&typeof modelDish==='function')return modelDish(B,{...dish,empty19:true});
  const f=dish?.fish|0;
  B.cache('actor15plate'+f,()=>{
    const [low,rim]=platePairs[f]||platePairs[0];
@@ -405,19 +408,102 @@ function modelPlate(B,dish){
    B.cyl(0,.047,0,.19,.005,.19,'#fff4dc',12)
  })
 }
-// The empty lacquer tray slides out over the counter. The little purse,
-// brass coins and ticket follow the two wrists and remain solid from the back.
+// A single transaction clock drives both actors. The clerk's local +Z points
+// toward the payer, whose +Z points back. Keep the bill and tray in desk
+// coordinates, even as the payer steps closer and shifts their weight.
+const pulse19=(q,a,b,c,d)=>ease(q,a,b)-ease(q,c,d);
+function slip19(q){
+ const reach=ease(q,.483,.624);
+ return [mix(-.23,-.013,reach),.605-.066*reach+.075*Math.sin(Math.PI*reach),mix(.33,.45,reach)]
+}
+// The seven segments are actual raised bars. Show sales while entering keys,
+// then the exact outstanding amount including tips in the save's currency.
+function terminal19(B,live,q,bill){
+ const due=bill&&q>=.1?bill.sales+(q>=.285?bill.tips||0:0):0;
+ const decimal=typeof G!=='undefined'&&G?.opening17>=3;
+ const digits=String(Math.round(due)).padStart(4,'0');
+ const size=Math.min(.049,.225/digits.length);
+ const color=!live?'#5b5960':q>.476&&q<.9?'#89ffc0':q>0?'#ffe786':'#60cecd';
+ const masks=[63,6,91,79,102,109,125,7,127,111];
+ for(let j=0;j<digits.length;j++){
+  const x=-.29+(j-(digits.length-1)/2)*size,mask=masks[+digits[j]];
+  for(let i=0;i<7;i++)if(mask&(1<<i)){
+   const u=[0,1,1,0,-1,-1,0][i],v=[2,1,-1,-2,-1,1,0][i];
+   B.box(x+u*.277*size,.581+.012*v,.45,(u?.18:.59)*size,u?.022:.008,.008,color)
+  }
+  if(decimal&&j===digits.length-3)B.box(x+.49*size,.557,.45,.007,.008,.008,color)
+ }
+}
+function modelCounterStaff(B,clerk,q,t,bill){
+ const live=clerk!=null;
+ terminal19(B,live,q,bill);
+ if(!live)return;
+ const i=clerk.face|0,portrait=catalog[i]||catalog[15];
+ const hair=i===15?'#56313e':portrait.hair;
+ const l={...portrait,clerk:true,skin:[4,10,16,19,22].includes(i)?'#ffbf85':'#ffdbad',c:milk,pants:night,kimono:true,accent:red,hair,highlight:flash(hair)};
+ const ph=t*2.1+clerk.id*.39,blink=ph%8<.214;
+ const enter=pulse19(q,.015,.087,.238,.327),count=pulse19(q,.392,.523,.56,.706);
+ const hand=pulse19(q,.287,.435,.609,.748),bow=pulse19(q,.717,.849,.89,1);
+ const key=Math.floor(clamp((q-.076)/.17)*3.98),press=enter*Math.sin(Math.PI*clamp((q-.074)/.176)*4)**2;
+ const lx=.035-.055*enter-.025*hand,ly=.104+.008*Math.sin(ph)-.022*bow,lz=-.097+.046*count+.041*bow;
+ const face=bow>.48?2:blink?1:0;
+ B.shade(.04,.106,-.085,.22,.145,.32);
+ for(let s of sides){
+  B.box(.035+s*.067,.201,-.097,.108,.178,.118,night,.012);
+  B.box(.035+s*.067,.145,-.065,.117,.07,.174,ink,.012)
+ }
+ B.pose(lx,ly,lz,0,.15*bow,0,()=>B.cache('clerk19coat:'+i,()=>{
+   coat(B,l);
+   B.box(0,.227,.117,.249,.202,.03,night,.011);
+   B.box(0,.145,.137,.234,.013,.009,red);
+   B.box(.073,.343,.133,.093,.044,.013,night,.003);
+   B.box(.073,.345,.14,.069,.016,.006,gold);
+   for(const s of sides)B.beam(s*.108,.307,.127,s*.129,.405,.06,.021,.014,night)
+ }));
+ B.pose(lx,ly+.45,lz+.031*bow,-.36*enter-.17*hand+.087*Math.sin(ph*.55),.435*bow+.145*enter+.132*count+.02*Math.sin(ph),0,
+  ()=>B.cache('clerk19head:'+i+':'+face,()=>{
+    head(B,{...l,c:portrait.c,kimono:portrait.kimono},face);
+    if(i===15){
+      // The binding, knot and kanzashi are visible even from behind.
+      B.box(0,.354,-.196,.176,.177,.183,hair,.04);
+      B.box(0,.334,-.212,.195,.035,.179,red,.009);
+      B.beam(-.142,.378,-.223,.107,.307,-.223,.015,.015,gold);
+      blossom(B,-.141,.378,-.217,red);
+      blossom(B,.178,.264,.192,red)
+    }
+  }));
+ const [sx,sy,sz]=slip19(q);
+ const idle=.055+.018*bow;
+ const right=[mix(mix(-idle,-.34+key*.039,enter),sx-.039,hand),
+   mix(mix(.484,.62-.026*press,enter),sy+.035,hand),
+   mix(mix(.143+.081*bow,.201+.027*(key%2),enter),sz-.031,hand)];
+ const left=[mix(.15,.12,count),.488+.053*count+.068*Math.sin(Math.PI*count),mix(.14+.066*bow,.358,count)];
+ // The tray stays put. Only the accepted coins move to the cashier's palm.
+ if(q>.481&&q<.697){
+   const lift=ease(q,.518,.57);
+   coins19(B,mix(.117,left[0]-.011,lift),mix(.482,left[1]-.049,lift),mix(.37,left[2],lift),1-ease(q,.626,.697))
+ }
+ arm(B,l,-1,lx,ly,lz,right);
+ arm(B,l,1,lx,ly,lz,left)
+}
+function coins19(B,x,y,z,scale){
+ B.at(x,y,z,0,()=>B.cache('settle19coins',()=>{
+   for(let j=0;j<2;j++){
+    B.cyl(.042*j,.012*j,.009*j,.042,.012,.042,'#bc6815',10);
+    B.cyl(.042*j,.012*j+.007,.009*j,.039,.005,.039,gold,10);
+    B.cyl(.042*j,.012*j+.011,.009*j,.025,.004,.025,'#fff499',10)
+   }
+ }),scale)
+}
+// A fallback meal settled at the seat still uses its own, portable tray.
 function settle(B,p,q,L,R){
- const up=ease(q,0,.19)-ease(q,.676,.786);
- const open=ease(q,.122,.24)-ease(q,.642,.72);
- const pinch=ease(q,.065,.245)-ease(q,.655,.755);
- const pay=ease(q,.282,.474)-ease(q,.598,.692);
- const dip=ease(q,.744,.855)-ease(q,.903,1);
- const standing=p.till18!=null;
+ const standing=p.till18!=null,step=standing?1-(p.offset||0):0;
+ const up=pulse19(q,0,.19,.676,.786),open=pulse19(q,.122,.24,.642,.72),pinch=pulse19(q,.065,.245,.655,.755);
+ const pay=pulse19(q,.282,.462,.633,.71),dip=pulse19(q,.744,.855,.903,1);
  const x=.074+.104*(1-up),y=(standing?.205:.115)+(standing?.207:.225)*up,z=.166+.165*up;
  R.splice(0,3,x+.072-.154*dip,y-.012+.052*dip,z+.078*dip);
  if(q>.013&&q<.786){
-  const size=ease(q,.012,.073)-ease(q,.73,.787);
+  const size=pulse19(q,.012,.073,.73,.787);
   B.pose(x,y,z,-.2,.17,0,()=>{
    B.box(0,0,0,.167,.088,.073,night,.019);
    B.box(0,0,.018,.155,.081,.058,jade,.015);
@@ -429,12 +515,13 @@ function settle(B,p,q,L,R){
    blossom(B,0,-.008,.045,'#ffdbad')
   },size)
  }
- const tx=-.095,ty=standing?.495:.352,tz=.516,slide=ease(q,.02,.205)-ease(q,.612,.762);
- const lX=mix(-.194,x-.046,pinch)+(tx-x+.046)*pay+.164*dip;
- const lY=mix(.175,y+.058,pinch)+(standing?.082:.017)*pay+.054*Math.sin(Math.PI*pay)+.025*dip;
- const lZ=mix(.177,z,pinch)+(tz-z)*pay+.068*dip;
+ const tx=-.095,ty=.352,tz=.516,slide=pulse19(q,.02,.205,.612,.762);
+ const take=standing?ease(q,.475,.613):0;
+ const lX=mix(-.194,x-.046,pinch)+(tx+.119*take-x+.046)*pay+.164*dip;
+ const lY=mix(.175,y+.058,pinch)+(standing?.06+.047*take:.017)*pay+.066*Math.sin(Math.PI*pay)+.025*dip;
+ const lZ=mix(.177,z,pinch)+((standing?step-.389-.11*take:tz)-z)*pay+.068*dip;
  L.splice(0,3,lX,lY,lZ);
- if(slide>0)B.at(tx,ty,tz+.125*(1-slide),0,()=>{
+ if(!standing&&slide>0)B.at(tx,ty,tz+.125*(1-slide),0,()=>{
   B.cache('settle17tray',()=>{
    B.box(0,0,0,.245,.018,.152,'#601c34',.008);
    B.box(0,.011,0,.224,.008,.136,red);
@@ -444,28 +531,22 @@ function settle(B,p,q,L,R){
    }
   })
  },slide);
- if(q>.222&&q<.762){
-  const deposit=ease(q,.429,.496);
-  const cx=mix(lX+.015,tx-.037,deposit),cy=mix(lY-.025,ty+.025,deposit);
-  const cz=mix(lZ+.024,tz+.125*(1-slide),deposit);
-  B.at(cx,cy,cz,0,()=>B.cache('settle17coins',()=>{
-   for(let j=0;j<2;j++){
-    B.cyl(.042*j,.012*j,.009*j,.042,.012,.042,'#bc6815',10);
-    B.cyl(.042*j,.012*j+.007,.009*j,.039,.005,.039,gold,10);
-    B.cyl(.042*j,.012*j+.011,.009*j,.025,.004,.025,'#fff499',10)
-   }
-  }),Math.min(slide,ease(q,.222,.26)))
+ if(q>.222&&q<=(standing?.481:.762)){
+  const deposit=ease(q,.429,.481);
+  const cx=mix(lX+.015,standing?-.117:tx-.037,deposit),cy=mix(lY-.025,standing?.478:ty+.025,deposit);
+  const cz=mix(lZ+.024,standing?step-.37:tz+.125*(1-slide),deposit);
+  coins19(B,cx,cy,cz,Math.min(slide,ease(q,.222,.26)))
  }
- if(q>(standing?.398:.515)&&q<.719){
-  // One receipt emerges from the printer on the customer side. Its origin
-  // stays fixed to the counter while the customer shifts their weight.
-  const print=standing?ease(q,.398,.528):ease(q,.515,.598),pull=standing?ease(q,.533,.612):ease(q,.59,.63);
-  const sx=standing?.233:tx+.086,sy=standing?.589:ty+.01,sz=standing?.692-(p.offset||0):tz+.035;
-  B.pose(mix(sx,lX+.025,pull),mix(sy,lY,pull)+.039*Math.sin(pull*Math.PI),mix(sz,lZ+.034,pull),-.12*pull,-.31*pull,0,()=>{
-   B.box(0,.061,0,.086,.122,.009,milk);
-   B.box(0,.1,.005,.059,.009,.006,red);
-   for(let i=0;i<3;i++)B.box(-.004*i,.078-i*.019,.006,.061-i*.008,.006,.004,night)
-  },print-ease(q,.671,.719))
+ if(q>(standing?.346:.515)&&q<.735){
+  // Only one piece of paper exists. The printer feeds it, the cashier
+  // extends it, and the customer takes it and tucks it into their purse.
+  const print=standing?ease(q,.346,.462):ease(q,.515,.598),pull=standing?ease(q,.596,.643):ease(q,.59,.63);
+  const [a,b,c]=slip19(q),sx=standing?-a:tx+.086,sy=standing?b-.004:ty+.01,sz=standing?step-c:tz+.035;
+  B.pose(mix(sx,lX+.022,pull),mix(sy,lY,pull)+.025*Math.sin(pull*Math.PI),mix(sz,lZ+.038,pull),-.12*pull,-.31*pull,0,()=>{
+   B.box(0,.061,0,.096,.122,.009,milk);
+   B.box(0,.1,0,.069,.009,.012,red);
+   for(let i=0;i<3;i++)B.box(-.004*i,.078-i*.019,0,.067-i*.008,.006,.012,night)
+  },print-ease(q,.691,.735))
  }
  return dip>.4?(p.liked||p.tea?2:1):0
 }
@@ -485,15 +566,57 @@ function diner(B,p,t,L,R){
    const relocate=ease(s,end-.191,end),arc=Math.sin(relocate*Math.PI);
    const plateX=mix(-.071,x,relocate),plateZ=mix(.535,z,relocate),plateH=table+mix(.036,.001+count*.022,relocate)+.046*arc;
    const handoff=ease(s,.08,.167),take=ease(s,.156,.265);
+   const drink19=dish.extra===10,pair19=[5,7,8,9].includes(dish.extra);
+   const empty19=drink19||pair19?{...dish,empty19:true}:null;
    if(s>=.08&&s<end){
      const scale=mix(.72,.54,relocate);
      B.shade(-.071,table,.535,.17,.113,.24);
      B.cyl(-.071,table+.017,.535,.115,.034,.105,'#994539',10);
      B.cyl(-.071,table+.032,.535,.123,.008,.112,'#f2a753',10);
      B.at(plateX*handoff,plateH,plateZ,0,()=>{
-       if(s<.237&&typeof modelDish==='function')modelDish(B,dish,scale,true);
+       if(empty19)modelDish(B,empty19,scale,true);
+       else if(s<.237&&typeof modelDish==='function')modelDish(B,dish,scale,true);
        else B.at(0,0,0,0,()=>modelPlate(B,dish),scale)
      })
+   }
+   if(empty19){
+    const assist=ease(s,0,.084)-ease(s,end-.015,end+.065);
+    R.splice(0,3,mix(.193,plateX+.157-.038*relocate,assist),mix(.18,plateH+.018,assist),mix(.182,plateZ-.057,assist));
+    if(drink19){
+     // The sealed box leaves the saucer only after both hands reach it.
+     const hold=pulse19(s,.106,.24,.665,.753),rise=pulse19(s,.221,.362,.552,.689);
+     const sip=pulse19(s,.288,.35,.401,.439)+pulse19(s,.439,.488,.545,.628);
+     const drop=ease(s,.65,.735);
+     const u=mix(-.071*handoff,0,rise)-.088*drop,v=mix(.49,.377,rise)+.015*sip-.065*drop,w=mix(.535,.329,rise)+.084*drop;
+     const scale=.72*(1-drop);
+     if(s>=.08&&scale>.001)B.pose(u,v,w,0,-.78*rise-.46*sip,0,()=>{
+      B.at(0,-.125*scale,0,0,()=>modelDish(B,dish,scale,false))
+     });
+     for(const side of sides){
+      const hand=side<0?L:R;
+      hand.splice(0,3,mix(hand[0],u+.076*side,hold),mix(hand[1],v,hold),mix(hand[2],w,hold))
+     }
+     return sip>.6?3:rise>.56?1:s>.7?2:0
+    }
+    // Pick up each piece separately. The second remains seated on the plate.
+    const piece=s<.435?-1:1,local=s-(piece===1?.24:0);
+    const pin=pulse19(local,.149,.215,.318,.401);
+    const raise=pulse19(local,.205,.319,.342,.433),grip=pulse19(s,.071,.186,.624,.725);
+    const px=plateX*handoff,pz=plateZ,py=plateH+.024;
+    const tipX=mix(px+piece*.017,0,raise),tipZ=mix(pz+piece*.054,.204,raise),tipY=mix(py+.048,.372,raise);
+    if(s>=.08&&s<.435)B.at(px+.017,py,pz+.054,0,()=>modelDish(B,{...dish,single19:true},.72,false));
+    if(s>=.08&&local<.365){
+     const scale=.72*(1-ease(local,.319,.365));
+     B.at(tipX,tipY-.068*scale,tipZ,0,()=>modelDish(B,{...dish,single19:true},scale,false))
+    }
+    const ax=mix(-.192,-.188+.044*raise,grip),ay=mix(.207,.485-.069*raise,grip),az=mix(.188,.397-.18*raise,grip);
+    L.splice(0,3,ax,ay,az);
+    if(s>.052&&s<.742)for(const j of sides){
+     const end=[ax-.084,ay+.029,az-.049+.027*j];
+     B.rod(...end,tipX,tipY+.121*(1-grip),tipZ+j*(.045-.027*pin),.009,'#633b30',5);
+     B.rod(...end,ax-.016,ay+.004,az-.008+.018*j,.011,'#d34134',5)
+    }
+    return local>.298&&local<.357?3:local>.36?2:0
    }
    // Pinch the food from opposite sides, lift it to the mouth and withdraw both sticks.
    const tipX=mix(-.071,0,lift),tipZ=mix(.535,.204,lift),tipY=mix(.449,.372,lift);
@@ -615,5 +738,5 @@ function modelActor(B,p,t=0){
  pitch=chef?(active?.067+.097*dip-.13*reach:-.041):.035*Math.sin(phase)+bow*.437+(p.state==='eat'?.077:missed?.236:p.state==='tillLine'?.148+.055*Math.sin(phase):paying?.124*(ease(checkout,0,.21)-ease(checkout,.63,.74)):0);
  B.pose(x0,y0+.447,z0+.053*bow,yaw,pitch,-.043*step+.026*Math.sin(phase*.62),()=>B.cache('actor15h'+l.i+'/'+face,()=>head(B,l,face)));
 }
-Object.assign(globalThis,{chefGrip,modelActor})
+Object.assign(globalThis,{chefGrip,modelActor,modelCounterStaff})
 })();

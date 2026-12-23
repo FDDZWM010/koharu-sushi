@@ -2,30 +2,54 @@
 // Only fresh shops receive the fixtures below. Lesson zero may preview a layout,
 // but no day, sale, staff roll or individual order is repeated on a preview.
 const Islands17=(()=>{
- const names=['小环吧台','长席食堂','双岛分区'];
- function furnish(k=0,redraw=false){
-  const items=[
+ const names=['小环吧台','长席食堂','双岛分区','录像长席','录像双岛','录像开局'];
+ function fixturesFor(k){
+  if(k===5)return [
+   [5,3,'till'],[5,2,'bamboo'],[5,4,'hedge'],
+   [5,5,'soda'],[5,6,'soda'],[8,2,'hedge'],[9,2,'hedge'],
+   ...Array.from({length:16},(_,z)=>[4,z,'screen'])
+  ];
+  if(k<3)return [
    [2,0,'bamboo'],[1,1,'shelf'],[3,0,'soda'],[5,0,'tea'],[15,10,'sakura'],
    [13,0,'bamboo'],[14,1,'tank'],[4,0,'bench'],[6,0,'cat'],[0,6,'bamboo'],
    [5,1,'hedge'],[9,0,'till'],[10,1,'hedge'],[11,1,'screen'],[15,5,'lamp']
   ];
-  G.estate.bounds.furniture=Object.fromEntries(items.map((p,i)=>[i,p]));
-  G.props=Object.fromEntries(items.map((p,i)=>[i,p[2]]));
-  G.lounge.flavor=0;
+  return [
+   [0,10,'shelf'],[0,4,'soda'],[0,5,'tea'],[0,6,'tank'],
+   [0,7,'library'],[0,8,'lab18'],[0,11,'snack'],
+   [1,2,'hedge'],[1,1,'till'],[9,1,'hedge'],[10,1,'hedge'],[11,1,'hedge'],
+   ...Array.from({length:10},(_,i)=>[12,i+4,'screen']),
+   ...Array.from({length:k===3?6:8},(_,i)=>[3,i+(k===3?6:5),'hedge'])
+  ]
+ }
+ function furnish(k=0,redraw=false){
   G.opening17=k;choose(k,redraw)
  }
  function choose(k,redraw=true){
   if(G.lesson!==0||!Number.isInteger(k)||!names[k]||redraw&&G.opening17==null)return;
-  if(G.opening17===-1)return furnish(k,true);
-  const paths=k===0?[rectPath(5,4,10,7)]:k===1?[rectPath(3,3,12,7)]:[rectPath(3,4,6,7),rectPath(9,4,12,7)];
-  const zones=paths.map((route,i)=>({route,phase:0,tier:1,crew:k===2?[i]:[0,1]}));
-  const f=analyzeZones(G.estate.bounds,zones,G.seatCount);
+  const items=fixturesFor(k);
+  const furniture=Object.fromEntries(items.map((p,i)=>[i,p]));
+  const paths=[
+   [[5,4,10,7]],[[3,3,12,7]],[[3,4,6,7],[9,4,12,7]],
+   [[6,4,9,13]],[[6,3,9,6],[6,10,9,13]],[[9,4,11,6]]
+  ][k];
+  const zones=paths.map((box,i)=>({route:rectPath(...box),phase:0,tier:1,crew:k===5?[0]:paths.length===2?[i]:[0,1]}));
+  const bounds={...G.estate.bounds,furniture};
+  if(k>=3)bounds.minSlots=32;else delete bounds.minSlots;
+  const count=k===5?4:10;
+  const f=analyzeZones(bounds,zones,count);
   if(f.error){toast(f.error);return}
+  G.seatCount=count;
+  G.estate.bounds=bounds;
+  G.props=Object.fromEntries(items.map((p,i)=>[i,p[2]]));
+  G.lounge.flavor=0;
   G.estate.zones=zones;
-  // Unused pieces remain available for the first renovation.
-  G.estate.railOwned=26;
-  const pair=k===2?[4,11]:k===0?[7,8]:[6,9];
-  G.estate.posts=Object.fromEntries(pair.map((x,i)=>[i,{x,z:6,dir:'down'}]));
+  G.estate.railOwned=k>=3?zones.reduce((n,z)=>n+z.route.length,0):26;
+  const posts=[
+   [[7,6],[8,6]],[[6,6],[9,6]],[[4,6],[11,6]],
+   [[8,5,'up'],[8,11,'right']],[[8,4,'up'],[8,11,'right']],[[10,5,'right']]
+  ][k];
+  G.estate.posts=Object.fromEntries(posts.map(([x,z,dir='down'],i)=>[i,{x,z,dir}]));
   G.opening17=k;
   if(redraw){
    setFloor();plates=[];belt=0;serviceRefresh(true);
@@ -33,15 +57,15 @@ const Islands17=(()=>{
   }
  }
  function picker(){
-  if(G.lesson!==0||!Number.isInteger(G.opening17)||G.opening17< -1||G.opening17>2)return '';
+  if(G.lesson!==0||!Number.isInteger(G.opening17)||G.opening17< -1||G.opening17>=names.length)return '';
   const k=G.opening17;
-  const buttons=names.map((name,i)=>'<button type="button" data-go="learn:layout:'+i+'" aria-pressed="'+(k===i)+'"><i class="islandGlyph i'+i+'"></i>'+name+'</button>').join('');
+  const buttons=[5,3,4,0,1,2].map(i=>'<button type="button" data-go="learn:layout:'+i+'" aria-pressed="'+(k===i)+'"><i class="islandGlyph i'+i+'"></i>'+names[i]+'</button>').join('');
   return '<div class="starter17">'+buttons+'</div><div class="starterNote17">'+
-   (k<0?'保持原店面，或点选上方任一布局预览新店。':['两位师傅并排出餐，预留 10 格轨道供扩建。','一条 26 格长环线，共用两位师傅。','每区 12 格，各有一位师傅。跨区单点可由服务员送达。'][k])+'</div>'
+   (k<0?'保持原店面，或点选上方任一布局预览新店。':['两位师傅并排出餐，预留 10 格轨道供扩建。','一条 26 格长环线，共用两位师傅。','每区 12 格，各有一位师傅。跨区单点可由服务员送达。','两位师傅分守长吧台，进门右侧是收银台。','一岛一位师傅，两岛间留出通道，后排设研究台。','一位师傅，四席小环。进门右手边是收银台。'][k])+'</div>'
  }
  function seat(open,id){
   // Seat the first student where both diner and hand-off are in frame.
-  const preferred=G.opening17===2?2:G.opening17===0?9:8;
+  const preferred=[9,8,2,9,3,3][G.opening17]??8;
   if(inLesson())return open.includes(preferred)?preferred:open[0];
   if(open.length<2)return open[0];
   const fav=favouriteFish(id),ready=active().filter(r=>r.fish===fav&&isCommon(r));
@@ -65,7 +89,7 @@ const Rail17=(()=>{
  function valid(g,s){
   const p=g.service?.stock17,idx=(v,max)=>Number.isInteger(v)&&v>=0&&v<max;
   return (p===undefined||Array.isArray(p)&&p.length<=4&&p.every(v=>v===null||v&&idx(v.mode,3)&&idx(v.dish+1,g.recipes.length+1)&&(v.second===undefined||idx(v.second+1,g.recipes.length+1)&&(v.second===-1||v.second!==v.dish))))&&
-    s.guests.every(v=>v.state!=='checkout'||v.count>0&&Number.isFinite(v.checkoutAt)&&v.checkoutLeft>0&&v.checkoutLeft<=2.81)
+    s.guests.every(v=>v.state!=='checkout'||v.count>0&&Number.isFinite(v.checkoutAt)&&v.checkoutLeft>0&&v.checkoutLeft<=(v.span19??2.81))
  }
  function cap(i,part){
   const base=part.cap,mode=prefs(i).mode;

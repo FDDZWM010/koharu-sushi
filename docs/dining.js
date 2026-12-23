@@ -39,6 +39,7 @@
  // in mid-gesture. The register simulation is solely responsible for payment.
  function checkoutPhase(p,t){
   if(p.state!=='checkout')return -1;
+  if(p.till18!=null)return Cash19.phase(p,t);
   return unit(Number.isFinite(p.checkoutAt)?(t-p.checkoutAt)/2.8:1-(p.checkoutLeft||0)/2.8)
  }
  function dineStack(g,t){
@@ -101,11 +102,11 @@
   const r=food(p);
   return [a[0],a[1],p.act,p.mealRoute,+!!p.tea,r?.fish,r?.base,r?.extra,+!!p.liked,+!!p.count].join('/')
  }
- function recipeImage(r,plate){
-  const key=[r.fish,r.base,r.extra,+plate].join('/');
+ function recipeImage(r,plate,single=false){
+  const key=[r.fish,r.base,r.extra,+plate,+single].join('/');
   let img=platter.get(key);
   if(!img){
-   img=tile(24,18);dishArt(img.getContext('2d'),12,9,r.fish,r.base,r.extra,plate);
+   img=tile(24,18);dishArt(img.getContext('2d'),12,9,r.fish,r.base,r.extra,plate,single);
    if(platter.size>=140)platter.clear();platter.set(key,img)
   }
   return img
@@ -245,8 +246,24 @@
    const x=side?6:0;
    if(!side)arm(1,x+lerp(7,2,h),-8-h*2);
    arm(-1,x-lerp(7,2,h),-8-h*2)
+  }else if(r.extra===10){
+   const n=f/80,sip=pulse(n,.28,.34,.397,.436)+pulse(n,.436,.485,.55,.62);
+   const take=pulse(n,.14,.34,.55,.685),set=ease(n,.65,.735);
+   const draw=ease(n,.08,.198),px=lerp(side?15:back?9:0,side?11:back?12:2,draw)+(side?3:-5)*set;
+   const py=lerp(back?-24:side?-12:-4,-6,draw)+2*set;
+   const x=lerp(px,side?9:0,take),y=lerp(py-4,-13,take)-sip;
+   function carton(){
+    if(n<.08||n>.743)return;
+    box(px-7,py,14,4,K);box(px-6,py,12,3,Y);box(px-4,py,8,2,W);
+    arm(-1,x-4,y+2);arm(1,x+4,y+2,1);
+    g.save();g.translate(Math.round(x),Math.round(y));
+    if(side)g.rotate(-.63*take-.31*sip);
+    g.drawImage(recipeImage(r,false),-8,-6,16,12);g.restore()
+   }
+   if(p.tea&&n>=.75)cup((n-.75)*4,f===68||f===72);
+   else{if(back)carton();actor(.31*take,sip>.58,sip>.82?-1:0);if(!back)carton()}
   }else{
-   const n=f/80,dual=r.base===2,tea=p.tea&&n>=.75;
+   const n=f/80,pair=[5,7,8,9].includes(r.extra),dual=r.base===2||pair,tea=p.tea&&n>=.75;
    // Maki has two separate pieces. The diner reaches for the second only
    // once the first is swallowed. For nigiri the rice and fish lift together.
    const first=dual?n<.46:true,start=first?.215:.465,end=first?(dual?.46:.70):.72;
@@ -265,6 +282,11 @@
    const ty=lerp(py-1,targetY,lift-lower)-Math.sin(Math.PI*(lift-lower))*1.5;
    const graspX=back?tx+6:tx-8,graspY=ty-1+(lift-lower)*3;
    function sushi(x,y,k=1){
+    if(pair){
+     const w=Math.round(14*k);if(w<3)return;
+     g.drawImage(recipeImage(r,false,true),Math.round(x-w/2),Math.round(y-w/2),w,w);
+     return
+    }
     if(dual){
      const w=Math.round(7*k);if(w<2)return;
      x-=Math.floor(w/2);y-=Math.floor(w/2);
@@ -284,7 +306,7 @@
      arm(1,wristX(-1)+2,wristY+1)
     }else arm(1,wristX(1),wristY);
     if(n>=.08&&n<(tea?.75:.93)){
-     box(px-8,py+1,16,4,K);box(px-6,py,12,6,K);box(px-7,py+2,14,2,rim[r.fish]);
+     box(px-8,py+1,16,4,K);box(px-6,py,12,6,K);box(px-7,py+2,14,2,r.extra>=5?([6,9].includes(r.extra)?Y:W):rim[r.fish]);
      box(px-6,py+1,12,2,W);box(px-4,py+4,8,1,'#ffd9bf');dot(px-4,py+3,W);
      if(dual&&first)sushi(px+3,py-1);
      if(b<.18)sushi(px+(dual?(first?-3:3):0),py-1)

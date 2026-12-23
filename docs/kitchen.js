@@ -87,6 +87,7 @@ function openingStock(i,crew,part){
  // gaps for the first live cycle of every station, even on small loops.
  const local=G.recipes.filter(r=>isCommon(r)&&crew.some(id=>G.career.staff[id]>=dishRank(r)));
  if(!local.length)return;
+ if(G.opening17===5&&G.day===1&&G.elapsed===0)local.sort((a,b)=>+(b.extra===10)- +(a.extra===10));
  const n=part.route.length,count=Math.max(1,Math.min(18,Rail17.cap(i,part),Math.floor(n*.24)));
  for(let k=0;k<count;k++){
   const r=local[k%local.length],eligible=crew.filter(id=>G.career.staff[id]>=dishRank(r));

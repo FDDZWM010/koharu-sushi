@@ -15,7 +15,7 @@ function chefSummary(i){
 function crewPage(keep=false){
  const c=G.career;
  const duty=onDuty().slice(0,floorPlan.cooks.length);
- let a=mgTabs('crew')+'<div class="wrap">'+btn('hr','离职记录')+btn('talent',icon('talent',27)+'来店面试','primary')+btn('station','分区派遣','mint')+btn('camp','修行手帐'+(campBadge()?' · 新来信':''),'primary')+'</div><div class="notice">'+row('独立回路 '+allZones().length+' 条 · '+lap+' 格','在岗 '+duty.length+' 人')+'<p>厨艺达到 Lv.12、30、55、80 时晋升，能做更难的料理。出餐和满足心愿积累实务经验，每天可额外进修一次。高阶菜较多时，留意厨师的修行申请。</p></div>'+row('可用资金',money(G.cash));
+ let a=mgTabs('crew')+Cash19.mini()+'<div class="wrap">'+btn('hr','离职记录')+btn('talent',icon('talent',27)+'来店面试','primary')+btn('station','分区派遣','mint')+btn('camp','修行手帐'+(campBadge()?' · 新来信':''),'primary')+'</div><div class="notice">'+row('独立回路 '+allZones().length+' 条 · '+lap+' 格','在岗 '+duty.length+' 人')+'<p>厨艺达到 Lv.12、30、55、80 时晋升，能做更难的料理。出餐和满足心愿积累实务经验，每天可额外进修一次。高阶菜较多时，留意厨师的修行申请。</p></div>'+row('可用资金',money(G.cash));
  a+=chefs.map((h,i)=>{
   let lv=c.staff[i],full=chefLevel(i)>=100,blocked=c.trained[i]===G.day||campBusy(i);
   if(!lv)return '';
@@ -26,7 +26,7 @@ function crewPage(keep=false){
 }
 function leaguePage(){
  const c=G.career,entry=c.entry;
- let a=mgTabs('league')+Almanac18.mini();
+ let a=mgTabs('league')+Rank19.mini()+Almanac18.mini();
  a+='<div class="notice">'+(entry?'<b>已报名 · 第 '+entry.day+' 天　'+ribbon(entry.tier)+'</b><p>'+chefs[entry.chef].name+' 出赛 · '+entry.dishes.map(i=>esc(G.recipes[i].name)).join('、')+'</p>':'<b>第 '+G.day+' 天 · '+season()+'季　店铺 Lv.'+level()+'</b><p>每季 7 天，每年 28 天。每次只报一场，比赛当天打烊后评审。进入前三即可晋级。</p>')+'</div>';
  a+=leagues.map((m,i)=>{
   const lock=meetLock(i),selected=entry?.tier===i,when=meetDate(i);
@@ -65,7 +65,7 @@ function coursePage(j){
  let a='<div class="row">'+btn('returnEvent','返回报名')+btn('develop','研发新菜','primary')+'</div>';
  a+='<div class="notice">'+m.note+' 每道作品只可选一次，无需上架。</div>';
  if(!options.length)a+='<p>还没有符合条件的菜品。可以先研发，再回到报名页。</p>';
- a+=options.map(({r,k})=>'<div class="item">'+food(r,53)+info(esc(r.name),'需 Lv.'+dishNeed(r)+' · '+fishNames[r.fish]+' · '+bases[r.base]+' · '+extras[r.extra]+'<br>风味 '+r.taste+' · 已售 '+r.sales+' 盘')+btn('pickdish:'+k,G.career.staff[e.chef]<dishRank(r)?'等级不足':'选用','mint',G.career.staff[e.chef]<dishRank(r))+'</div>').join('');
+ a+=options.map(({r,k})=>'<div class="item">'+food(r,53)+info(esc(r.name),'需 Lv.'+dishNeed(r)+' · '+Menu19.label(r)+'<br>风味 '+r.taste+' · 已售 '+r.sales+' 盘')+btn('pickdish:'+k,G.career.staff[e.chef]<dishRank(r)?'等级不足':'选用','mint',G.career.staff[e.chef]<dishRank(r))+'</div>').join('');
  panel('course',req[0],'menu',a,true)
 }
 function honorPage(){
