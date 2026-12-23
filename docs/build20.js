@@ -57,7 +57,7 @@ const Build20=(()=>{
  function open(mode){
   if(modal)dismiss();if(view3)switchView();
   if(!orbit.on)cameraAction('orbit');
-  watchId=null;resetKeys();state=mode;anchor=quote=pointer=null;warning='';floaters=[];
+  watchId=null;resetKeys();$('e21land').hidden=true;state=mode;anchor=quote=pointer=null;warning='';floaters=[];
   document.body.classList.add('build20');$('build20').hidden=false;
   $('build20').dataset.menu=mode==='catalog'?'yes':'no';
   $('b20grid').hidden=mode!=='catalog';tell([]);
@@ -382,15 +382,16 @@ const Build20=(()=>{
  }
  function landLine(){
   const q=quote=gridQuote(plotIndex(...cursor)),p=q?.p;
+  landCard21(q,!!anchor&&plotIndex(...anchor)===q?.i);
   if(!q||q.built||!q.connected){line('选择与店面相邻的空地');return}
-  let msg=!q.supported?'请先扩建下一层':!q.owned&&!q.ready?'需要 Lv.'+p.lv+' · 营业额 '+money(p.sales):
+  let msg=!q.supported?'请先扩建下一层':!q.qualified?'需 Lv.'+p.lv+' · 菜款 '+money(p.sales):
     q.p.label+'　'+(q.owned?'施工':'购地并扩建')+'　日租 +'+money(q.rental);
-  if(anchor)msg='再次点选 '+p.label+' 确认扩建';
+  if(anchor&&plotIndex(...anchor)===q.i)msg='再次点选 '+p.label+' 确认扩建';
   line(msg,q.total,anchor?'中止':'返回','',q.total>G.cash)
  }
  function landPlace(){
-  if(!quote||quote.built||!quote.connected||!quote.supported||!quote.owned&&!quote.ready){anchor=null;landLine();return false}
-  if(quote.total>G.cash){line('资金不足',quote.total,'返回','',true);return false}
+  if(!quote||quote.built||!quote.connected||!quote.supported||!(quote.room||quote.ready)){anchor=null;landLine();return false}
+  if(quote.total>G.cash){anchor=null;line('还差 '+money(quote.total-G.cash),quote.total,'返回','',true);return false}
   if(!anchor||plotIndex(...anchor)!==quote.i){anchor=cursor;landLine();return true}
   const openWing=quote.i===0&&protectedWall([4,0]);
   if(!commitParcel(quote,!quote.owned,true)){line('无法扩建，请检查通道。');return false}
@@ -428,7 +429,7 @@ const Build20=(()=>{
    for(const a of parcels){
     const q=gridQuote(a.i);
     if(!q.connected||q.built)continue;
-    const ok=q.supported&&(q.owned||q.ready),sel=anchor&&plotIndex(...anchor)===a.i;
+    const ok=q.supported&&(q.room||q.ready),sel=anchor&&plotIndex(...anchor)===a.i;
     path(diamond([a.left,a.top],[a.right-1,a.bottom-1],.1),sel?'#203cec':ok?'#fff9c1':'#675750',sel?3:1.5,sel?'#5788ff77':ok?'#51daa699':'#15132977');
     tag(a.left+8,a.top+8,a.label+(ok?' '+money(q.total):' Lv.'+q.p.lv),.24,ok)
    }

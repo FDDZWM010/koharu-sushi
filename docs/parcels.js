@@ -56,17 +56,17 @@ function validateGridEstate(e){
  return Array.isArray(e.route)&&e.route.length<=4096&&e.route.every(t=>Array.isArray(t)&&t.length===2&&t.every(Number.isInteger))&&Number.isInteger(e.railOwned)&&e.railOwned>=e.route.length&&e.railOwned<=4096
 }
 // Purchase progression depends on how many parcels are held, never on direction.
-// The very first neighbour can be chosen on day one without a level gate.
+// Thresholds, lot prices and construction budgets below are quoted in G.
 const landSteps=[
- [1,0,2400,1600],[2,24000,9600,4600],[4,115000,28000,8100],
- [6,270000,55000,12000],[9,650000,85000,16500],[12,1000000,128000,23000],
- [16,1650000,165000,32000],[21,2600000,235000,40000],[26,3800000,325000,50000],
- [32,5500000,420000,62000],[39,7800000,545000,76000],[46,11000000,680000,98000],
- [54,15500000,810000,120000],[62,21300000,975000,150000],[70,28000000,1200000,185000]
-].map(([lv,sales,price,cost],j)=>({lv,sales,price,cost,no:j+2}));
+ [3,3000,4200,1800],[6,8500,5600,2400],[10,18000,7000,3000],
+ [14,32000,8750,3750],[19,50000,10500,4500],[24,72000,12600,5400],
+ [30,100000,15400,6600],[37,136000,18200,7800],[44,180000,21700,9300],
+ [51,234000,25200,10800],[59,300000,29400,12600],[67,380000,34300,14700],
+ [76,476000,39900,17100],[86,590000,46200,19800],[96,725000,53200,22800]
+].map(([lv,sales,price,cost],j)=>({lv,sales:gold21(sales),price:gold21(price),cost:gold21(cost),no:j+2}));
 function parcelAlert(previousSales,previousLevel){
- const s=landSteps[plotCount(G.estate.lot.mask)-1];
- if(s&&level()>=s.lv&&G.career.sales>=s.sales&&(previousLevel<s.lv||previousSales<s.sales))dispatch('up','第 '+s.no+' 块土地可购买了，到「规划」挑选相邻地块')
+ const s=landSteps[plotCount(atLevel(0).estate.lot.mask)-1];
+ if(s&&level()>=s.lv&&G.career.sales>=s.sales&&(previousLevel<s.lv||previousSales<s.sales))dispatch('up','第 '+s.no+' 块地已解锁，点余额查看预算')
 }
 function gridQuote(i){
  const e=G.estate,b=e.bounds,l=e.lot,q=parcels[i];
@@ -74,15 +74,17 @@ function gridQuote(i){
  const owned=containsPlot(l.mask,i),built=containsPlot(b.mask,i);
  const adjacent=!!(q.edges&l.mask),connected=!!(q.edges&b.mask);
  const supported=!floorNo||containsPlot(atLevel(floorNo-1).estate.bounds.mask,i);
- const s=landSteps[Math.min(14,plotCount(l.mask)-1)];
- const ready=!floorNo&&!owned&&adjacent&&level()>=s.lv&&G.career.sales>=s.sales;
- const room=!built&&owned&&connected&&supported;
+ // A saved deed grants the land, not a free permit for an unbuilt lot.
+ const s=landSteps[Math.min(14,plotCount(owned?b.mask:l.mask)-1)];
+ const qualified=level()>=s.lv&&G.career.sales>=s.sales;
+ const ready=!floorNo&&!owned&&adjacent&&qualified;
+ const room=!built&&owned&&connected&&supported&&qualified;
  const more=owned?l:gridBounds(l.mask|(1<<i)),next=built?b:addParcel(b,i);
  if(!built&&next.furniture)followWallFurniture(next);
 
  const price=owned?0:s.price,cost=built?0:furnishCost(landSteps[Math.min(14,plotCount(b.mask)-1)].cost);
  const rental=floorRent(next,G.seatCount)-floorRent(b,G.seatCount);
- return {i,p:{...q,...s},b,l,more,next,owned,built,adjacent,connected,supported,ready,room,price,cost,total:price+cost,rental,area:built?0:PLOT_AREA,landArea:owned?0:PLOT_AREA,floor:floorNo}
+ return {i,p:{...q,...s},b,l,more,next,owned,built,adjacent,connected,supported,ready,room,qualified,price,cost,total:price+cost,rental,area:built?0:PLOT_AREA,landArea:owned?0:PLOT_AREA,floor:floorNo}
 }
 function firstExtension(){
  const quotes=parcels.map(q=>gridQuote(q.i));
@@ -93,13 +95,13 @@ function firstExtension(){
 function commitParcel(old,buy,build){
  if(!old||G.pending||old.floor!==floorNo||old.b!==G.estate.bounds||old.l!==G.estate.lot)return false;
  const z=gridQuote(old.i);
- if(!z||z.built||(!buy&&!build)||buy&&!z.ready||build&&(!z.connected||!z.supported||!buy&&!z.owned))return false;
+ if(!z||z.built||(!buy&&!build)||buy&&!z.ready||build&&(!z.connected||!z.supported||!buy&&!z.room))return false;
  const payment=(buy?z.price:0)+(build?z.cost:0);
  if(build){
   const f=analyzeZones(z.next,allZones(),G.seatCount);
   if(f.error){if(!officeRunning)toast(f.error);return false}
  }
- if(!spend(payment))return false;
+ if(!Number.isSafeInteger(payment)||!spend(payment))return false;
  if(buy){
   G.estate.lot=z.more;G.estate.plots=plotCount(z.more.mask)-1;
   for(const a of annex)if(a)a.estate.lot={...z.more}

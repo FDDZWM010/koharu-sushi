@@ -2,7 +2,7 @@
 // A zone owns a disjoint belt, a phase, and an exclusive roster. Recipes may be
 // designed in advance. Only a qualified chef may put one on a belt or a ticket.
 const sectionName=i=>'ABCD'[i]+' 区', zoneColors=['#b84439','#197562','#40599c','#8a447c'];
-const tracks=['','普通回转带','双层特急带','跨区特急带'], serviceTier=[0,1,12,29], tierCost=[0,0,98000,240000];
+const tracks=['','普通回转带','双层特急带','跨区特急带'], serviceTier=[0,1,12,29], tierCost=[0,0,gold21(2400),gold21(6500)];
 const serviceModes=['回转','单点','两用'], dispatchNames={rail:'普通带',walk:'服务员',upper:'上层专送',link:'跨区特急'};
 const allZones=()=>G.estate.zones;
 const guestZone=g=>seats[g.si][4];

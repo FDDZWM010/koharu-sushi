@@ -20,15 +20,15 @@ const DAY=180;
 const rand=a=>a[Math.floor(Math.random()*a.length)],money=n=>G?.opening17>=3?(Math.round(n)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'G':'¥'+Math.round(n).toLocaleString('en-US'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let G,guests=[],plates=[],uid=0,spawnIn=0,belt=0,simTime=0,fx=[],dispatch=()=>{};
 function makeRecipe(fish,base=0,extra=0,name='',market=G?.market){
- const cost=costs[fish]+[0,12,16][base]+[0,8,12,15,22][extra];
+ const cost=Math.round((costs[fish]+[0,12,16][base]+[0,8,12,15,22][extra])*2.3);
  const [b,e]=pairings[fish],taste=64+(b===base?14:0)+(e===extra?17:0)+(extra?4:0);
- const fair=Math.round((cost*1.65+taste*2)/10)*10;
+ const fair=Math.round((cost*1.75+taste*4.5)/10)*10;
  const quality=Math.min(99,taste+(market?.grade[fish][0]||0));
  return {fish,base,extra,name:name||(extra?extras[extra]:'')+fishNames[fish]+bases[base],cost,taste:quality,fair,price:fair,sales:0,active:true};
 }
 function dayStats(){return {...newFigures(),sales:0,cost:0,tips:0,guests:0,hits:0,missed:0,tea:0,orders:0,newSales:0,top:{},likes:0,comp:0,bonus:0,invest:0,rent:0,invited:0}}
 function newShop(){
- return {version:4,market:Market.init(),cash:8800,rep:0,day:1,elapsed:0,recipes:[makeRecipe(0,0,0,'雪纹三文鱼',null),makeRecipe(1,0,1,'葱香金枪鱼',null),makeRecipe(2,0,0,'金黄玉子烧',null)],
+ return {version:4,market:Market.init(),cash:Economy21.opening,rep:0,day:1,elapsed:0,recipes:[makeRecipe(0,0,0,'雪纹三文鱼',null),makeRecipe(1,0,1,'葱香金枪鱼',null),makeRecipe(2,0,0,'金黄玉子烧',null)],
  props:{0:'bamboo',1:'shelf',3:'tea',4:'sakura',5:'bamboo',6:'tank',8:'cat',9:'bamboo',11:'till',17:'lamp'},seatCount:10,shopName:'小春寿司',curtain:0,theme:0,skins:[0],cooldown:0,rush:0,
  book:Array.from({length:24},()=>({visits:0,hearts:0})),stats:dayStats(),history:[],claimed:[],daily:false,medals:0,builds:0,totalOrders:0,teach:0,loyalTea:0,pending:false,preferred:-1};
 }
@@ -58,13 +58,13 @@ function tasks(){
  ['满堂欢笑','获得 8 位三心常客',regulars(),8,12000],
  ['和牛登场','店铺升到 58 级',level(),58,150000],
  ['全街的食堂','集齐 24 位三心常客',regulars(),24,88888],
- ['庭院新装','完成第一次扩建',G.estate.works,1,8500],
+ ['庭院新装','完成第一次扩建',G.estate.works,1,5000],
  ['专业伙伴','与 2 位顾问签约',G.career.partners.filter(n=>n===2).length,2,15500],
  ['料理长诞生','拥有一名 Lv.55 以上厨师',Math.max(...G.career.staff.map((x,i)=>x?chefLevel(i):0)),55,32000],
  ['港口之光','在世界赛进入前三',G.career.wins[4],1,240000],
- ['置业店主','买下第一块相邻地皮',atLevel(0).estate.plots,1,12800],
+ ['置业店主','买下第一块相邻地皮',atLevel(0).estate.plots,1,7500],
  ['长长的吧台','铺设至少 46 格传送带',lap,46,6500],
- ['整条街的香气','累计购入 3 块邻地',atLevel(0).estate.plots,3,45000],
+ ['整条街的香气','累计购入 3 块邻地',atLevel(0).estate.plots,3,20000],
  ['各显身手','让两个分区各有一位厨师',allZones().filter((_,i)=>zoneCrew(i).length).length,2,2200],
  ['远道而来','一天内完成 4 次跨区单点',G.stats.cross,4,4000],
  ['特急开通','安装双层传送带',Math.max(...G.service.licenses)-1,1,8500],
@@ -262,8 +262,7 @@ function closeDay(){
  for(const g of guests)if(g.state!=='out'&&g.state!=='fromTill'){if(g.count||invitedGuest(g.id))leave(g);else {Receipts17.finish(g);G.stats.missed++}}
  });
  talentEnd();Almanac18.close();Rank19.close();const s=G.stats;
- s.rent=Math.min(G.cash,rent());s.seatFee18=Math.min(s.rent,seatFees18());Cash19.expense(s);
- G.cash-=s.rent;
+ Economy21.settle(s);
  finishContest();pressClose();councilClose();
  if(!G.daily&&objective()[1]>=objective()[2]){s.bonus+=1200;G.cash+=1200;G.daily=true}
  craftClose();settleShop(recipeClose());officeClosing();G.history.unshift({...s,day:G.day});G.history=G.history.slice(0,28);G.pending=true;

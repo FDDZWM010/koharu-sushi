@@ -24,7 +24,7 @@ function deedState(z){
 function deedPanel(z){
  const {i,p,b,l,price,cost,rental,room,ready,owned,connected,built}=z;
  const counts=[plotCount(l.mask),plotCount(b.mask)],t=deedState(z);
- const total=price+cost,reserve=rent()+rental+total-G.cash;
+ const total=price+cost,reserve=rent()+(G.payable21||0)+(connected&&!built?extension21(z).daily:rental)+total-G.cash;
  const available=parcels.filter(q=>!(l.mask&1<<q.i)&&(q.edges&l.mask));
  const name=p.i===1?esc(G.shopName):p.name;
  let a='<div class="deedTop"><b>'+p.label+'</b><strong>'+name+'</strong><span class="'+t[0]+'">'+t[1]+'</span></div>';
@@ -46,9 +46,9 @@ function deedPanel(z){
  }else if(!owned&&!z.adjacent){
   a+=pathRow(l.mask,'这块地还没连到你家。沿这条路就能到');
  }else{
-  if(!owned&&!ready){
+  if(!z.qualified){
    const deficit=p.sales-G.career.sales;
-   a+='<div class="routeBox">第 '+p.no+' 块地的购买条件'+row('店铺等级','Lv.'+level()+' / '+p.lv)+
+   a+='<div class="routeBox">第 '+p.no+' 块地的扩建条件'+row('店铺等级','Lv.'+level()+' / '+p.lv)+
     row('累计销售',shortMoney(G.career.sales)+' / '+shortMoney(p.sales))+
     '<div class="progress"><div style="height:100%;width:'+Math.min(100,G.career.sales*100/Math.max(1,p.sales))+'%;background:#398d72"></div></div>'+
     (deficit>0?'<small>还需销售 '+money(deficit)+'</small>':'')+'</div>'
@@ -60,9 +60,9 @@ function deedPanel(z){
    if(preview?.error)a+='<div class="sub red">'+preview.error+'</div>';
    a+=btn(owned?'buildSide':'expandPlot',(owned?'扩建 256 格':'购地并扩建')+'　'+money(total),'primary apply',!eligible||G.cash<total);
    if(!owned)a+=btn('buyLand','只买地　'+money(price),'mint apply',!ready||G.cash<price);
-   if(eligible)a+=shortCash(total)||(reserve>0?'<div class="sub red">扩建后还需赚 '+money(reserve)+' 才够付今天的租金。</div>':'');
+   if(eligible)a+=shortCash(total)||(reserve>0?'<div class="sub red">扩建后还需赚 '+money(reserve)+' 才够付今天的固定开支。</div>':'');
    const boost=Math.round(100*(footfall(z.next)/footfall(b)-1));
-   a+='<div class="effectLine">面积 +256 格　客流约 +'+boost+'%　日租 +'+money(rental);
+   a+='<div class="effectLine">面积 +256 格　客流约 +'+boost+'%　每日开支 +'+money(extension21(z).daily);
    if(eligible){
     a+='<br>座位 '+capacity()+' → '+preview.places.length+' 席　设施位 '+slots.length+' → '+preview.slots.length+' 个';
     if(preview.places.length<seatAllowance(z.next,G.seatCount))a+='<br>延长回转带或增设分区可利用更多座位。'

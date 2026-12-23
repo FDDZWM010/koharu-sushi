@@ -54,6 +54,7 @@
   if(c.chief===i)c.chief=successor(i);
   for(const z of allZones())z.crew=z.crew.filter(j=>j!==i);
   if(G.camp.letter?.chef===i)G.camp.letter=null;
+  G.stats.exitPay21=(G.stats.exitPay21||0)+Economy21.wage(rank);
   h.former[i]=rank;h.left[i]=G.day;c.staff[i]=0;
   talentDismiss(i);
   record(i,rank,'leave',0,auto);

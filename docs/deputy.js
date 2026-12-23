@@ -2,7 +2,7 @@
 // The local manager evaluates the same ledger, seats, recipes, costs and
 // qualifications as the player. All purchases share a daily discretionary cap.
 let officeRunning=false,offlineRun=null;
-const budgets=[0,15000,35000,80000,180000,420000,800000,1500000],floats=[0,5000,15000,40000,100000,300000];
+const budgets=[0,15000,35000,80000,180000,420000,800000,1500000,3000000,6000000,10000000],floats=[0,5000,15000,40000,100000,300000];
 const officeRules=[
  ['floor','前厅招待','送茶、心愿单、招揽客人、接待预约'],
  ['menu','菜单研发','试制新品、建议定价、上下架与供应方式'],
@@ -33,7 +33,7 @@ function officeNote(text,cost=0){
 }
 function officeRoom(){
  const o=G.office;
- return Math.max(0,Math.min(budgets[o.limit]-o.spent,G.cash-rent()-floats[o.floor]))
+ return Math.max(0,Math.min(budgets[o.limit]-o.spent,G.cash-(G.payable21||0)-rent()-floats[o.floor]))
 }
 function officePurchase(price,note,fn){
  if(!Number.isFinite(price)||price<0||price>officeRoom())return false;
@@ -119,7 +119,7 @@ function officeUpstairs(){
  const seats=annex.reduce((n,_,i)=>n+atLevel(i).fp.places.length,0);
  if(d.orders<seats*6&&d.missed<4)return;
  const q=towerQuote();
- if(!q.can||q.cost+floorRent(homeBounds,10)>G.cash-rent()-floats[o.floor])return;
+ if(!q.can||q.cost+Economy21.newLevel()>G.cash-(G.payable21||0)-rent()-floats[o.floor])return;
  o.done.upstairs=officePurchase(q.cost,'加盖 '+(towerCount()+1)+' 楼，派遣'+chefs[q.donor].name+'开业，昨售 '+d.orders+' 盘',towerBuild)
 }
 function officeRecruit(){
@@ -183,7 +183,7 @@ function officeGear(){
 function officeHall(){
  const o=G.office;
  if(o.done.hall)return;
- if(canBuyStool()&&G.cash-rent()-floats[o.floor]>=seatCost()+580&&guests.length>=capacity()-2&&!G.service.tickets.length&&officePurchase(seatCost(),'经常满座，添置吧台席位',()=>{
+ if(canBuyStool()&&G.cash-(G.payable21||0)-rent()-floats[o.floor]>=seatCost()+seatFee19()&&guests.length>=capacity()-2&&!G.service.tickets.length&&officePurchase(seatCost(),'经常满座，添置吧台席位',()=>{
   if(!spend(seatCost()))return false;G.seatCount++;G.builds++;reseat(false)
  })){o.done.hall=true;return}
  const free=slots.map((v,i)=>i).filter(i=>!G.props[i]);
@@ -253,8 +253,8 @@ function officeExpand(){
  const seats=annex.reduce((n,_,i)=>n+atLevel(i).fp.places.length,0);
  const busy=s.orders>seats*7||s.missed>1||s.guests>=seats*3;
  if(o.policy!==2&&(!busy||balance(s)<rent()))return;
- const opts=parcels.map((_,i)=>zoning(i)),available=officeRoom(),cash=G.cash-rent()-floats[o.floor];
- const q=opts.filter(z=>z.room&&z.cost<=available&&z.cost+z.rental<=cash)
+ const opts=parcels.map((_,i)=>zoning(i)),available=officeRoom(),cash=G.cash-(G.payable21||0)-rent()-floats[o.floor];
+ const q=opts.filter(z=>z.room&&z.cost<=available&&z.cost+extension21(z).daily<=cash)
   .sort((a,b)=>a.cost-b.cost).find(z=>!analyzeZones(z.next,allZones(),G.seatCount).error);
  if(q){
   o.done.extend=officePurchase(q.cost,'昨日接待 '+s.guests+' 人，'+q.p.label+'扩建 '+q.area+' 格，日租 +'+money(q.rental),()=>extendRoom(q))

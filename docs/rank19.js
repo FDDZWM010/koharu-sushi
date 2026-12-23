@@ -4,7 +4,7 @@
 const Rank19=(()=>{
  const headings=['料理','接待','娱乐','席位'];
  const date=()=>Almanac18.date();
- const thresholds=[250,340,450,585,750],awards=[0,1300,2200,3200,4500,6000];
+ const thresholds=[250,340,450,585,750],awards=[0,150,350,650,1100,1800],oldAwards=[0,1300,2200,3200,4500,6000];
  const sum=a=>a.reduce((n,x)=>n+x,0);
  const rating=n=>thresholds.filter(t=>t<=n).length;
  const entry=(name,points,icon)=>({name,points,icon});
@@ -43,7 +43,7 @@ const Rank19=(()=>{
    x.rows.every((r,i)=>Array.isArray(r)&&r.length<=2&&(i===1||i===2||r.length===1)&&r.every(p=>p&&typeof p.name==='string'&&p.name.length<=80&&
    typeof p.icon==='string'&&/^(?:face,\d{1,2}|prop,[A-Za-z0-9]+|food,\d,\d,\d{1,2})$/.test(p.icon)&&n(p.points)))&&
    Array.isArray(x.values)&&x.values.length===4&&x.values.every(n)&&sum(x.values)===x.rows[0][0].points&&
-   sum(x.rows.flat().map(p=>p.points))===x.total&&rating(x.total)===x.stars&&x.reward===awards[x.stars]*100
+   sum(x.rows.flat().map(p=>p.points))===x.total&&rating(x.total)===x.stars&&[awards[x.stars],oldAwards[x.stars]].includes(x.reward/100)
  }
  function close(){
   const d=date();

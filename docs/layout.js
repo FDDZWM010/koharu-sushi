@@ -140,7 +140,7 @@ function seatAllowance(b,n){
 function floorRent(b,n){
  if(b.mask!=null){
   const extra=plotCount(b.mask)-1;
-  return Math.max(6500,6500+(n-10)*580+1450*extra+360*Math.min(4,extra)-(b.rentCredit||0))
+  return Math.max(5500,5500+3200*extra+100*extra*(extra-1)-(b.rentCredit||0))
  }
  const size=areaOf(b);
  return 6500+(n-10)*580+Math.max(0,Math.min(532,size)-176)*32+Math.max(0,size-532)*16

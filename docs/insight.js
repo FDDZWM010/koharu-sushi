@@ -11,7 +11,7 @@
   const live=guests.filter(g=>!g.queued&&g.state!=='out'&&!Register18.active(g)),count=live.length,seatsN=capacity(),room=seatsN-count;
   const margin=s.sales+s.tips-s.cost,bill=rent(),remaining=Math.max(0,bill-margin);
   const localRent=floorRent(env.bounds,G.seatCount),floor=towerIndex(),stories=towerCount();
-  const available=G.cash-bill,task=objective(),bar=level(),traffic=footfall(env.bounds),top=onDuty();
+  const available=G.cash-bill-(G.payable21||0),task=objective(),bar=level(),traffic=footfall(env.bounds),top=onDuty();
   const wait=live.filter(g=>g.state==='wait'&&g.wait>=9).sort((a,b)=>b.wait-a.wait);
   const notes=[],add=(type,score,title,why,go,name)=>notes.push({type,score,title,why,go,name});
   const d=G.talent,b=G.buzz,p=G.press,marks=p.signed.filter(Boolean).length;
@@ -27,26 +27,26 @@
   const short=available<0,today=margin-bill;
   const per=s.orders?(s.sales-s.cost)/s.orders:0;
   const near=remaining&&per>0?'按目前每盘毛利，还需约 '+Math.ceil(remaining/per)+' 盘。':'';
-  if(short)add('store',stamp?94:80,'先把日租留出来','现金还差 '+money(-available)+' 才够付日租。先缓一缓扩店和招聘，看看有没有可领的奖励。','ledger','查账本');
-  else if(remaining)add('store',stamp?79:39,'今天还差 '+money(remaining)+' 回本','日租 '+money(bill)+'，已赚 '+money(margin)+'（含小费，已扣食材）。'+near,'ledger','查账本');
-  else add('store',20,'今天已经赚回日租','卖出 '+s.orders+' 盘，扣掉进货和日租后还剩 '+money(today)+'。装修和签约费另算。','ledger','看明细');
+  if(short)add('store',stamp?94:80,'先把每日固定开支留出来','现金还差 '+money(-available)+' 才够付每日固定开支。先缓一缓扩店和招聘，看看有没有可领的奖励。','ledger','查账本');
+  else if(remaining)add('store',stamp?79:39,'今天还差 '+money(remaining)+' 回本','每日固定开支 '+money(bill)+'，已赚 '+money(margin)+'（含小费，已扣食材）。'+near,'ledger','查账本');
+  else add('store',20,'今天已经赚回每日固定开支','卖出 '+s.orders+' 盘，扣掉进货和每日固定开支后还剩 '+money(today)+'。装修和签约费另算。','ledger','看明细');
   if(idle>0)add('store',pressure?85:53,'先用上闲置的 '+idle+' 把椅子','已有 '+filled+' 把椅子，当前回路只能用 '+seatsN+' 把。挪动吧台，留出一条能走到椅子旁的过道，再考虑买地。','planner:belt','改回路');
   else if(pressure&&canBuyStool()){
    const price=seatCost();
-   add('store',available>=price?65:38,'先比较加座和扩建','现在用了 '+count+' / '+seatsN+' 席。加一席需 '+money(price)+'，日租多 '+money(floorRent(env.bounds,G.seatCount+1)-localRent)+'。'+(available<price?'预留日租后还差 '+money(price-available)+'。':'先加一席，观察翻台情况。'),'build','看座位')
+   add('store',available>=price?65:38,'先比较加座和扩建','现在用了 '+count+' / '+seatsN+' 席。加一席需 '+money(price)+'，每日固定开支多 '+money(seatFee19())+'。'+(available<price?'预留每日固定开支后还差 '+money(price-available)+'。':'先加一席，观察翻台情况。'),'build','看座位')
   }
   const land=parcels.map((_,i)=>({...zoning(i),i}));
   const step=land.filter(t=>t.room).sort((a,b)=>a.cost-b.cost)[0];
   const lot=land.filter(t=>!floorNo&&!t.owned&&t.adjacent).sort((a,b)=>Number(b.ready)-Number(a.ready)||a.p.lv-b.p.lv)[0];
   if(step){
-   const need=step.cost+floorRent(step.next,G.seatCount)+bill-localRent;
+   const need=step.cost+extension21(step).daily+bill+(G.payable21||0);
    const doNow=G.cash>=need&&pressure&&!idle;
    add('store',doNow?57:21,doNow?'可以考虑向'+step.p.label+'扩建':'扩建前算一笔账',
-    step.p.label+'多 '+step.area+' 格需 '+money(step.cost)+'，预计客流增 '+Math.round(100*(footfall(step.next)/traffic-1))+'%，日租多 '+money(floorRent(step.next,G.seatCount)-localRent)+'。'+(G.cash<need?'连同新日租还差 '+money(need-G.cash)+'。':!pressure?'现在还有空座，先别急着动工。':''),'insight:lot:'+step.i,'看预览')
-  }else if(lot)add('store',pressure?57:21,'下一块地 · '+lot.p.name,lot.ready?'地价 '+money(lot.price)+'，买地不加日租。扩店施工另付费。':'需店铺 Lv.'+lot.p.lv+'、累计销售 '+money(lot.p.sales)+'。现在已卖 '+money(c.sales)+'。','insight:lot:'+lot.i,'看地价');
+    step.p.label+'多 '+step.area+' 格需 '+money(step.cost)+'，预计客流增 '+Math.round(100*(footfall(step.next)/traffic-1))+'%，每日固定开支多 '+money(extension21(step).daily)+'。'+(G.cash<need?'连同新每日固定开支还差 '+money(need-G.cash)+'。':!pressure?'现在还有空座，先别急着动工。':''),'insight:lot:'+step.i,'看预览')
+  }else if(lot)add('store',pressure?57:21,'下一块地 · '+lot.p.name,lot.ready?'地价 '+money(lot.price)+'，买地不加每日固定开支。扩店施工另付费。':'需店铺 Lv.'+lot.p.lv+'、累计销售 '+money(lot.p.sales)+'。现在已卖 '+money(c.sales)+'。','insight:lot:'+lot.i,'看地价');
   if(stories<3){
-   const q=towerQuote(),fee=floorRent(actualEstate().bounds,10),buffer=available-q.cost-fee;
-   add('store',pressure&&q.can&&buffer>=0?63:23,'加盖 '+(stories+1)+' 楼要 '+money(q.cost),'每天多付 '+money(fee)+' 租金。'+(q.why?q.why+'。':buffer<0?'扣除施工费后，预留全店日租还差 '+money(-buffer)+'。':'施工时会调入'+chefs[q.donor].name+'。'+(pressure?'比较加座、扩建与加盖的费用再决定。':'还有空座，等客流稳定再动工。')),'tower:offer:'+stories,'看施工单')
+   const q=towerQuote(),fee=Economy21.newLevel(),buffer=available-q.cost-fee;
+   add('store',pressure&&q.can&&buffer>=0?63:23,'加盖 '+(stories+1)+' 楼要 '+money(q.cost),'每天多付 '+money(fee)+' 固定费用。'+(q.why?q.why+'。':buffer<0?'扣除施工费后，预留全店每日固定开支还差 '+money(-buffer)+'。':'施工时会调入'+chefs[q.donor].name+'。'+(pressure?'比较加座、扩建与加盖的费用再决定。':'还有空座，等客流稳定再动工。')),'tower:offer:'+stories,'看施工单')
   }
   if(stories>1){
    const others=Array.from({length:stories},(_,k)=>k).filter(k=>k!==floor);
@@ -144,7 +144,7 @@
   if(b.ad){
    const paused=buzzTraffic()<=1;
    add('city',paused?82:41,paused?'广告暂停投放':'推广中的'+label(G.recipes[b.ad.dish]),paused?'主推菜下架或缺少合格厨师。恢复供应后，广告会自动续投。':'投放期间已接待 '+b.ad.seats+' 位客人，主推菜卖出 '+b.ad.plates+' 盘。和账本对照后再决定续投。','buzz:ad','看广告')
-  }else if(available>=2200&&room>=3&&!wait.length&&G.elapsed>15&&G.elapsed<DAY-20&&!s.missed)add('city',41,'留有空位，可以推广','空出 '+room+' 席，预留日租后还有 '+money(available)+'。先用 ¥2,200 试半天网络推广，观察主推菜销量。','buzz:ad','选渠道');
+  }else if(available>=2200&&room>=3&&!wait.length&&G.elapsed>15&&G.elapsed<DAY-20&&!s.missed)add('city',41,'留有空位，可以推广','空出 '+room+' 席，预留每日固定开支后还有 '+money(available)+'。先用 ¥2,200 试半天网络推广，观察主推菜销量。','buzz:ad','选渠道');
   if(buzzCount('paper'))add('city',47,'翻看今天的城市报纸','有 '+buzzCount('paper')+' 篇报道还没读。看看哪道菜被提到，再安排宣传。','buzz:paper','读市报');
   const vip=celebrities.findIndex((v,i)=>!p.signed[i]&&visitorUnlocked(i)),next=celebrities.findIndex((v,i)=>!p.signed[i]);
   if(vip>=0)add('city',44,celebrities[vip].name+'符合邀请条件','这位'+celebrities[vip].role+'喜欢'+fishNames[celebrities[vip].fish]+'。先备好菜，争取四星拿到签名。','press:vip','看名人册');

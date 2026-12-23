@@ -22,7 +22,7 @@ const Cash19=(()=>{
  const phase=(g,t=simTime)=>clamp(Number.isFinite(g.checkoutAt)?(t-g.checkoutAt)/(g.span19||2.8):1-(g.checkoutLeft||0)/(g.span19||2.8),0,1);
  const need=p=>14+p.level*4+Math.floor(p.level*p.level/25);
  const skill=(p,k)=>p[k]+Math.floor((p.level-1)/3);
- const wage=p=>160+20*(p.speed+p.care+p.heart-16)+10*(p.level-1);
+ const wage=p=>800+20*(p.speed+p.care+p.heart-16)+10*(p.level-1);
  const seconds=(p,n)=>replayLayout19()?4.2:Math.round(100*clamp(4.95-.16*skill(p,'speed')+.075*Math.max(0,n-1)*(1-Math.min(.85,skill(p,'care')/35))+p.tired*.012,2.95,6.8))/100;
  function begin(g){
   const p=person(),span=seconds(p,g.count);
@@ -62,15 +62,9 @@ const Cash19=(()=>{
  function fees(t){
   const d=t.service.desk19;
   const upkeep=Object.values(t.props).includes('till')?400:0;
-  const machines=replayLayout19()?Object.values(t.props).filter(k=>k==='soda').length*1200:0;
-  const payroll=d&&!replayLayout19()?d.pay+d.team.reduce((a,p)=>a+wage(p),0):0;
+  const machines=Object.values(t.props).filter(k=>k==='soda').length*200;
+  const payroll=d?d.pay+d.team.reduce((a,p)=>a+wage(p),0):0;
   return {upkeep,payroll,machines,total:upkeep+payroll+machines}
- }
- function expense(s){
-  let upkeep=0,payroll=0,machines=0;
-  for(let i=0;i<towerCount();i++){const f=fees(atLevel(i));upkeep+=f.upkeep;payroll+=f.payroll;machines+=f.machines}
-  const left=Math.max(0,s.rent-s.seatFee18);
-  s.tillFee19=Math.min(left,upkeep);s.wages19=Math.min(left-s.tillFee19,payroll);s.machines19=Math.min(left-s.tillFee19-s.wages19,machines)
  }
  function mini(){
   const p=person(),d=init();
@@ -92,7 +86,7 @@ const Cash19=(()=>{
   const d=init(),p=current(d),last=d.last,g=guests.find(v=>v.state==='checkout'),q=guests.filter(v=>v.state==='tillLine').length;
   const recent=last?row('最近收款 · '+last.count+' 盘',money(last.sales)+'　币 +'+last.coins):'';
   if(replayLayout19()){
-   const paper='<div class="c19paper"><div class="row"><b>前台</b><span>维护费　'+money(400)+'</span></div><canvas id="deskModel19" width="440" height="226" aria-label="前台和收银员"></canvas><p>顾客会支付钱款<br>根据餐饮内容可以获得<span>寿司硬币</span></p></div>';
+   const paper='<div class="c19paper"><div class="row"><b>前台</b><span>维护费　'+money(400)+' · 日薪 '+money(wage(p))+'</span></div><canvas id="deskModel19" width="440" height="226" aria-label="前台和收银员"></canvas><p>顾客会支付钱款<br>根据餐饮内容可以获得<span>寿司硬币</span></p></div>';
    panel('cash19','设施信息 1/1','ledger','<section class="m19retro">'+paper+recent+'<div class="m19bar"><button data-go="receipt17">小票</button><button data-go="close">返回</button></div></section>',true);
    const c=$('deskModel19');if(!c?.getContext)return;
    const b=new ModelBuilder(),m=new ModelBuilder();b.reset();b.box(0,-.13,0,12,.22,12,'#fffaef');m.reset();modelProp(m,{type:'till'},.2);
@@ -145,5 +139,5 @@ const Cash19=(()=>{
   })
  }
  const rating=t=>!replayLayout19()&&t.paid19&&t.paid19.wait>(t.paid19.tolerance??5.9)?1:0;
- return {init,person,phase,begin,credit,tick,morning,fees,expense,mini,page,action,valid,rating}
+ return {init,person,phase,begin,credit,tick,morning,fees,mini,page,action,valid,rating}
 })();

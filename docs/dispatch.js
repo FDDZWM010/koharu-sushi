@@ -30,7 +30,7 @@ function stationPage(i=0,keep=false){
  let a=serviceTabs('station')+areaSelector(i);
  const day=s.areas[i],occupied=guests.filter(g=>!g.queued&&g.state!=='out'&&!Register18.active(g)&&guestZone(g)===i).length;
  const items=G.recipes.filter(r=>isCommon(r)&&canMake(r,i)),x=G.recipes.filter(r=>isCustom(r)&&!canMake(r,i)&&kitchens(r).length);
- a+='<div class="stationBox"><div class="row">'+zoneTag(i)+info(tracks[z.tier]+' · '+z.route.length+' 格',(z.route.length/sectionSpeed(i)).toFixed(1)+' 秒一圈 · '+p.places.length+' 席 · '+staff.length+' 位在岗')+btn('design:'+i,'改布局')+'</div>'+
+ a+='<div class="stationBox"><div class="row">'+zoneTag(i)+info(tracks[z.tier]+' · '+z.route.length+' 格',(z.route.length/sectionSpeed(i)).toFixed(1)+' 秒一圈 · '+p.places.length+' 席 · '+staff.length+' 位在岗 · 带身维护 '+money(Economy21.rail([z]))+'/日')+btn('design:'+i,'改布局')+'</div>'+
    '<div class="sectionReport"><span>当前占座 <b>'+occupied+' / '+p.places.length+'</b>　已售 <b>'+day.plates+' 盘 · '+money(day.sales)+'</b></span><span>单点 <b>'+day.count+'</b>　跨区送入 <b>'+day.cross+'</b>　平均送达 <b>'+(day.count?(day.seconds/day.count).toFixed(1)+' 秒':'—')+'</b></span></div>'+
    '<div class="row"><div class="sub">'+(items.length?'本区回转　'+items.map(r=>esc(r.name)).join('、'):'<span class="red">本区暂时无回转菜</span>')+'<br>'+(x.length?'跨区点单　'+x.map(r=>esc(r.name)).join('、'):'客人可点 '+G.recipes.filter(r=>isCustom(r)&&kitchens(r).length).length+' 道菜')+'</div>'+btn('menu','配菜单','mint')+'</div>';
  a+=Rail17.mini(i);
@@ -96,7 +96,7 @@ function orderBody(){
 }
 function ordersPage(keep=false){
  const s=G.service;let a=serviceTabs('orders');
- a+='<div class="stationBox"><div class="row">'+portrait(34,42)+'<div class="info" id="serverInfo">'+serverInfo()+'</div>'+(s.servers<2?btn('helper','增聘 ¥9,800','mint',G.cash<9800):'')+'</div>';
+ a+='<div class="stationBox"><div class="row">'+portrait(34,42)+'<div class="info" id="serverInfo">'+serverInfo()+'</div>'+(s.servers<2?btn('helper','增聘 '+money(9800),'mint',G.cash<9800):'')+'</div>';
  a+='<div class="wrap">'+[['auto','自动分配'],['rail','普通带优先'],['walk','人工送餐']].map(([key,label])=>btn('policy:'+key,label,s.policy===key?'mint':'')).join('')+'</div>';
  a+='<div class="sub">'+({auto:'同区优先走上层，未升级时走普通带。跨区默认由服务员送，接收区达到三级带后改走特急。',rail:'同区单点用下层带送。不同区之间仍需服务员或跨区特急带。',walk:'所有新单交给服务员，繁忙时须排队。普通回转菜照常供应。'})[s.policy]+'</div></div>';
  a+='<div id="orderLive">'+orderBody()+'</div>';
@@ -104,7 +104,7 @@ function ordersPage(keep=false){
 }
 function serverInfo(){
  const s=G.service;
- return '<b>服务员 '+s.servers+' 人 · '+money(G.cash)+'</b><div class="sub">已送达 '+G.stats.manual+' 单 · 排队 '+s.tickets.filter(t=>t.kind==='walk'&&t.step==='ready').length+' 单 · 每人一次送一单</div>'
+ return '<b>服务员 '+s.servers+' 人 · '+money(G.cash)+'</b><div class="sub">已送达 '+G.stats.manual+' 单 · 排队 '+s.tickets.filter(t=>t.kind==='walk'&&t.step==='ready').length+' 单 · 日薪每人 '+money(600)+'，一次送一单</div>'
 }
 function refreshOrderBoard(){
  if(modal!=='orders')return;

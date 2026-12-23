@@ -4,7 +4,7 @@
 const loungeCatalog={
  catcafe:{title:'猫咪咖啡屋',price:12800,earn:240,rest:5,duration:8,doing:'陪猫咪晒太阳',says:'那只小橘猫把尾巴绕在我的鞋带上了。',fans:[0,2,6,8,12,17,19]},
  play:{title:'儿童游乐区',price:8600,earn:100,rest:9,duration:7,doing:'玩彩虹滑梯',says:'滑梯底下还有藏起来的小鱼！',fans:[0,3,4,5,10,14,23]},
- soda:{title:'汽水自贩机',price:2650,get earn(){return replayLayout19()?1200:120},rest:4,duration:5,doing:'挑选一罐汽水',says:'开罐时的气泡声，听着就很清爽。',fans:[0,4,5,7,10,15,18,22,23]},
+ soda:{title:'汽水自贩机',price:2650,earn:220,rest:4,duration:5,doing:'挑选一罐汽水',says:'开罐时的气泡声，听着就很清爽。',fans:[0,4,5,7,10,15,18,22,23]},
  archive:{title:'鱼类资料馆',price:50000,earn:260,rest:9,duration:8,doing:'翻阅鱼类图鉴',says:'原来鲣鱼春天和秋天的味道不一样！',fans:[0,2,6,10,12,13,21]},
  salad:{title:'自助色拉吧',price:30000,earn:300,rest:5,duration:6,doing:'拌一碗时蔬色拉',says:'脆黄瓜配上芝麻酱，真想再盛一碗。',fans:[3,5,8,14,15,18,20]},
  bench:{title:'候位长椅',price:1250,earn:0,rest:5,duration:3,doing:'坐下歇脚',says:'刚好能从这里看见师傅捏寿司。',fans:[1,6,13,16,20]},
@@ -188,7 +188,9 @@ function loungeComplete(v){
  const l=G.lounge;
  v.ready=true;v.left=0;l.uses++;l.records[v.type]=(l.records[v.type]||0)+1;
  if(v.type==='soda')l.sodaSales=(l.sodaSales||0)+v.price;
- G.stats.leisure=(G.stats.leisure||0)+v.price;G.stats.tips+=v.price;G.cash+=v.price;
+ const cost=Economy21.supplies(v);
+ G.stats.leisure=(G.stats.leisure||0)+v.price;G.stats.tips+=v.price;G.cash+=v.price-cost;
+ G.stats.cost+=cost;G.stats.supplies21=(G.stats.supplies21||0)+cost;
  mote(v,v.price?'+'+money(v.price):'耐心 +'+v.rest+'秒');
  spawnIn=Math.min(spawnIn,.7);
 }
@@ -307,7 +309,7 @@ function loungeVisitorCard(v){
  panel('loungeGuest','候位中的街坊','guests',card,true)
 }
 function loungeCard(type){
- const f=loungeCatalog[type],cost=furnishCost(f.price),on=loungeStations(true).filter(i=>G.props[i]===type);
+ const f=loungeCatalog[type],cost=furnishCost(facilities[type][1]),on=loungeStations(true).filter(i=>G.props[i]===type);
  const full=Object.keys(G.props).length>=slots.length;
  const detail=f.earn?'新设 '+money(f.earn)+'/次':'免费体验';
  return '<article class="lg-card lg-'+type+'"><button type="button" class="lg-image" data-go="showroom:'+type+'" aria-label="查看'+f.title+'详情">'+prop(type,44)+'</button><div class="lg-body">'+

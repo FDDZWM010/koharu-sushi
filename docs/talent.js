@@ -49,7 +49,10 @@
  const profile=(i,mode=G.talent?.mode[i]||0)=>personality(i)[5+mode];
  const candidate=i=>G.talent.list.find(a=>a.i===i);
  const name=i=>chefs[i].name;
- const price=a=>Math.round((chefs[a.i].cost||wages[chefs[a.i].rank])*wages[a.rank]/wages[chefs[a.i].rank]/10)*10;
+ const price=a=>{
+  const grade=chefs[a.i].rank,scale=(chefs[a.i].cost||wages[grade])/wages[grade];
+  return gold21(Math.round(scale*[0,160,360,850,1900,4100][a.rank]))
+ };
  const reduction=a=>a.test<0?0:personality(a.i)[4]===a.test?10:3;
  const quote=a=>Math.round(price(a)*(100-reduction(a))/1000)*10;
  function talentQuote(i){const a=candidate(i);return a&&a.test>=0?quote(a):null}
@@ -365,7 +368,7 @@
   out+='<div class="tal-card">'+face(i,76)+'<div class="fill"><b class="title">'+c.name+' · Lv.'+craftOffer(a.i,a.rank)+' '+titles[a.rank]+'</b><div class="sub">'+c.title+' · 擅长'+bases[c.special]+'</div><p>'+p[1]+'</p></div></div>';
   out+='<div class="kpis">'+scores(a).map((v,j)=>stat(['刀工','创意','卫生'][j],v)).join('')+'</div>';
   if(ask===-1){
-   out+='<b>面谈 · 选择一个问题</b><div class="tal-questions">'+questions.map((v,j)=>btn('talentAsk:'+i+':'+j,v)).join('')+'</div><div class="sub">面试与试做免费。只有选择签约才会支付 '+money(price(a))+' 或折后费用。</div>'
+   out+='<b>面谈 · 选择一个问题</b><div class="tal-questions">'+questions.map((v,j)=>btn('talentAsk:'+i+':'+j,v)).join('')+'</div><div class="sub">面试与试做免费。只有选择签约才会支付 '+money(price(a))+' 或折后费用。日薪 '+money(Economy21.wage(a.rank))+'，待命也计薪。</div>'
   }else{
    out+='<div class="tal-paper"><b>'+questions[ask]+'</b><p>「'+p[2+ask]+'」</p><div class="tal-next"><b class="green">'+p[0]+' · '+profile(i)[0]+'</b>　'+profile(i)[1]+report(profile(i))+'</div></div>';
    if(test===-1){

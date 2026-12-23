@@ -75,14 +75,14 @@ function settleShop(ups){
  const to=level();
  a.last={day:G.day,from,to,gain,rows,ups};a.settled=G.day;G.stats.shopXP=gain;
  if(to>from){
-  G.stats.promotion=to;
+  G.stats.promotion=to;parcelAlert(G.career.sales,from);
   const msg='店铺升至 Lv.'+to+' · '+unlockText(to);
   if(G.office.on)officeNote(msg);
   G.cash+=levelGift(to);G.stats.bonus+=levelGift(to);
   if(!offlineRun&&!G.office.on)dispatch('up',msg)
  }
 }
-const levelGift=l=>1000*l*(l%10===0?5:1);
+const levelGift=l=>gold21((20+4*l)*(l%10===0?2:1));
 function unlocks(){
  const m=[];
  const add=(n,t,b,g)=>m.push([n,t,b,g]);
@@ -95,12 +95,12 @@ function unlocks(){
  add(2,'城市报纸','开放港报美食版推广','buzz:ad');
  add(3,'职人面试','店面 176 格 · 名气 55','talent');
  add(6,'首位顾问','第 10 天起 · 营业额 '+money(350000),'council');
- add(9,'第二层','加盖资格 · 营业额 '+money(1250000),'tower');
+ add(9,'第二层','加盖资格 · 营业额 '+money(Economy21.towers[1].sales),'tower');
  add(11,'板长面试','店面 198 格 · 名气 160','talent');
  add(15,'港城美食特辑','开放报纸与网络联合推广','buzz:ad');
  add(20,'第二位顾问','第 45 天起 · 营业额 '+money(2500000),'council');
  add(27,'料理长面试','店面 220 格 · 名气 370','talent');
- add(35,'第三层','加盖资格 · 营业额 '+money(8500000),'tower');
+ add(35,'第三层','加盖资格 · 营业额 '+money(Economy21.towers[2].sales),'tower');
  add(52,'名匠面试','店面 264 格 · 名气 640','talent');
  for(let i=10;i<=100;i+=10)add(i,shopTitle(i),'今日人气菜每盘小费加成升至 '+money(seasonTip(i)),'menu');
  return m.sort((a,b)=>a[0]-b[0])

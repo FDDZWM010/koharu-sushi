@@ -8,7 +8,7 @@
   ['扩张',4,1,'优先争取新地皮和工位，条件合适时联合推广。']
  ];
  const caution={
-  upstairs:'允许副店长在昨日盈利、客流旺盛且有厨师可调动时加盖新楼层。每日最多加盖一层，日租增加，完工后无法拆除。每次都受当天预算和现金预留限制。',
+  upstairs:'允许副店长在昨日盈利、客流旺盛且有厨师可调动时加盖新楼层。每日最多加盖一层，固定开支增加，完工后无法拆除。每次都受当天预算和现金预留限制。',
   fire:'副店长可以解雇多余的待命厨师。你可先在雇佣管理中保护想留住的员工。关闭权限不会自动召回已经离职的人。',
   redraw:'副店长可以用分区模板重排回路。重排会覆盖原本的手绘路线，关闭权限也不会恢复原图。'
  };
@@ -26,8 +26,8 @@
  function wallet(){
   const o=G.office,room=officeRoom(),limit=budgets[o.limit],cash=G.cash;
   const remaining=limit-o.spent;
-  const tip=limit===0?'预算为零，只办理不花钱的事项。':remaining<=0?'今日托管预算已用完，次日恢复。':!room?'现金不足以覆盖预留额和日租，暂不采购。':'副店长会先留足日租和备用金，手动消费不受限。';
-  return '<section class="of-wallet"><div class="of-balance"><span>现金 <b>'+money(cash)+'</b></span><span>日租 <b>'+money(rent())+'</b></span><span>可支出 <b>'+money(room)+'</b></span></div><div class="of-controls">'+control('limit','每日预算',budgets)+control('floor','现金预留',floats)+'</div><div class="of-used"><small>今日托管已花 '+money(o.spent)+'</small><span><i style="width:'+Math.min(100,100*o.spent/Math.max(1,limit))+'%"></i></span></div><div class="sub">'+tip+'</div></section>'
+  const tip=limit===0?'预算为零，只办理不花钱的事项。':remaining<=0?'今日托管预算已用完，次日恢复。':!room?'现金不足以覆盖预留额和固定开支，暂不采购。':'副店长会先留足固定开支和备用金，手动消费不受限。';
+  return '<section class="of-wallet"><div class="of-balance"><span>现金 <b>'+money(cash)+'</b></span><span>固定开支 <b>'+money(rent())+'</b></span><span>可支出 <b>'+money(room)+'</b></span></div><div class="of-controls">'+control('limit','每日预算',budgets)+control('floor','现金预留',floats)+'</div><div class="of-used"><small>今日托管已花 '+money(o.spent)+'</small><span><i style="width:'+Math.min(100,100*o.spent/Math.max(1,limit))+'%"></i></span></div><div class="sub">'+tip+'</div></section>'
  }
  function ruleName(k,label,text){
   return k==='league'?['参赛与领奖','安排参赛厨师和菜品、领取经营奖励']:[label,text]

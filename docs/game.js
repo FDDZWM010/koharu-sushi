@@ -1,7 +1,7 @@
 'use strict';
 // A partial network response is not a corrupt save. Stop before attaching
 // pagehide, input or autosave listeners until every dependency is available.
-if(window.KoharuBoot?.stopped||typeof Build20==='undefined'||typeof Extend20==='undefined'||typeof Chef20==='undefined'||typeof Site20==='undefined'||typeof Icons20==='undefined'||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'||typeof Rank19==='undefined'||typeof Guest19==='undefined'||typeof Cash19==='undefined'||typeof Replay19==='undefined'||typeof Menu19==='undefined'){
+if(window.KoharuBoot?.stopped||typeof Economy21==='undefined'||typeof Build20==='undefined'||typeof Extend20==='undefined'||typeof Chef20==='undefined'||typeof Site20==='undefined'||typeof Icons20==='undefined'||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'||typeof Rank19==='undefined'||typeof Guest19==='undefined'||typeof Cash19==='undefined'||typeof Replay19==='undefined'||typeof Menu19==='undefined'){
  window.KoharuBoot?.failed();
  throw new Error('Incomplete game files')
 }
@@ -21,6 +21,9 @@ function save(){
 function valid(s){
  if(!s||!s.G||![4,5,6,7,8,9].includes(s.G.version)||!Array.isArray(s.guests)||s.guests.length>64||!Array.isArray(s.plates)||s.plates.length>320)return false;
  const g=s.G,ix=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
+ if(g.payable21!=null&&(!Number.isSafeInteger(g.payable21)||g.payable21<0))return false;
+ if(g.pricing21!=null&&g.pricing21!==true)return false;
+ if(g.stats?.exitPay21!=null&&(!Number.isSafeInteger(g.stats.exitPay21)||g.stats.exitPay21<0))return false;
  if(g.screenSupply20!=null&&(!Number.isSafeInteger(g.screenSupply20)||g.screenSupply20<0))return false;
  if(g.fish20!=null&&(!Number.isSafeInteger(g.fish20.period)||!ix(g.fish20.left,4)))return false;
  // Pre-release v4 saves predate the editable sign and separate curtain color.
@@ -81,9 +84,9 @@ function restore(s){
   resetCamera()
  }
  if(!G.street){freshStreet();G.guideOffer=true}
- Menu19.start(true);migrateParcels();onLevels(()=>{dockLegacyPosts();Cash19.init()})
+ Menu19.start(true);Economy21.migrate();migrateParcels();onLevels(()=>{dockLegacyPosts();Cash19.init()})
 }
-function startFresh(){floorNo=0;annex=[null];G=newShop();G.tokens18=0;G.lesson=0;G.gentle=true;G.version=6;G.career=careerStart(G);G.estate=actualEstate();initialService();Menu19.start();Cash19.init();Islands17.furnish(5);Menu19.layout(G.opening17);G.cash=500000;G.tokens18=0;setFloor();startCity();growthStart(G,true);simTime=0;belt=0;uid=0;startScene();resetCamera()}
+function startFresh(){floorNo=0;annex=[null];G=newShop();G.tokens18=0;G.lesson=0;G.gentle=true;G.version=6;G.career=careerStart(G);G.estate=actualEstate();initialService();Menu19.start();Cash19.init();Islands17.furnish(5);Menu19.layout(G.opening17);G.cash=Economy21.opening;G.pricing21=true;G.tokens18=0;setFloor();startCity();growthStart(G,true);simTime=0;belt=0;uid=0;startScene();resetCamera()}
 function spend(n){if(G.cash<n){toast('资金不足，还差 '+money(n-G.cash));return false}G.cash-=n;G.stats.invest+=n;return true}
 function bonus(n){G.cash+=n;G.stats.bonus+=n;sound('up');toast('奖励到账　+'+money(n))}
 function unlockAudio(){

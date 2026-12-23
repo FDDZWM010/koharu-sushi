@@ -20,7 +20,7 @@ function crewPage(keep=false){
   let lv=c.staff[i],full=chefLevel(i)>=100,blocked=c.trained[i]===G.day||campBusy(i);
   if(!lv)return '';
   let actions=(cookArea(i)>=0?btn('workpost:'+i,'站位','mint'):'')+hrLinks(i)+btn('chief:'+i,i===c.chief?'领班':'任领班','',i===c.chief||campAway(i))+btn('train:'+i,full?'已满级':campBusy(i)?'修行中':blocked?'今日已修':'进修 +'+craftStudyXP(i)+' · '+money(studyCost(i)),'mint',full||blocked);
-  return '<div class="item chef">'+portrait(chefFace(i),56)+'<div class="fill"><b>'+h.name+(staffFloor(i)>=0?' <em class="tag">'+floorNameFor(i)+'</em>':'')+'　'+stars(lv||h.rank)+'</b><div class="sub">'+(lv?titles[lv]+' · '+bases[h.special]:h.title+' · '+bases[h.special])+'</div><div class="sub">'+chefSummary(i)+'</div>'+chefProgress(i)+traitLine(i)+campSummary(i)+'</div><div class="wrap">'+actions+'</div></div>'
+  return '<div class="item chef">'+portrait(chefFace(i),56)+'<div class="fill"><b>'+h.name+(staffFloor(i)>=0?' <em class="tag">'+floorNameFor(i)+'</em>':'')+'　'+stars(lv||h.rank)+' · 日薪 '+money(Economy21.wage(lv))+'</b><div class="sub">'+(lv?titles[lv]+' · '+bases[h.special]:h.title+' · '+bases[h.special])+'</div><div class="sub">'+chefSummary(i)+'</div>'+chefProgress(i)+traitLine(i)+campSummary(i)+'</div><div class="wrap">'+actions+'</div></div>'
  }).join('');
  panel('crew','职人名册','badge,staff',a,false,keep)
 }

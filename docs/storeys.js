@@ -37,7 +37,7 @@ function towerInfo(i){
  const a=atLevel(i),stats=a.service.areas;
  return {area:areaOf(a.estate.bounds),seats:a.fp.places.length,occupied:a.guests.filter(v=>!v.queued&&v.state!=='out'&&!Register18.active(v)).length,
   orders:stats.reduce((n,x)=>n+x.plates,0),sales:stats.reduce((n,x)=>n+x.sales,0),crew:a.estate.zones.flatMap(z=>z.crew),
-  zones:a.estate.zones.length,rent:floorRent(a.estate.bounds,a.seatCount)+seatFee19()*a.fp.places.length+Cash19.fees(a).total,theme:a.theme}
+  zones:a.estate.zones.length,rent:Economy21.local(a),theme:a.theme}
 }
 function towerGo(i){
  if(!Number.isInteger(i)||i<0||i>=towerCount()||G.pending)return false;
@@ -93,7 +93,7 @@ function towerDonor(){
  }).sort((a,b)=>Number(staffFloor(a)>=0)-Number(staffFloor(b)>=0)||G.career.staff[b]-G.career.staff[a])[0]
 }
 function towerQuote(){
- const two=towerCount()===1,lv=two?9:35,sales=two?1250000:8500000,cost=furnishCost(two?320000:1250000);
+ const {lv,sales,price}=Economy21.towers[Math.min(2,towerCount())],cost=furnishCost(price);
  const donor=towerDonor(),needChef=donor==null;
  const why=towerCount()>=3?'已经达到三层上限':level()<lv?'店铺等级需达到 Lv.'+lv:G.career.sales<sales?'累计营业额还差 '+money(sales-G.career.sales):needChef?'请招募一位会做在售菜的厨师，或等待订单送达':G.cash<cost?'资金还差 '+money(cost-G.cash):'';
  return {lv,sales,cost,needChef,donor,why,can:!why}
@@ -112,17 +112,12 @@ function towerBuild(){
   service:{areas:dailyAreas(),tickets:[],recent:[],serial:0,policy:'auto',servers:1,licenses:[1,1,1,1]},guests:[],plates:[],belt:0,spawnIn:.15});
  G.builds++;swapLevel(idx);Cash19.init();serviceRefresh(true);if(officeRunning)swapLevel(origin);else towerGo(idx);sound('up');return true
 }
-const seatFee19=()=>G?.opening17>=3?200:20;
+const seatFee19=()=>150;
 function seatFees18(){
  let cost=0;for(let i=0;i<annex.length;i++)cost+=atLevel(i).fp.places.length*seatFee19();
  return cost
 }
-function buildingRent(){
- let v=0;for(let i=0;i<annex.length;i++){
-  const t=atLevel(i);v+=floorRent(t.estate.bounds,t.seatCount)+seatFee19()*t.fp.places.length+Cash19.fees(t).total
- }
- return v
-}
+function buildingRent(){return Economy21.daily().total}
 function levelReadyEverywhere(){return annex.every((a,i)=>levelCanServe(-1,i))}
 function floorNameFor(i){const j=staffFloor(i);return j<0?'待命':(j+1)+' 楼 · '+sectionName(atLevel(j).estate.zones.findIndex(z=>z.crew.includes(i)))}
 function towerHud(){

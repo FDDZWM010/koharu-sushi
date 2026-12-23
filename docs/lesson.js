@@ -32,7 +32,7 @@ function drawLesson(){
    copy='菜价 '+money(G.stats.sales)+'，小费和茶饮 '+money(G.stats.tips)+'，食材花了 '+money(G.stats.cost)+'。这次得到 '+(G.stats.tokens18||0)+' 枚寿司币。用它改善客席，集满三颗心还能留住常客。';
    action=next('看看自家的地皮','yard',icon('build',25));break;
   case 6:
-   title='从 B1 开始扩店';copy='整片街区有 16 块地。点「规划」可选左边 A1、右边 C1 或后方 B2。沿着自家土地一块块买，四个角都能到。';
+   title='从 B1 开始扩店';copy='全街区有 16 块地。首次扩建需要 Lv.'+landSteps[0].lv+'、累计菜款 '+money(landSteps[0].sales)+'，购地和施工共 '+money(landSteps[0].price+landSteps[0].cost)+'。先在店内加座、延长回转带，点余额看进度。';
    action=next(practiceReturn?'回到我的店':'半速开始营业','finish',icon('sun',25));break;
  }
  const paying=n===4&&guests.some(g=>g.id===0&&g.count);
@@ -78,7 +78,7 @@ function finishLesson(){
 }
 function lessonAction(op,i){
  const g=guests.find(g=>g.id===0);
- if(op==='layout'&&G.lesson===0&&Number.isInteger(i)&&i>=0&&i<=5){G.cash=i>=3?500000:8800;G.tokens18=i===3||i===4?10:0;Menu19.layout(i);return Islands17.choose(i)}
+ if(op==='layout'&&G.lesson===0&&Number.isInteger(i)&&i>=0&&i<=5){G.cash=Economy21.opening;G.tokens18=i===3||i===4?10:0;Menu19.layout(i);return Islands17.choose(i)}
  if(op==='skip'||op==='finish'&&G.lesson===6){finishLesson();return}
  if(G.lesson===0&&op==='open'&&[0,1,2].includes(i)){
   G.curtain=i;

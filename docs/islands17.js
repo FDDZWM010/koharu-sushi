@@ -123,10 +123,12 @@ const Rail17=(()=>{
  }
  function expire(p){
   const a=G.service.areas[p.zone],s=G.stats;
-  const charge=G.day===1?0:Math.min(Math.max(0,G.cash),Math.round(foodCost(p.r)*.3));
+  const charge=G.day===1?0:Math.round(foodCost(p.r)*.3);
+  const due=Math.max(0,charge-G.cash);
+  if(due){G.payable21=(G.payable21||0)+due;s.unpaidLoss21=(s.unpaidLoss21||0)+due}
   a.waste17=(a.waste17||0)+1;s.waste17=(s.waste17||0)+1;
   a.loss17=(a.loss17||0)+charge;s.loss17=(s.loss17||0)+charge;
-  s.cost+=charge;G.cash-=charge
+  s.cost+=charge;G.cash-=charge-due
  }
  function mini(i){
   const p=prefs(i),names=featured(i).map(r=>esc(r.name)).join('、'),st=G.service.areas[i];

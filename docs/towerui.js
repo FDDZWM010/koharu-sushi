@@ -112,7 +112,7 @@
   const b='<b>'+title(i)+' · '+esc(decor)+'</b>'+(current?'<span class="tag">当前楼层</span>':btn('tower:go:'+i,'切换至此层','mint'));
   return '<section class="tw-card'+(current?' tw-hot':'')+'"><div class="row">'+b+'</div>'+
    '<div class="tw-tally"><b>'+f.occupied+' / '+f.seats+' 席</b><span>'+f.orders+' 盘</span><b class="green">'+money(f.sales)+'</b></div>'+
-   '<div class="sub">'+f.area+' 格 · '+f.zones+' 条回路 · 日租 '+money(f.rent)+'</div>'+
+   '<div class="sub">'+f.area+' 格 · '+f.zones+' 条回路 · 本层开支 '+money(f.rent)+'</div>'+
    '<div class="row"><div class="tw-crew" title="'+esc(f.crew.map(k=>chefs[k].name).join('、'))+'">'+
    (f.crew.length?f.crew.slice(0,3).map(k=>portrait(chefFace(k),23)).join('')+(f.crew.length>3?' +'+(f.crew.length-3):''):'<span class="red">待派遣</span>')+'</div>'+
    '<div class="tw-links">'+btn('tower:crew:'+i,'派厨师')+btn('tower:design:'+i,'规划')+'</div></div></section>'
@@ -128,7 +128,7 @@
   const n=towerCount(),here=towerIndex(),floors=Array.from({length:n},(_,i)=>towerInfo(i));
   const sum=k=>floors.reduce((s,f)=>s+f[k],0);
   let a='<div class="tw-main"><div class="tw-sky"><canvas width="116" height="192" id="twDrawing" role="img" aria-label="寿司店立面图，已开业 '+n+' 层"></canvas></div>'+
-   '<div class="tw-summary">'+stat('开业楼层',n+' / 3')+stat('全店占座',sum('occupied')+' / '+sum('seats'))+stat('合计日租',money(sum('rent')))+'</div><div class="tw-deck">';
+   '<div class="tw-summary">'+stat('开业楼层',n+' / 3')+stat('全店占座',sum('occupied')+' / '+sum('seats'))+stat('全店日开支',money(rent()))+'</div><div class="tw-deck">';
   for(let i=2;i>=0;i--){
    if(i<n)a+=floorCard(i,floors[i],n,here);
    else if(i===n)a+=construction(i,towerQuote());
@@ -143,7 +143,7 @@
   const q=towerQuote();
   let a='<div class="box">'+icon('plan,land',48)+info('加盖'+title(i),'新增 '+areaOf(actualEstate().bounds)+' 格店面和一条独立回转带')+'</div>';
   a+='<div class="tw-bill">'+row('店铺等级',met(level()>=q.lv,'Lv.'+level()+' / Lv.'+q.lv))+row('累计营业额',met(G.career.sales>=q.sales,money(G.career.sales)+' / '+money(q.sales)))+row('现有资金',money(G.cash))+row('本次施工费',money(q.cost))+row('施工后余额',G.cash>=q.cost?money(G.cash-q.cost):met(false,'还差 '+money(q.cost-G.cash)))+'</div>';
-  a+='<div class="notice">新楼层每日租金、前台及 10 席维护约 '+money(floorRent(actualEstate().bounds,10)+seatFee19()*10+400+(G.opening17>=3?0:200))+'，并调入一名合格厨师。优先从待命席选择，人手不足时会从其他楼层调班。上层扩建范围受下层店面大小限制。</div>';
+  a+='<div class="notice">新楼层每日固定开支约 '+money(Economy21.newLevel())+'，并调入一名合格厨师。优先从待命席选择，人手不足时会从其他楼层调班。上层扩建范围受下层店面大小限制。</div>';
   if(!q.can)a+='<b class="red">'+esc(q.why||'还未达到施工条件')+'</b>';
   a+='<div class="wrap">'+btn('tower','返回楼层')+(q.needChef?btn('talent','去面试','mint'):'')+btn('tower:build:'+i,'确认加盖 '+money(q.cost),'primary',!q.can)+'</div>';
   panel('tower','施工确认','plan,land',a,true)

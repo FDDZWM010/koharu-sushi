@@ -28,7 +28,7 @@ const Menu19=(()=>{
   const rs=g.recipes.filter(r=>r?.extra>=5),bag=g.tools19;
   if(!rs.length)return bag===undefined;
   return rs.length===list.length&&new Set(rs.map(r=>r.extra)).size===list.length&&counts(bag,tools.length,99)&&
-   rs.every(r=>valid(r)&&counts(r.uses19,tools.length,10)&&(r.auto19===undefined||r.auto19===true)&&r.cost===get(r.extra).cost&&r.fair===get(r.extra).price*100)
+   rs.every(r=>valid(r)&&counts(r.uses19,tools.length,10)&&(r.auto19===undefined||r.auto19===true)&&((r.cost===Economy21.menu(r.extra).cost&&r.fair===Economy21.menu(r.extra).fair)||(!g.pricing21&&r.cost===get(r.extra).cost&&r.fair===Economy21.menu(r.extra).previous)))
  }
  const market=r=>r.extra<5||[5,6,8].includes(r.extra);
  const quarters=r=>[['春','冬'],['春','夏'],['夏']][[5,6,8].indexOf(r.extra)]||[];
@@ -72,8 +72,8 @@ const Menu19=(()=>{
   if(G.tools19)return;
   G.tools19=[2,2,0];
   for(const d of list){
-   const r={fish:d.fish,base:d.base,extra:d.extra,name:d.name,price:d.price*100,fair:d.price*100,
-    cost:d.cost,uses19:[0,0,0],active:false,mode:2,sales:0};
+   const r={fish:d.fish,base:d.base,extra:d.extra,name:d.name,price:Economy21.menu(d.extra).fair,fair:Economy21.menu(d.extra).fair,
+    cost:Economy21.menu(d.extra).cost,uses19:[0,0,0],active:false,mode:2,sales:0};
    refresh(r);G.recipes.push(r)
   }
   if(!legacy)layout(0)
@@ -82,7 +82,7 @@ const Menu19=(()=>{
   const n=G.recipes.filter(r=>r.extra>=5&&r.active).length;
   return '<div class="row m19mini">'+food(get(10),42)+info('开店料理 · 六品','在售 '+n+' 道 · 强化道具 '+(G.tools19||[]).reduce((a,b)=>a+b,0)+' 件')+btn('menu19','料理一览','mint')+btn('menu19:recommend','推荐')+'</div>'
  }
- const price=r=>Number((r.price/100).toFixed(2))+'G';
+ const price=r=>money(r.price);
  const status=r=>r?.active?serviceModes[r.mode]:'未上架';
  const side=(left,lt,right='close')=>'<div class="m19bar"><button data-go="'+left+'">'+lt+'</button><button data-go="'+right+'">返回</button></div>';
  const hand='<i class="m19hand" aria-hidden="true"></i>';
@@ -202,7 +202,7 @@ const Menu19=(()=>{
   const r=find(e),d=get(e),q=quarters(d),g=stats(r).flavor,p=price(r);
   const prev=e===5?10:e-1,next=e===10?5:e+1;
   const meter=(name,value,percent)=>'<div class="m19val"><span>'+name+'</span><b>'+value+'</b><i><s style="width:'+Math.min(100,percent)+'%"></s></i></div>';
-  const view='<div class="m19stats"><div class="m19art"><canvas id="m19display" width="180" height="160" tabindex="0" aria-label="'+d.name+'模型，拖动或按左右键旋转"></canvas></div><div>'+meter('美味度',g,g*5)+meter('价格',p,parseFloat(p)*2.5)+'</div></div>';
+  const view='<div class="m19stats"><div class="m19art"><canvas id="m19display" width="180" height="160" tabindex="0" aria-label="'+d.name+'模型，拖动或按左右键旋转"></canvas></div><div>'+meter('美味度',g,g*5)+meter('价格',p,r.price/40)+'</div></div>';
   if(retro()&&!manage){
    const kind=['鸡蛋','甜虾','色拉','黄瓜','葫芦干','橙汁'][e-5];
    const controls='<div class="m19arrows"><button data-go="menu19:show:'+prev+'" aria-label="上一道">◀</button><button data-go="menu19:show:'+next+'" aria-label="下一道">▶</button></div>';
@@ -213,10 +213,10 @@ const Menu19=(()=>{
   }
   const head='<div class="m19pick">'+btn('menu19:show:'+prev,'◀')+'<b>选择料理　'+(e-4)+' / 6</b>'+btn('menu19:show:'+next,'▶')+'</div>';
   const card='<article class="m19card"><div class="row"><b>'+esc(r.name)+'</b><span>料理复杂度　<strong>D</strong></span></div>'+view+
-   '<div class="m19seasons">时鲜 '+seasons.map(s=>'<b class="'+(q.includes(s)?'m19fresh':'')+'">'+s+'</b>').join('')+'<small>'+(q.length?(inSeason(d)?'当季小费 +¥12':'非当季'):'全年供应')+'</small></div>'+
+   '<div class="m19seasons">时鲜 '+seasons.map(s=>'<b class="'+(q.includes(s)?'m19fresh':'')+'">'+s+'</b>').join('')+'<small>'+(q.length?(inSeason(d)?'当季小费 +'+money(12):'非当季'):'全年供应')+'</small></div>'+
    '<div class="sub">'+d.blurb+'</div></article>';
   const full=!r.active&&active().length>=maxDishes();
-  const controls='<div class="row">'+info('风味 '+r.taste+' · 已售 '+r.sales+' 盘','当前 '+status(r)+' · 成本 '+money(foodCost(r)))+
+  const controls='<div class="row">'+info('风味 '+r.taste+' · 已售 '+r.sales+' 盘','当前 '+status(r)+' · 今日成本 '+money(foodCost(r))+' · 每盘毛利 '+money(r.price-foodCost(r)))+
     btn('edit:'+G.recipes.indexOf(r),'改价')+(full?btn('menu','换菜'):btn('menu19:toggle:'+e,r.active?'下架':'上架','mint'))+'</div>'+
     '<div class="m19modes">'+serviceModes.map((t,k)=>btn('menu19:mode:'+e+':'+k,t,r.mode===k?'mint':'')).join('')+'</div>';
   panel('menu19','料理信息','menu',head+card+controls+'<div class="row">'+btn('menu19','料理一览')+btn('menu19:tools:'+e,'强化'+d.name,'primary')+'</div>',true);
