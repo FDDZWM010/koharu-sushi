@@ -64,6 +64,30 @@
   const d=size/n;
   for(const [a,b,w,h] of casts.get(char))B.box(x+(a+w*.5-n*.5)*d,y+(n*.5-b-h*.5)*d,z,w*d,h*d,.019,color)
  }
+ // Fine, offset courses of cedar over a continuous recessed base. The seams
+ // and individual grain marks follow the wood through every camera angle.
+ function cedarFloor(B,w,h){
+  const shades=['#ffb263','#ffae61','#ffab59','#ffb867','#ffb15b','#ffb461'];
+  const n=Math.round(h*6),d=h/n;
+  B.box(w*.5,-.063,h*.5,w,.123,h,'#e38c4b');
+  const strip=(a,b,z1,z2,y,col)=>B.quad([a,y,z1],[a,y,z2],[b,y,z2],[b,y,z1],col);
+  let seed=7303;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<n;i++){
+   const z=i*d;
+   for(let a=0;a<w;){
+    let len=a===0?.52+rand()*1.58:1.38+rand()*1.03;
+    if(a+len+.46>w)len=w-a;
+    const left=a+.007,right=a+len-.007;
+    strip(left,right,z+.007,z+d-.007,0,shades[Math.floor(rand()*6)]);
+    strip(left,right,z+.007,z+.025,.001,'#ffc374');
+    const u=left+len*(.05+.21*rand()),v=u+len*(.28+.36*rand());
+    const t=z+.044+rand()*.071;
+    strip(u,v,t,t+.014,.001,rand()<.33?'#ffce7d':'#f5974f');
+    a+=len
+   }
+  }
+ }
  function floorboards(B,P,w,h){
   const n=Math.max(1,Math.round(h*2)),depth=h/n;
   B.box(w/2,-.09,h/2,w,.122,h,P.beam);
@@ -329,7 +353,8 @@
  globalThis.modelRoom=function(B,scene,{x,z,w=16,h=16,edges=15,entry=false,over=true,quarter=0}){
   const P=palettes[scene.theme]||palettes[0],key='koharu.'+palettes.indexOf(P)+'.';
   B.at(x,0,z,0,()=>{
-   B.cache(key+'boards.'+w+'.'+h,()=>floorboards(B,P,w,h));
+   const fine=replayLayout19()&&P===palettes[0];
+   B.cache(key+'boards.'+w+'.'+h+'.'+fine,()=>fine?cedarFloor(B,w,h):floorboards(B,P,w,h));
    if(!over)B.cache(key+'ceiling.'+w+'.'+h,()=>ceiling(B,w,h,P));
    for(const [bit,a,b,yaw,len,side] of [[1,0,0,0,w,0],[2,w,0,-pi/2,h,1],[4,w,h,pi,w,2],[8,0,h,pi/2,h,3]]){
     if(!(edges&bit))continue;

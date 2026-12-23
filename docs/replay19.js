@@ -6,7 +6,7 @@ const Replay19=(()=>{
   ['料理','food,0,0,0',[['料理一览','menu19'],['店内菜单','menu'],['研发寿司','cook'],['职人试作','lab18'],['出餐调度','station'],['单点配送','orders']]],
   ['购买','coin',[['料理道具','menu19:tools:6'],['寿司食材','market:shop'],['客席道具','seat18'],['候位设施','build:4'],['当季渔获','market:season']]],
   ['顾问室','badge,advisor',[['聘请顾问','advisors'],['委托管理','office'],['职人面试','talent'],['厨师修行','camp']]],
-  ['经营','ledger',[['推荐','menu19:recommend'],['竞赛','league'],['师傅管理','crew'],['收银台','cash19'],['全国寿司排名','rank19'],['宣传','buzz:ad'],['招揽客人','call']]],
+  ['经营','ledger',[['推荐','menu19:recommend'],['竞赛','league'],['师傅管理','crew'],['收银台','cash19'],['全国寿司排名','rank19'],['宣传','buzz:ad'],['招揽客人','call'],['扩大店面','planner:land'],['店铺设置','build:1']]],
   ['信息','book',[['顾客图鉴','guests'],['四季手帐','almanac18'],['营业账本','ledger'],['人气评价','press'],['店铺成长','growth'],['经营目标','quest']]],
   ['系统','plan,map',[['游戏设置','settings'],['旋转镜头','camera:pan'],['重置角度','camera:home'],['全景切换','lens'],['店内漫步','view'],['观察师傅','camera:watch'],['展开工具栏','tools19']]]
  ];
@@ -76,6 +76,7 @@ const Replay19=(()=>{
   put('r19Save',open?'工具栏':'保存')
  }
  function choices(i){
+  if(i===0){show(false);action('construct19');return}
   const col=$('r19Choices'),same=!col.hidden&&col.dataset.cat===String(i);
   col.dataset.cat=String(i);col.hidden=same;
   for(const b of shell.querySelectorAll('button[data-cat]'))b.setAttribute('aria-expanded',String(!same&&+b.dataset.cat===i));
@@ -100,7 +101,7 @@ const Replay19=(()=>{
   const visible=replayLayout19()&&!G.pending&&!placement&&!inLesson();
   if(!visible&&!shell)return;
   if(!shell)init();
-  const compact=visible&&!G.expanded19&&!view3&&orbit.on;
+  const compact=visible&&(!G.expanded19||Build20.active())&&!view3&&orbit.on;
   document.body.classList.toggle('replay19',compact);
   $('r19Return').hidden=!visible||compact;
   shell.hidden=!compact;
@@ -204,9 +205,9 @@ const Replay19=(()=>{
  function partition(B,p,all){
   const {x,z,type}=p,screen=type==='screen';
   const neighbor=(dx,dz)=>all.some(v=>v.type===type&&v.x===x+dx&&v.z===z+dz);
-  const along=neighbor(0,1)||neighbor(0,-1);
+  const along=p.turn!=null?!!(p.turn%2):neighbor(0,1)||neighbor(0,-1);
   const cap=along?!neighbor(0,-1):!neighbor(1,0);
-  B.at(x,0,z,along?Math.PI/2:0,()=>B.cache('r19:'+type+':'+cap,()=>{
+  B.at(x,0,z,p.turn!=null?p.turn*Math.PI/2:along?Math.PI/2:0,()=>B.cache('r19:'+type+':'+cap,()=>{
    B.shade(0,0,0,.61,screen?.11:.24,.2);
    if(screen){
     const frame='#774831',light='#d39952',paper='#fff0bc';

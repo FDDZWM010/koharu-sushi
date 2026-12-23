@@ -4,7 +4,9 @@
 const loungeCatalog={
  catcafe:{title:'猫咪咖啡屋',price:12800,earn:240,rest:5,duration:8,doing:'陪猫咪晒太阳',says:'那只小橘猫把尾巴绕在我的鞋带上了。',fans:[0,2,6,8,12,17,19]},
  play:{title:'儿童游乐区',price:8600,earn:100,rest:9,duration:7,doing:'玩彩虹滑梯',says:'滑梯底下还有藏起来的小鱼！',fans:[0,3,4,5,10,14,23]},
- soda:{title:'汽水自贩机',price:2650,earn:120,rest:4,duration:5,doing:'挑选一罐汽水',says:'开罐时的气泡声，听着就很清爽。',fans:[0,4,5,7,10,15,18,22,23]},
+ soda:{title:'汽水自贩机',price:2650,get earn(){return replayLayout19()?1200:120},rest:4,duration:5,doing:'挑选一罐汽水',says:'开罐时的气泡声，听着就很清爽。',fans:[0,4,5,7,10,15,18,22,23]},
+ archive:{title:'鱼类资料馆',price:50000,earn:260,rest:9,duration:8,doing:'翻阅鱼类图鉴',says:'原来鲣鱼春天和秋天的味道不一样！',fans:[0,2,6,10,12,13,21]},
+ salad:{title:'自助色拉吧',price:30000,earn:300,rest:5,duration:6,doing:'拌一碗时蔬色拉',says:'脆黄瓜配上芝麻酱，真想再盛一碗。',fans:[3,5,8,14,15,18,20]},
  bench:{title:'候位长椅',price:1250,earn:0,rest:5,duration:3,doing:'坐下歇脚',says:'刚好能从这里看见师傅捏寿司。',fans:[1,6,13,16,20]},
  library:{title:'街角书架',price:2400,earn:0,rest:9,duration:5,doing:'翻阅漫画',says:'这本漫画正好到了我最喜欢的那一话。',fans:[0,2,6,7,10,21]},
  nails:{title:'美甲小铺',price:7900,earn:200,rest:3,duration:8,doing:'挑选美甲图案',says:'想要樱花粉，再点一颗小星星。',fans:[8,9,12,15,18,22]},
@@ -14,6 +16,9 @@ const loungeCatalog={
  game:{title:'像素街机',price:5800,earn:140,rest:6,duration:6,doing:'挑战街机纪录',says:'还差两百分就打破店内纪录啦。',fans:[4,5,7,10,15,17,22,23]}
 };
 const loungePairs=[
+ ['archive','salad','海陆食育'],
+ ['archive','library','海洋阅览室'],
+ ['salad','soda','轻食套餐'],
  ['catcafe','library','猫与漫画'],
  ['play','origami','亲子手作'],
  ['bench','snack','团子茶歇'],
@@ -25,11 +30,18 @@ const loungePairs=[
 const sodaFlavors=['樱桃','蜜瓜','葡萄','柚子'],sodaColors=['#ed5d7f','#63c977','#9253be','#ffb036'];
 const sodaSeason=()=>seasons.indexOf(season()),sodaPick=()=>G.lounge.flavor??1;
 const sodaValid=n=>Number.isInteger(n)&&n>=0&&n<4;
+const loungeBuilding=i=>globalThis.Site20?.left(i)||0;
+const loungeSeated=type=>type==='archive'||type==='salad';
 function sodaFront(slot){
  const s=slots[slot];if(!s)return null;
  for(const [dx,dz] of (G.opening17===5&&s.x===5.5?[[1,0],[0,1],[-1,0],[0,-1]]:[[0,1],[1,0],[-1,0],[0,-1]])){
   const k=at(s.x-.5+dx,s.z-.5+dz);
-  if(!furnishDoor(s.x-.5+dx,s.z-.5+dz)&&floorPlan.from.has(k))return {dest:k,angle:Math.atan2(dx,dz)}
+  if(furnishDoor(s.x-.5+dx,s.z-.5+dz)||!floorPlan.from.has(k))continue;
+  const fallback=Math.atan2(dx,dz),angle=typeof Build20==='undefined'?fallback:Build20.angle(slot,fallback);
+  const x=s.x-.5+Math.round(Math.sin(angle)),z=s.z-.5+Math.round(Math.cos(angle)),dest=at(x,z);
+  if(!furnishDoor(x,z)&&floorPlan.from.has(dest))return {angle,dest};
+  // Keep the register reachable if a legacy layout points it into a wall.
+  return G.props[slot]==='till'?{angle:fallback,dest:k}:null
  }
  return null
 }
@@ -39,12 +51,15 @@ function sodaSale(i){
 }
 function sodaMenu(i){
  const l=G.lounge,f=sodaPick(),seasonal=sodaSeason();
- return '<div class="notice"><b>本层主推 · '+sodaFlavors[f]+'汽水</b><p>累计售出 '+(l.records.soda||0)+' 罐，收入 '+money(l.sodaSales||0)+'。'+season()+'季主推'+sodaFlavors[seasonal]+'每罐多收 ¥30。喝到偏爱口味的客人多等 3 秒。</p>'+
+ return '<div class="notice"><b>本层主推 · '+sodaFlavors[f]+'汽水</b><p>累计售出 '+(l.records.soda||0)+' 罐，收入 '+money(l.sodaSales||0)+'。'+season()+'季主推'+sodaFlavors[seasonal]+'每罐多收 '+money(30)+'。喝到偏爱口味的客人多等 3 秒。</p>'+
   '<div class="wrap">'+sodaFlavors.map((name,k)=>btn('loungeSoda:'+i+':'+k,name+(k===seasonal?' · 当季':''),k===f?'mint':'',k===f)).join('')+'</div><small>更换主推口味从下一张候位券生效。</small></div>'
 }
 const isLounge=type=>Object.hasOwn(loungeCatalog,type);
 for(const [k,f] of Object.entries(loungeCatalog)){
- facilities[k]=[f.title,f.price,(f.earn?'每次 '+money(f.earn):'免费体验')+' · 等餐耐心 +'+f.rest+' 秒'];
+ const item=facilities[k]=[f.title,f.price];
+ // The shop's display currency is decided only after loading a save.
+ Object.defineProperty(item,2,{enumerable:true,configurable:true,get:()=>
+  (f.earn?'每次 '+money(f.earn):'免费体验')+' · 等餐耐心 +'+f.rest+' 秒'})
 }
 function loungeStart(){
  return {queue:[],next:1,seq:0,focus:-1,uses:0,records:{},closed:[]}
@@ -57,6 +72,7 @@ function validLounge(g){
     !l.records||typeof l.records!=='object'||Array.isArray(l.records))return false;
  if(l.flavor!==undefined&&!sodaValid(l.flavor)||l.sodaSales!==undefined&&(!Number.isSafeInteger(l.sodaSales)||l.sodaSales<0))return false;
  const slot=i=>Number.isInteger(i)&&i>=0&&i<fixtures(g.estate.bounds).length;
+ if(globalThis.Site20&&!Site20.valid(g))return false;
  if(!l.closed.every(slot)||(l.focus!==-1&&!slot(l.focus)))return false;
  if(!Object.entries(l.records).every(([type,n])=>isLounge(type)&&Number.isSafeInteger(n)&&n>=0))return false;
  const ids=new Set(),taken=new Set();
@@ -72,10 +88,12 @@ function validLounge(g){
 }
 function loungeIds(){return G.lounge.queue.map(v=>v.id)}
 function loungeGuest(uid){return G.lounge.queue.find(v=>v.uid===uid)}
-function loungeStations(){return Object.keys(G.props).map(Number).filter(i=>isLounge(G.props[i])&&slots[i])}
+function loungeStations(includeSites=false){
+ return Object.keys(G.props).map(Number).filter(i=>isLounge(G.props[i])&&slots[i]&&(includeSites||!loungeBuilding(i)))
+}
 function loungePair(i){
  const type=G.props[i],l=G.lounge;
- if(l.closed.includes(i))return null;
+ if(l.closed.includes(i)||loungeBuilding(i))return null;
  for(const pair of loungePairs){
   const [a,b]=pair,other=a===type?b:b===type?a:null;
   if(!other)continue;
@@ -86,8 +104,8 @@ function loungePair(i){
 // Select a public tile beside this bay. A new conveyor may isolate a bay, in
 // which case the manager sees a warning instead of an NPC crossing the counter.
 function loungeTarget(i,busy=new Set()){
- const s=slots[i];if(!s)return null;
- if(G.props[i]==='soda'){
+ const s=slots[i];if(!s||loungeBuilding(i))return null;
+ if(G.props[i]==='soda'||loungeSeated(G.props[i])){
   const k=sodaFront(i)?.dest;return k!==undefined&&!busy.has(k)?k:null
  }
  if(G.estate.bounds.furniture){
@@ -109,6 +127,8 @@ function loungeWalk(v,dest){
 }
 function loungeReset(){
  const l=G.lounge;if(!l)return;
+ // A refund in the older management page also frees the construction bay.
+ globalThis.Site20?.tick();
  const possible=loungeStations(),busy=new Set();
  l.closed=l.closed.filter(i=>possible.includes(i));
  if(!possible.includes(l.focus))l.focus=-1;
@@ -173,6 +193,7 @@ function loungeComplete(v){
  spawnIn=Math.min(spawnIn,.7);
 }
 function loungeTick(dt){
+ globalThis.Site20?.tick();
  const l=G.lounge;
  l.next-=dt;
  if(l.next<=0&&G.elapsed<DAY-30){
@@ -197,6 +218,16 @@ function loungeTick(dt){
 }
 function loungePeople(){
  return G.lounge.queue.map(v=>{
+  if(loungeSeated(v.type)&&!v.path.length){
+   const q=v.ready?1:1-v.left/v.duration,s=slots[v.slot],dx=v.x-s.x,dz=v.z-s.z;
+   // Follow the same rotated axes as the physical platform seat in props3.
+   const [across,out]=v.type==='archive'?[.16,.32]:[.22,.33];
+   const seated=q>=.15&&q<=.86,t=Math.min(1,q/.15,(1-q)/.14),step=t*t*(3-2*t);
+   const forward=1+(out-.027-1)*step+(seated?.065:0);
+   return {uid:v.uid,id:v.id,leisure:true,dir:v.dir,
+    x:s.x+dx*forward+dz*step*across,z:s.z+dz*forward-dx*step*across,
+    act:seated?'sit':v.ready?'idle':'walk',lounge20:seated?v.type:null,stage20:(q-.15)/.71}
+  }
   if(v.type==='soda'&&!v.path.length){
    const q=v.ready?1:1-v.left/v.duration;
    const t=Math.min(1,q/.15,(1-q)/.11),step=.31*t*t*(3-2*t),s=slots[v.slot];
@@ -247,13 +278,20 @@ function loungeClose(){
  G.lounge.queue=[];G.lounge.next=1;G.lounge.uses=0
 }
 
-const loungeGifts={soda:'送一根彩色吸管',catcafe:'递逗猫棒',play:'送星星贴纸',bench:'送一把团扇',library:'送手作书签',nails:'挑一枚亮片',chess:'给一步提示',snack:'配一碟抹茶粉',origami:'送一张和纸',game:'送一次续关'};
+const loungeGifts={archive:'送一枚小鱼书签',salad:'添一勺芝麻酱',soda:'送一根彩色吸管',catcafe:'递逗猫棒',play:'送星星贴纸',bench:'送一把团扇',library:'送手作书签',nails:'挑一枚亮片',chess:'给一步提示',snack:'配一碟抹茶粉',origami:'送一张和纸',game:'送一次续关'};
 function loungeStatus(v){
  if(v.path.length)return '正在前往'+facilities[v.type][0];
  if(v.ready)return '等候入座 · '+Math.floor(v.delay)+' 秒';
  if(v.type==='soda'){
   const q=1-v.left/v.duration;
   return (q<.3?'投币选购':q<.57?'取出':'品尝')+sodaFlavors[v.flavor]+'汽水 · '+Math.ceil(v.left)+' 秒'
+ }
+ if(loungeSeated(v.type)){
+  const q=1-v.left/v.duration,reading=v.type==='archive';
+  const doing=q<.15?'拉椅入座':q>.86?'整理桌面':reading?
+   (q<.44?'查找鱼类图鉴':q<.68?'翻看鱼的插画':'对照鱼类标本'):
+   (q<.44?'挑选时蔬':q<.62?'拌匀色拉':'品尝色拉');
+  return doing+' · 还需 '+Math.ceil(v.left)+' 秒'
  }
  return loungeCatalog[v.type].doing+' · 还需 '+Math.ceil(v.left)+' 秒'
 }
@@ -269,7 +307,7 @@ function loungeVisitorCard(v){
  panel('loungeGuest','候位中的街坊','guests',card,true)
 }
 function loungeCard(type){
- const f=loungeCatalog[type],cost=furnishCost(f.price),on=loungeStations().filter(i=>G.props[i]===type);
+ const f=loungeCatalog[type],cost=furnishCost(f.price),on=loungeStations(true).filter(i=>G.props[i]===type);
  const full=Object.keys(G.props).length>=slots.length;
  const detail=f.earn?'新设 '+money(f.earn)+'/次':'免费体验';
  return '<article class="lg-card lg-'+type+'"><button type="button" class="lg-image" data-go="showroom:'+type+'" aria-label="查看'+f.title+'详情">'+prop(type,44)+'</button><div class="lg-body">'+
@@ -280,9 +318,9 @@ function loungeCard(type){
 }
 function loungeStatusRow(i){
  const type=G.props[i],l=G.lounge,v=l.queue.find(v=>v.slot===i),closed=l.closed.includes(i);
- const state=v?neighbours[v.id]+' · '+loungeStatus(v):closed?'暂停接待':loungeTarget(i)===null?'过道受阻，请移动设施':'空闲中';
+ const state=loungeBuilding(i)?'施工中 · 还需 '+Math.ceil(loungeBuilding(i))+' 秒':v?neighbours[v.id]+' · '+loungeStatus(v):closed?'暂停接待':loungeTarget(i)===null?'过道受阻，请移动设施':'空闲中';
  const pair=loungePair(i);
- return '<div class="item lg-station">'+prop(type,42)+info(facilities[type][0]+' <small>'+loungeSlot(i)+'</small>'+(l.focus===i?' <em class="tag">推荐</em>':''),loungeSpec18(i)+'<br>'+state+(pair?'<br><span class="green">'+pair[2]+' · 体验 +¥40</span>':''))+
+ return '<div class="item lg-station">'+prop(type,42)+info(facilities[type][0]+' <small>'+loungeSlot(i)+'</small>'+(l.focus===i?' <em class="tag">推荐</em>':''),loungeSpec18(i)+'<br>'+state+(pair?'<br><span class="green">'+pair[2]+' · 体验 +'+money(40)+'</span>':''))+
   btn('loungeSpot:'+i,'管理','mint')+'</div>'
 }
 function loungeSlot(i){
@@ -295,6 +333,12 @@ function loungeSpec18(i){
 function loungeStationPage(i,keep=false){
  if(!isLounge(G.props[i])||!slots[i])return loungePage();
  const type=G.props[i],f=loungeCatalog[type],l=G.lounge,v=l.queue.find(v=>v.slot===i);
+ if(loungeBuilding(i)){
+  const body='<div class="box">'+prop(type,54)+info(f.title+' · '+loungeSlot(i),'施工中 · 还需 '+Math.ceil(loungeBuilding(i))+' 秒')+'</div>'+
+   '<div class="notice">恢复营业后继续施工，完工后自动开放。</div>'+
+   '<div class="wrap">'+btn('close','返回营业','mint')+btn('sell:'+i,'回收')+'</div>';
+  return panel('loungeSpot','设施施工','build',body,true,keep)
+ }
  const pair=loungePair(i),closed=l.closed.includes(i),active=l.focus===i;
  const partners=loungePairs.filter(p=>p.includes(type)).map(([a,b])=>facilities[a===type?b:a][0]);
  const q=Seats18.facility(i),fee=q.price+(pair?40:0)+(type==='soda'&&sodaPick()===sodaSeason()?30:0);
@@ -302,13 +346,13 @@ function loungeStationPage(i,keep=false){
   (type==='soda'?sodaMenu(i):'')+
   Seats18.fixtureTools(i)+
   (v?'<div class="item">'+portrait(v.id,41)+info(neighbours[v.id],loungeStatus(v))+btn('loungeGuest:'+v.uid,'招待','mint')+'</div>':'<div class="sub">'+(closed?'暂停接待新客。':loungeTarget(i)===null?'附近没有可达的过道，请移动设施。':'正在等下一位客人。')+'</div>')+
-  '<div class="notice">'+(pair?'<b class="green">'+pair[2]+' · 联动中</b><p>两处新接待的客人每次各多付 ¥40。</p>':'与'+partners.join('或')+'相距不超过 3 格且同时开放，新体验可多收 ¥40。')+'</div>'+
+  '<div class="notice">'+(pair?'<b class="green">'+pair[2]+' · 联动中</b><p>两处新接待的客人每次各多付 '+money(40)+'。</p>':'与'+partners.join('或')+'相距不超过 3 格且同时开放，新体验可多收 '+money(40)+'。')+'</div>'+
   '<div class="wrap">'+btn('loungeFocus:'+i,active?'取消推荐':'设为推荐',active?'':'mint',closed)+btn('loungeToggle:'+i,closed?'恢复接待':'暂停接待')+btn('move:'+i,'移动')+btn('sell:'+i,'回收')+'</div>'+
   '<div class="sub">推荐位获得 3 倍抽选权重，同一时间可推荐一处。暂停只影响新客。</div>'+btn('lounge:manage','返回设施管理');
  panel('loungeSpot','休闲设施','build',body,true,keep)
 }
 function loungePage(keep=false,tab='all'){
- const l=G.lounge,placed=loungeStations(),open=slots.length-Object.keys(G.props).length;
+ const l=G.lounge,placed=loungeStations(true),open=slots.length-Object.keys(G.props).length;
  const tabs=[['all','布置'],['manage','管理 '+placed.length],['queue','候位 '+l.queue.length]];
  let body='<div class="lg-wrap"><div class="lg-tabs">'+tabs.map(([k,n])=>btn('lounge:'+k,n,tab===k?'mint':'')).join('')+'<b>'+money(G.cash)+'</b></div>'+
   '<div class="lg-overview"><span>今日体验 <b>'+l.uses+' 次</b></span><span>收入 <b>'+money(G.stats.leisure||0)+'</b></span><span>空位 <b>'+open+' 个</b></span></div>';
@@ -317,7 +361,7 @@ function loungePage(keep=false,tab='all'){
   '<div class="lg-list">'+['catcafe','play'].map(loungeCard).join('')+'</div>'+
   '<div class="lg-caption"><b>候位区</b><small>体验结束后自动入席</small></div>'+
   '<div class="lg-list">'+Object.keys(loungeCatalog).slice(2).map(loungeCard).join('')+'</div>'+
-  '<div class="notice lg-pairs"><b>邻近搭配</b><div class="sub">以下组合相距不超过 3 格，两边每次体验各加收 ¥40，单次不叠加。</div>'+
+  '<div class="notice lg-pairs"><b>邻近搭配</b><div class="sub">以下组合相距不超过 3 格，两边每次体验各加收 '+money(40)+'，单次不叠加。</div>'+
   loungePairs.map(([a,b,pair])=>row(facilities[a][0]+' ＋ '+facilities[b][0],pair)).join('')+'</div>';
   if(!open)body+='<div class="row"><span class="sub">设施位已满，扩建或回收后再摆放。</span>'+btn('planner:land','扩建','mint')+'</div>'
  }else if(tab==='manage'){
@@ -339,14 +383,14 @@ function loungeAction(code){
   case 'loungeSpot':loungeStationPage(i);break;
   case 'loungeSoda':{
    const flavor=+code.split(':')[2];
-   if(G.props[i]!=='soda'||!sodaValid(flavor))break;
+   if(G.props[i]!=='soda'||loungeBuilding(i)||!sodaValid(flavor))break;
    l.flavor=flavor;loungeStationPage(i);sound('up');break
   }
   case 'loungeFocus':
-   if(!isLounge(G.props[i])||l.closed.includes(i))break;
+   if(!isLounge(G.props[i])||loungeBuilding(i)||l.closed.includes(i))break;
    l.focus=l.focus===i?-1:i;loungeStationPage(i);break;
   case 'loungeToggle':
-   if(!isLounge(G.props[i]))break;
+   if(!isLounge(G.props[i])||loungeBuilding(i))break;
    if(l.closed.includes(i)){l.closed=l.closed.filter(v=>v!==i);l.next=.5}
    else {l.closed.push(i);if(l.focus===i)l.focus=-1}
    loungeStationPage(i);break;

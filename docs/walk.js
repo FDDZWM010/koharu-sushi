@@ -121,7 +121,7 @@
     for(let z=over?-32:-16;z<=(over?80:-16);z+=16)for(let x=over?-48:-16;x<=(over?64:16);x+=16){
       if(built(x,z)||!inFrame(view,x,z,16,16,4.5))continue;
       if(!over&&x!==0)continue;
-      B.cache('garden:'+x+'/'+z+'/'+scene.night+'/'+quarter,()=>modelGarden(B,scene,{x,z,w:16,h:16,quarter}));
+      B.cache('garden:'+x+'/'+z+'/'+scene.night+'/'+quarter+'/'+replayLayout19(),()=>modelGarden(B,scene,{x,z,w:16,h:16,quarter}));
       gardenBreeze(live,view,scene,x,z,quarter)
     }
   }
@@ -173,7 +173,7 @@
     const quarter=typeof season==='function'&&typeof G!=='undefined'&&G?fastMax(0,'春夏秋冬'.indexOf(season())):0;
     const dividers19=replayLayout19()?props.filter(p=>p.type==='hedge'||p.type==='screen'):null;
     const garden19=G.opening17===5&&dividers19.filter(p=>p.type==='screen'&&p.x===4.5&&p.z<16).length===16;
-    const baseKey=[layoutKey,garden19,dividers19?.map(p=>[p.x,p.z,p.type])??'-',quarter,scene.theme,scene.night,scene.curtain,scene.shopName,
+    const baseKey=[layoutKey,garden19,dividers19?.map(p=>[p.x,p.z,p.type,p.turn])??'-',quarter,scene.theme,scene.night,scene.curtain,scene.shopName,
       staff.map(p=>[p.x,p.z,p.dir]),seatsKey,props.filter(p=>p.type==='stool').map(p=>[p.grade,p.dir]),!!close].join('|');
     architecture(A,B,view,scene,quarter);
     if(garden19&&!close){
@@ -202,13 +202,17 @@
         if(over)mark(x,.24,z,{uid:1150000,prop},.24);
         continue
       }
+      if(type!=='screen'&&type!=='hedge'&&globalThis.Site20?.draw(B,prop,t)){
+        if(over)mark(x,.4,z,{uid:1100000,prop});
+        continue
+      }
       if(dividers19&&(type==='screen'||type==='hedge')){
         if(!(garden19&&type==='screen'&&x===4.5&&z<16))Replay19.partition(A,prop,dividers19);
         if(over)mark(x,.4,z,{uid:1100000,prop});
         continue
       }
       const desk=type==='till'&&typeof Register18!=='undefined'?Register18.front(prop.slot):null;
-      const angle=desk?desk.angle:type==='soda'?(sodaFront(prop.slot)?.angle??0):!built(x,z-1)?0:!built(x,z+1)?PI:!built(x-1,z)?PI/2:!built(x+1,z)?-PI/2:0;
+      const angle=prop.turn!=null?prop.turn*PI/2:desk?desk.angle:['soda','archive','salad'].includes(type)?(sodaFront(prop.slot)?.angle??0):!built(x,z-1)?0:!built(x,z+1)?PI:!built(x-1,z)?PI/2:!built(x+1,z)?-PI/2:0;
       B.at(x,0,z,angle,()=>{
         if(type==='soda'&&G.opening17===5)Replay19.machine(B,prop,t);
         else modelProp(B,prop,t);

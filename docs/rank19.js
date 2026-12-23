@@ -77,26 +77,11 @@ const Rank19=(()=>{
  return {mini,valid,close,page}
 })();
 // The catalogue, planner and refund all read the same per-shop unit price.
-for(const [kind,unit] of Object.entries({lab18:250,arcade:300,tank:500})){
+for(const [kind,unit] of Object.entries({lab18:250,arcade:300,soda:100,tank:500,hedge:100,screen:180})){
  const f=facilities[kind],base=f[1];
  Object.defineProperty(f,1,{enumerable:true,configurable:true,get:()=>replayLayout19()?unit*100:base})
 }
 function construct19(code){
  if(!replayLayout19())return build(0);
- const [,group,key]=code.split(':'),tab=Number(group)||0;
- const sets=[
-  [['stool','旋转运输带','planner:belt'],['plan,grid','移动设施','build:2'],['shelf','厨房工位','workpost'],['lab18','寿司研究台'],['till','前台','move:'+Object.keys(G.props).find(k=>G.props[k]==='till')],['build','扩大店面','planner:land']],
-  [['soda','自动贩卖机'],['arcade','胶囊机器'],['tea','抹茶机'],['tank','水族箱'],['bench','候位长椅'],['snack','和菓子摊'],['library','街角书架'],['game','街机']],
-  [['hedge','矮篱花槽'],['screen','木格屏风'],['bamboo','青竹盆栽'],['sakura','八重樱'],['lamp','石灯笼'],['cat','招财猫'],['drum','祭典太鼓'],['build','店铺外观','build:1']]
- ];
- const list=sets[tab]||sets[0],sel=list[Number(key)]?Number(key):0;
- const [kind,label,go]=list[sel],doIt=go||'buy:'+kind;
- const cost=kind==='stool'?furnishCost(10000):!go?furnishCost(facilities[kind][1]):0;
- const tabs=['环境','设施','内饰'].map((n,i)=>'<button data-go="construct19:'+i+'" aria-pressed="'+(tab===i)+'">'+n+'</button>').join('');
- const cards=list.map(([k,name],i)=>{
-  const art=facilities[k]?prop(k,61):icon(k==='plan,grid'?'plan,map':k,49);
-  return '<button data-go="'+(i===sel?doIt:'construct19:'+tab+':'+i)+'" aria-label="'+name+'" aria-pressed="'+(i===sel)+'">'+art+(i===sel?'<i class="m19hand"></i>':'')+'</button>'
- }).join('');
- const details=kind==='till'?'cash19':kind==='stool'?'seat18':go||'showroom:'+kind;
- panel('construct19','建造','build','<section class="m19retro"><nav class="ct19tabs">'+tabs+'</nav><div class="ct19grid">'+cards+'</div><button class="ct19place" data-go="'+doIt+'">'+label+'　'+(cost?money(cost):'选择位置')+' ▶</button><div class="m19bar"><button data-go="'+details+'">详情</button><button data-go="close">返回</button></div></section>',true)
+ Build20.catalog(code)
 }

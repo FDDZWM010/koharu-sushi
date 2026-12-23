@@ -303,6 +303,35 @@
    })
   })
  }
+ function approach(B,col,q){
+  // Stone pavers, with a shallow recess for the joints in the mortar.
+  const stone=['#f5ebe1','#eee1d6','#e2d7cd','#e7dfd6','#ebe2d8'];
+  B.box(8,-.076,12.75,16,.144,6.5,'#b3a79f');
+  const rows=32,step=6.5/rows,cols=38;
+  for(let i=0;i<rows;i++){
+   const s=9.5+i*step+.012,t=s+step-.024;
+   for(let j=0;j<cols+(i&1);j++){
+    const l=(j-(i&1)*.5)*16/cols;
+    const a=Math.max(0,l)+.012,b=Math.min(16,l+16/cols)-.012;
+    B.quad([a,0,s],[a,0,t],[b,0,t],[b,0,s],stone[(j*7+i*3+i*j)%5])
+   }
+  }
+  if(col!==0)return;
+  // Keep the 3.8-unit entrance, the ramp and both pedestrian lanes clear.
+  const leaves=q===3?['#accdba','#fbf8eb','#d5e4df']:['#549931','#79b835','#98cf44'];
+  for(const [a,b] of [[0,6.1],[9.9,16]]){
+   const m=(a+b)*.5,w=b-a;
+   B.box(m,.055,15.81,w,.11,.38,'#73625c');
+   B.box(m,.118,15.81,w,.036,.405,'#fff3e0');
+   B.box(m,.171,15.808,w-.06,.104,.33,'#386629');
+   for(let j=0;j<36;j++){
+    const x=a+.04+(j+.5)*(w-.08)/36;
+    const h=.095+.011*((j*13)%5);
+    B.box(x,.2+h*.5,15.81,.173,h,.295,leaves[j%2]);
+    B.box(x+.018,.193+h,15.84+.069*Math.sin(j*1.7),.143,.052,.125,leaves[1+(j%2)])
+   }
+  }
+ }
  function market(B,col,r,night,q){
   const {trees,buds}=gardens[q];
   B.box(8,-.29,8,16,.205,16,'#79635a');
@@ -316,21 +345,24 @@
    streetShop(B,4,(col*2)&3,night,q===3);
    streetShop(B,12,(1+col*2)&3,night,q===3);
    // Brick by brick sidewalk. Its southern edge meets the shop door.
-   B.box(8,-.084,12.75,16,.099,6.5,'#af8666');
-   for(let j=0;j<9;j++){
+   const stoneWalk=replayLayout19();
+   if(stoneWalk)approach(B,col,q);
+   else B.box(8,-.084,12.75,16,.099,6.5,'#af8666');
+   if(!stoneWalk)for(let j=0;j<9;j++){
     for(let h=0;h<12+(j&1);h++){
      const x=Math.max(h-.5*(j&1),0)*4/3,b=Math.min(h+1-.5*(j&1),12)*4/3;
      B.box((x+b)*.5,-.022,9.5+(j+.5)*6.5/9,b-x-.021,.044,6.5/9-.018,paving[Math.floor(r()*5)])
     }
    }
    for(let j=0;j<16;j++)B.box(j+.5,.009,10.334,.974,.025,.165,'#ecae4d');
-   for(let j=0;j<4;j++){
+   if(!stoneWalk)for(let j=0;j<4;j++){
     const x=j*4+2;
     B.box(x,.005,14.733,.93,.018,.231,'#665553');
     for(let i=-3;i<=3;i++)B.box(x+.113*i,.017,14.733,.036,.011,.204,'#b9957a')
    }
    tree(B,.925,9.86,.796,trees[0],r);
-   lamp(B,4.81,15.24,.59,night);lamp(B,11.19,15.24,.59,night);
+   const lightZ=stoneWalk?11.15:15.24;
+   lamp(B,4.81,lightZ,.59,night);lamp(B,11.19,lightZ,.59,night);
    // A small bamboo screen at the end of the service lane. The canes
    // vary in height, with raised nodes and angular leaves in pairs.
    B.box(8,.22,9.46,.934,.44,.452,bark);
@@ -411,10 +443,48 @@
   B.box(2.47,.009,8,4.93,.012,16,g.grass);
   B.box(4.47,.03,8,.58,.045,16,'#b2b094');
   B.box(4.12,.035,8,.065,.07,16,'#806041');
-  const pink19=['#d4749c','#ee92b6','#ffaecb','#ffdaeb','#fff2f0','#fff9e9'];
-  if(!cut)for(let i=0;i<11;i++){
-   tree(B,3.13+.13*(i%2),.76+i*1.44,1.14+.08*r(),q===0?pink19:g.trees[i%3],r);
-   if(i%2)tree(B,1.17,.53+i*1.39,1.26,q===0?pink19:g.trees[(i+2)%3],r)
+  if(!cut&&q===0){
+   // Three staggered rows of low-trunked flowering cherries. A closed,
+   // scalloped mesh under the blossom clusters keeps the crowns full in
+   // profile and from above without drawing hidden layers of branches.
+   const petals=['#ff9fba','#ffb8d1','#ffcadb','#ffdde7','#ffe9ef'];
+   function cherry(x,z,size){
+    B.at(x,0,z,r()*turn,()=>{
+     B.shade(.05,.014,.04,.63,.58,.24);
+     B.rod(0,.012,0,.04,.63,.03,.092,'#b67a57',6);
+     for(const side of [-1,1])B.rod(.02,.28,0,side*.32,.68,.1,.047,'#be805a',4);
+     // Bell-shaped envelope, irregular at the hem and round at the tip.
+     let prev;
+     const layers=[[.41,.3],[.62,.74],[.95,.75],[1.3,.61],[1.73,.47],[1.98,.31]];
+     for(let k=0;k<layers.length;k++){
+      const [h,radius]=layers[k],ring=[];
+      for(let j=0;j<12;j++){
+       const angle=j*turn/12,reach=radius*(j%2?.95:1.02);
+       ring.push([Math.sin(angle)*reach,h+(j%2?.032:-.044),Math.cos(angle)*reach])
+      }
+      for(let j=0;j<12;j++){
+       const n=(j+1)%12;
+       if(prev)B.quad(prev[j],prev[n],ring[n],ring[j],petals[k-1]);
+       else B.tri([0,.415,0],ring[n],ring[j],'#e194ac');
+       if(k===layers.length-1)B.tri(ring[j],ring[n],[0,2.06,0],petals[4])
+      }
+      prev=ring
+     }
+     for(let j=0;j<12;j++){
+      const a=j*turn/12,upper=j%2,u=Math.sin(a),v=Math.cos(a);
+      const h=(upper?1.25:.78)+r()*.09,d=upper?.358:.502;
+      B.ball(d*u,h,d*v,.424,.405,.424,petals[2+upper+(j%3===1?1:0)],5,3);
+      if(upper)B.tri([u*.65,.95,v*.65],[u*.722-v*.05,1.12,v*.722+u*.05],
+       [u*.742+v*.05,1.1,v*.742-u*.05],petals[4])
+     }
+    },size)
+   }
+   for(let row=0;row<3;row++)for(let i=0;i<(row===1?11:12);i++){
+    cherry(3.33-1.33*row,(i+.5+(row%2)*.5)*4/3,.98+.058*r())
+   }
+  }else if(!cut)for(let i=0;i<11;i++){
+   tree(B,3.13+.13*(i%2),.76+i*1.44,1.14+.08*r(),g.trees[i%3],r);
+   if(i%2)tree(B,1.17,.53+i*1.39,1.26,g.trees[(i+2)%3],r)
   }
   for(let j=0;j<66;j++)B.box(3.74+r()*.46,.04,r()*16,.076,.04,.06,g.buds[j%3]);
   B.box(4.91,cut?.1:.548,8,.15,cut?.2:1.096,16,'#fff1c6');

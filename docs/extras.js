@@ -131,6 +131,91 @@
     box(22,3,6,4,ink);r(23,4,4,2,jade);h(23,4,4,mint);
     for(let i=0;i<3;i++){let x=20+i*3+(f===2&&i===0?1:0);box(x,i%2,4,3,forest);h(x+1,1+i%2,2,leaf);p(x+1,1+i%2,lime)}
   }
+  // The board and the two food trays double as small menu symbols.
+  function ichthyology(x,y){
+    gem(x,y,20,16,white,ice,denim);
+    h(x+2,y+2,5,blue);h(x+8,y+2,3,sky);h(x+15,y+2,3,coral);
+    // Ink profile, forked caudal fin, gill plate and lateral line.
+    for(let i=0;i<7;i++){
+      const inset=[3,1,0,0,0,1,3][i];
+      h(x+2+inset,y+5+i,12-2*inset,denim)
+    }
+    p(x+9,y+4,denim);h(x+9,y+5,3,denim);
+    h(x+5,y+6,6,sky);h(x+4,y+7,8,ice);
+    h(x+3,y+8,10,white);h(x+5,y+9,6,ice);p(x+5,y+7,navy);
+    v(x+7,y+7,3,blue);h(x+9,y+8,2,sky);p(x+10,y+9,sky);
+    for(let i=0;i<4;i++){
+      v(x+14+i,y+8-i,1+2*i,denim);
+      if(i>1)h(x+13+i,y+8,2,sky)
+    }
+    for(let i=0;i<6;i++)v(x+3+2*i,y+13,1+i%2,sky);
+    h(x+11,y+15,4,red);h(x+4,y+15,5,navy)
+  }
+  function archive(f){
+    // Bound volumes and a wheeled display board behind a writing table.
+    gem(18,5,14,32,wood,pine);
+    r(20,7,10,28,dark);
+    for(let i=0;i<3;i++){
+      const y=15+9*i;
+      for(let j=0;j<5;j++){
+        const x=20+2*j,n=5+(j+i)%3;
+        r(x,y-n,2,n,[blue,jade,plum][i]);
+        v(x,y-n,n,[sky,tea,coral][i]);p(x,y-2,milk)
+      }
+      h(19,y,12,sand);h(19,y+1,12,oak)
+    }
+    gem(17,3,15,5,oak,sand);
+    for(const x of [2,16]){r(x,20,2,14,denim);h(x-1,34,4,ink)}
+    ichthyology(0,8);
+    for(const x of [3,20]){r(x,31,3,10,ink);v(x+1,32,8,pine)}
+    gem(1,26,24,8,oak,sand);r(2,27,22,4,pine);h(3,27,20,sand);
+    // A book open to a two-page spread, with a red bookmark.
+    for(const x of [6,12]){
+      r(x,25,6,6,wood);r(x,25,5,5,white);
+      h(x+1,26,3,sky);h(x+1,28,3,peach)
+    }
+    v(11,29,3,coral);
+    gem(20,33,12,5,wood,pine);
+    for(const x of [21,29]){r(x,37,2,5,ink);v(x,37,4,oak)}
+    for(const x of [24,29]){r(x,25,3,11,ink);v(x+1,26,9,pine)}
+    for(const y of [26,30])gem(23,y,9,4,oak,sand);
+    if(f===3)spark(2,8)
+  }
+  function greens(x,y){
+    // Separate stainless pans, each with its own topping and rim.
+    for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+      const a=x+j*10,b=y+i*8,k=i*2+j;
+      gem(a,b+2,11,8,denim,ice);
+      h(a+2,b+8,7,ice);h(a+3,b+9,5,denim);
+      const base=[jade,ochre,forest,wood][k],tone=[leaf,gold,tea,coral][k];
+      box(a+1,b+1,9,6,base);box(a+3,b,4,5,base);
+      for(const [u,l] of [[2,3],[4,1],[6,3],[4,5]]){
+        r(a+u,b+l,3,2,tone);
+        h(a+u,b+l,2,[lime,sun,mint,salmon][k])
+      }
+      h(a+1,b+7,9,white);p(a+8,b+3,white)
+    }
+  }
+  function china(x,y){
+    box(x,y,15,8,denim,3);box(x+1,y+1,13,6,ice,2);
+    box(x+2,y+1,11,5,white,2);h(x+4,y+2,7,'#d9f0ff')
+  }
+  function salad(f){
+    gem(8,9,24,29,white,ice,ink);
+    h(10,12,20,pine);h(10,13,20,oak);
+    r(10,18,20,15,'#c0d6e5');h(11,35,18,denim);
+    greens(10,11);
+    for(let j=0;j<5;j++){p(26-j,23+j,denim);p(27-j,23+j,white)}
+    // Stack of porcelain plates on a pedestal and a low wooden stool.
+    gem(3,37,11,5,denim,white);r(6,32,5,7,denim);v(7,33,5,ice);
+    for(const y of [28,26,24])china(0,y);
+    for(const x of [17,24]){r(x,36,3,6,ink);v(x+1,37,4,pine)}
+    gem(15,33,14,5,wood,sand);
+    for(const x of [16,25]){r(x,27,3,9,ink);v(x+1,28,7,pine)}
+    gem(15,28,14,4,oak,sand);
+    if(f===1||f===2)spark(3,25);
+    if(f===5)spark(30,13,sun)
+  }
   function vanity(f){
     // Hollywood lights around a sakura-coloured mirror.
     gem(5,3,22,23,peony,pink);
@@ -498,8 +583,11 @@
     for(const x of [10,20])for(const y of [27,30])p(x,y,milk);
     if(grade===3)for(const x of [3,25])gem(x,20,4,12,wood,sun)
   }
-  const shelf={hedge,screen,soda,catcafe:cafe,play:slide,library:bookcase,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
-  const marks={orders,express,training};
+  const shelf={hedge,screen,soda,catcafe:cafe,play:slide,library:bookcase,archive,salad,nails:vanity,chess,snack:snacks,origami:paper,bench,game};
+  const marks={orders,express,training,
+    archive(){for(const x of [5,17])r(x,17,2,5,denim);h(3,22,18,ink);ichthyology(2,2)},
+    salad(){greens(2,1);china(0,16)}
+  };
   const cache=new Map();
   // Only eight animation phases per furnishing. Never key the cache by time.
   function draw(ctx,x,y,w,b,key,paint){

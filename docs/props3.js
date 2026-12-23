@@ -11,6 +11,7 @@
  const pairs=[-1,1];
  const palette=[red,teal,amber,blue,rose,fern,clay,navy,plum];
  function modelProp(B,p,t=0){
+   if(p.build20!=null)return B.at(0,0,0,0,()=>Site20.model(B,p.build20,p.slot),.01);
    const type=p.type;
    if(type==='till'&&p.slot==null&&typeof modelCounterStaff==='function')modelCounterStaff(B,{id:0,face:15},0,t);
    // Cache locally, including the shadows at the bottom of each model.
@@ -175,7 +176,7 @@
    if(books)for(let j=0;j<3;j++)box(-11+j*2,115+j*4.6,0,35,4.3,23,palette[j*2+1])
   }
   function checkout(){
-   // One square: raised cedar floor, low slatted screen, short return and
+   // One square: raised cedar floor, slatted screen, short return and
    // a clear space behind the counter for the attendant. Customers stand at +Z.
    shade(0,0,0,54,54,.35);
    box(0,4,0,97,8,97,lacquer,1);
@@ -193,9 +194,34 @@
      }
     })
    }
-   rail(0,-46,96,39,0);
-   rail(-46,-13,64,28,pi/2);
-   rail(46,-17,56,21,-pi/2);
+   // Tall koshi screen at the rear. All four faces have relief so a turn of
+   // the camera reveals real gaps above the wainscot. Keep the back of the
+   // coiffure clear of the screen, and the entire screen within the tile.
+   const walnut='#522c21',oak='#b4753f',honey='#eeb06a';
+   shift(0,0,-46,0,()=>{
+    box(0,32,0,92,44,3,walnut);
+    for(let i=-5;i<=5;i++){
+     const x=i*8;
+     for(const a of pairs){
+      box(x,32,a*1.85,7.3,31,1.3,i%2?oak:'#c98947');
+      box(x-2.9,32,a*2.65,1,30,1,honey)
+     }
+     box(x,71,0,5.4,40,4,walnut);
+     for(const a of pairs)box(x-.55,71,2.1*a,3.3,40,1.1,honey)
+    }
+    for(const y of [14,51,90]){
+     box(0,y,0,98,6,6,walnut);
+     box(0,y+1,0,98,2.7,6.6,oak);
+     box(0,y+3.2,0,98,1.6,7,honey)
+    }
+    for(const a of pairs){
+     box(a*46,51,0,6,85,7,walnut);
+     for(const b of pairs)box(a*46,51,b*3.5,3.8,84,1,honey);
+     box(a*46,94,0,7,3,8,walnut)
+    }
+   });
+   rail(-46,-13,64,38,pi/2);
+   rail(46,-17,56,32,-pi/2);
    box(-37,24,0,20,30,37,wood,1);
    box(-37,40,0,22,5,39,sand,1);
    box(0,23,31,92,30,30,wood,2);
@@ -208,11 +234,20 @@
    box(0,42,31,96,4,34,'#ffce86',1);
    box(0,43,48,94,1,1,ivory);
    // Cream point-of-sale unit. Keypad faces the employee, display the guest.
-   box(-29,46,29,32,4,27,slate,1);
-   box(-29,49,29,31,4,26,ivory,1);
-   box(-29,54,41,29,8,5,alum,1);
-   box(-29,58,41,28,11,5,navy,1);
-   box(-29,58,44,25,8,1,'#183e46');
+   box(-29,45,29,34,2,29,ink,1);
+   box(-29,48,29,34,5,29,'#dad6bd',1);
+   box(-29,49,43,32,3,2,milk);
+   box(-29,49,44.2,14,1.3,.8,iron);
+   // Keep the display in the same plane as the dynamic 7-segment digits.
+   box(-29,57,39,33,15,10,ivory,1);
+   box(-29,60,39,32,11,10.3,milk,1);
+   box(-29,58,44.25,28,9,.65,ink);
+   box(-29,58,44.5,25,7.7,.2,'#0b292e');
+   box(-29,64,39,34,3,11,'#fffce9',1);
+   box(-39,60,31,10,17,7,'#d7d8c6',1);
+   box(-39,68,31,11,3,8,milk,1);
+   box(-39,69.5,31,8,.8,1.3,iron);
+   pitch(-39,73,31,.18,()=>box(0,0,0,7.1,7,.9,paper));
    pitch(-31,52,23,-.26,()=>{
     box(0,0,0,22,3,13,milk,1);
     for(let j=0;j<3;j++)for(let i=0;i<5;i++)
@@ -228,7 +263,17 @@
     box(9+11.5*a,46.5,38,1,2,15,ruby);
     box(9,46.5,38+7*a,22,2,1,ruby)
    }
-   pitch(36,50,38,-.32,()=>{
+   if(replayLayout19()){
+    // Cord-bound ledger at the right end of the counter.
+    shift(34,44.5,32,-.12,()=>{
+     box(0,0,0,19,1,14,ruby);
+     box(0,1.4,0,18,2,13,ivory);
+     box(0,2.7,0,19,1.4,14,'#bc3f23');
+     box(-8,1.5,0,3,4,14,wood);
+     for(const a of pairs)box(-8,2,a*4,3.5,4,1,gold);
+     box(4,3.6,-2,3.5,.5,7,sand)
+    })
+   }else pitch(36,50,38,-.32,()=>{
     box(0,0,0,15,12,2,navy,1);
     box(0,0,1,13,10,1,milk);
     box(0,3,2,13,3,1,teal);
@@ -576,6 +621,136 @@
    }
    for(const s of pairs)for(let j=0;j<3;j++)box(s*(10+j*6),27,28,3,9,2,sand)
   }
+  // The reading corner and buffet each sit entirely on one cedar tile.
+  function platformSeat(x,z){
+   shade(0,0,0,49,49,.3);
+   box(0,1.9,0,96,3.8,96,wood,1);
+   for(let i=0;i<8;i++)box(0,4,i*11.8-41.3,94,1.5,11.5,i%3===1?'#e49b56':'#eeab66');
+   shift(x,4.75,z,0,()=>{
+    shade(0,0,0,17,15,.4);
+    for(const s of pairs){
+     box(s*11.5,10,-9,3.5,20,3.5,wood);
+     box(s*11.5,22,10,3.5,44,3.5,wood);
+     box(s*11.5,7,0,2,3,18,cedar)
+    }
+    box(0,19,0,28,4,25,lacquer,1);
+    box(0,22,0,28,2,25,sand);
+    for(const y of [31,40])box(0,y,10,23,6,3,cedar);
+    box(0,44,10,28,3,4,sand)
+   })
+  }
+  function salad(){
+   platformSeat(22,33);
+   // White porcelain serving plates on a round pedestal.
+   round(-24,7,25,15,4,navy,12);
+   round(-24,19,25,5,23,alum);
+   round(-24,31,25,20,4,wood,16);
+   round(-24,33,25,20.5,2,sand,16);
+   plates(-24,34,25,18.5,3,'#aebbd1');
+   round(-24,44,25,17,.8,milk,16);
+   round(-24,44.5,25,13,.7,'#e7edf5',16);
+   // Two ascending rows of chilled ingredient pans, stainless dividers,
+   // vents and a front utensil shelf.
+   box(0,8,-19,84,7,43,slate);
+   box(0,23,-19,90,28,47,milk,1);
+   box(0,40,-32,90,21,22,ivory);
+   for(const s of pairs){
+    for(let i=0;i<4;i++)box(45*s,16+i*3,-19,1,1,25,alum);
+    box(s*18,23,5,31,18,1.7,'#d8e2e9');
+    box(s*18,29,6,12,2,2,slate)
+   }
+   for(let row=0;row<2;row++){
+    const z=-9-23*row,h=37+13*row;
+    box(0,h,z,92,4,23,alum,1);
+    for(let i=0;i<3;i++){
+     const x=29*(i-1),group=i+row*3;
+     box(x,h+2,z,28,3,21,milk,1);
+     box(x,h+3.3,z,25,2,18,slate);
+     if(group===1||group===3||group===4){
+      for(let j=0;j<7;j++){
+       const a=j*2.2,u=x+7*sin(a),v=z+4*cos(a);
+       orb(u,h+6,v,5,4+(j%3),4,j%2?fern:teal);
+       leaves(u,h+6,v,7+j%4,3.6,a,j%3?fern:moss,j%3?leaf:mint)
+      }
+     }else for(let j=0;j<6;j++){
+      const u=x+7*(j%3-1),v=z+(j<3?-3:3);
+      if(group===0){
+       orb(u,h+7,v,4,3.8,4,j%2?clay:red);
+       box(u,h+10.8,v,4,1,2,fern)
+      }else if(group===2){
+       roll(u,h+7,v,j*.18,()=>box(0,0,0,6,6,6,j%2?sand:wood,1))
+      }else round(u,h+7,v,3.7,6,j%2?amber:gold,7)
+     }
+    }
+   }
+   box(21,36,9,45,3,11,slate);
+   box(21,38,9,44,1,10,milk);
+   top(35,40,9,2,1.9,slate,8);
+   for(const s of pairs){
+    rod(35,40,9,12,40,9+s*2.7,1,stone,6);
+    box(9,40,9+s*2.7,6,2,3,alum,1);
+    for(let k=-1;k<=1;k++)box(5,40,9+s*2.7+k,2,.9,.6,slate)
+   }
+  }
+  function archive(){
+   platformSeat(16,32);
+   // Double bookcase with paired sets of marine field guides.
+   shift(6,5,-36,0,()=>{
+    box(0,36,-8,76,72,4,wood);
+    for(const x of [-36,0,36])box(x,36,0,4,72,21,cedar);
+    for(const y of [3,35,68]){
+     box(0,y,0,77,4,22,wood);
+     box(0,y+1,11,77,2,1,sand)
+    }
+    box(0,72,0,79,4,23,sand,1);
+    for(const s of pairs)for(const y of [5,37])for(let i=0;i<5;i++){
+     const x=18*s+(i-2)*6,h=21+((i*5+s+y)%7),z=2+(i%2);
+     box(x,y+h*.5,z,5.6,h,15,(y===5?[teal,moss,fern]:[navy,'#4953bc',blue])[i%3]);
+     box(x,y+h,z-.4,4,.8,13,paper);
+     box(x,y+4,z+7.6,5.5,1.3,.7,gold);
+     box(x,y+h-6,z+7.6,2.8,6,.7,ivory)
+    }
+   });
+   // A relief specimen, fins, lateral line and a graduated ruler on
+   // the metal-framed teaching board. Leg supports continue to the back.
+   shift(-42,5,5,pi/2,()=>{
+    for(const s of pairs){
+     box(s*26,17,0,3,34,3,slate);
+     box(s*26,2,1,4,4,13,iron);
+     box(s*26,48,-2,3,40,3,stone)
+    }
+    box(0,50,0,65,44,4,alum,1);
+    box(0,50,2,61,40,2,milk);
+    box(0,29,4,65,3,7,slate);
+    for(let i=0;i<3;i++)box(i*11-23,31.4,5,9,2,2,[navy,ruby,teal][i]);
+    box(0,39,3.4,47,1,1,stone);
+    for(let i=-5;i<=5;i++)box(i*4.5,38,3.5,.8,i%5?2:4,.9,slate);
+    orb(-4,53,4,17,7.8,2.4,navy);
+    orb(-4,51,4.5,16,5.8,2.4,blue);
+    orb(-4,49,5.5,13,3,1.9,mist);
+    for(const s of pairs){
+     beam(10,53,4,21,53+s*7,4,5,2,teal);
+     beam(-3,53+s*4,4,3,53+s*10,4,5,2,navy)
+    }
+    top(-14,54,6.8,2.7,1.4,paper);
+    top(-14,54,7.7,1.5,1,ink);
+    for(let j=0;j<4;j++)box(4*j-7,54,7,1.3,3,1,navy);
+    top(25,65,4,2.6,1.8,red)
+   });
+   for(const x of [-23,34])for(const z of [-14,11])box(x,20,z,5,31,5,wood);
+   box(5,34,-2,66,5,35,wood);
+   box(5,37,-2,69,3,37,'#fbd18c',1);
+   shift(10,39,-1,.13,()=>{
+    box(0,0,0,29,1,18,teal);
+    for(const s of pairs){
+     box(s*7,1.5,0,13,2,16,paper);
+     for(let j=-2;j<3;j++)box(s*7,2.6,j*2.7,9,.4,.9,j===-2?blue:alum)
+    }
+    box(1,2.9,5,1.5,.6,11,red)
+   });
+   yaki(-19,38.5,-8,5,9,teal);
+   rod(30,40,-10,32,40,5,1.1,red)
+  }
   function gacha(){
    shade(0,0,0,41,36,.29);
    box(0,5,0,64,10,53,black,2);
@@ -814,7 +989,7 @@
    round(37,81,-24,8,3,ink);
    round(37,84,-24,4,4,gold)
   }
-  const actions={lab18,hedge,screen,soda,bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,origami,arcade:gacha,game:arcade,stool};
+  const actions={lab18,hedge,screen,soda,bamboo,sakura,lamp:stoneLamp,shelf:()=>shelf(false),library:()=>shelf(true),till:checkout,tea,tank:aquarium,drum,cat,catcafe:lounge,bench,play,nails,chess,snack,salad,archive,origami,arcade:gacha,game:arcade,stool};
   (actions[type]||stool)()
  }
  function research(B,t){

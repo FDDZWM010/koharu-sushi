@@ -1,7 +1,7 @@
 'use strict';
 // A partial network response is not a corrupt save. Stop before attaching
 // pagehide, input or autosave listeners until every dependency is available.
-if(window.KoharuBoot?.stopped||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'||typeof Rank19==='undefined'||typeof Guest19==='undefined'||typeof Cash19==='undefined'||typeof Replay19==='undefined'||typeof Menu19==='undefined'){
+if(window.KoharuBoot?.stopped||typeof Build20==='undefined'||typeof Extend20==='undefined'||typeof Chef20==='undefined'||typeof Site20==='undefined'||typeof Icons20==='undefined'||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'||typeof Rank19==='undefined'||typeof Guest19==='undefined'||typeof Cash19==='undefined'||typeof Replay19==='undefined'||typeof Menu19==='undefined'){
  window.KoharuBoot?.failed();
  throw new Error('Incomplete game files')
 }
@@ -14,7 +14,7 @@ function resetKeys(){keys={};drag=null;touches.clear();pinch=null;pad={x:0,y:0};
 function snapshot(){return JSON.stringify({G,tower:towerSave(),guests,belt,spawnIn,uid,simTime,plates:plates.map(p=>[p.a,G.recipes.indexOf(p.r),p.age||0,p.zone,p.maker??null]),audioOn})}
 function save(){
  if(window.KoharuBoot?.stopped||officeRunning||offlineRun||practiceReturn)return false;
- if(G?.office)G.office.last=G.office.on&&G.office.flags.away&&!G.pending&&!paused&&!placement&&!modal?Date.now():0;
+ if(G?.office)G.office.last=G.office.on&&G.office.flags.away&&!G.pending&&!paused&&!placement&&!modal&&!Build20.active()?Date.now():0;
  try{localStorage.setItem(keyName,snapshot());storageOK=true}catch(e){storageOK=false}
  return storageOK
 }
@@ -145,6 +145,7 @@ function action(code){
  if(code==='practice'){startPractice();return}
  if(code==='later'){delete G.guideOffer;hud();save();return}
  if(offlineRun){if(code==='backNow')endAway(true);return}
+ if(Build20.action(code))return;
  if(modal==='planning')return planAction(code);
  if(code.startsWith('tower')){towerAction(code);save();hud();return}
  if(code.startsWith('hr')){hrAction(code);save();hud();return}
@@ -311,6 +312,7 @@ function pick(p){
  return hit.filter(o=>(o.uid>0||o.cookId!=null)&&Math.hypot(p.x-o.x,p.y-o.y)<o.r*1.25).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0]
 }
 function worldClick(p){
+ if(Build20.active())return Build20.pick(p);
  if(inLesson()){
   const g=guests[0];
   if(G.lesson===1&&G.waitForMe&&Math.hypot(p.x-offsetX-240,p.y-offsetY+56)<46)lessonAction('greet');
@@ -369,12 +371,13 @@ function lensAt(amount,center,anchor){
  setPan(pan+after.x-offsetX-ax,panY+after.y-offsetY-ay)
 }
 world.addEventListener('pointerdown',e=>{
- if(modal||e.button>0)return;
+ if(modal||e.button>0||Build20.blocked())return;
  unlockAudio();
  if(e.pointerType==='touch'&&!view3&&!inLesson()){
   if(touches.size>=2)return;
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(touches.size===2){
+   if(Build20.active())Build20.cancelDrag();
    world.setPointerCapture(e.pointerId);
    const pair=pinchPair(),anchor=point(pair);
    pinch=orbiting()?{zoom:orbit.zoom,span:pair.span,anchor:orbitPoint(anchor)}:{zoom:magnify,span:pair.span,x:anchor.x-offsetX,y:anchor.y-offsetY};
@@ -383,7 +386,8 @@ world.addEventListener('pointerdown',e=>{
  }
  if(drag)return;
  world.setPointerCapture(e.pointerId);
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0};
+ if(Build20.active())Build20.down(point(e),e)
 });
 world.addEventListener('pointermove',e=>{
  if(touches.has(e.pointerId)){
@@ -395,12 +399,14 @@ world.addEventListener('pointermove',e=>{
  }
  let p=point(e);
  if(placement)hoverSlot=atSlot(p);
+ if(!drag&&Build20.active()){Build20.hover(p);world.style.cursor='crosshair';return}
  if(!drag&&orbiting()){world.style.cursor=pick(p)?'pointer':orbit.pan?'move':'grab';return}
  if(!drag){world.style.cursor=placement||pick(p)||hit.some(h=>h.uid<0&&Math.hypot(h.x-p.x,h.y-p.y)<h.r)||inLesson()&&G.lesson===1&&G.waitForMe||!view3&&!floorNo&&G.street.people.some(v=>v.mode==='walk'&&Math.hypot(v.x+offsetX-p.x,v.y+offsetY-p.y-18)<23)||(!view3&&lotSigns().some(v=>Math.hypot(p.x-offsetX-v.x,p.y-offsetY-v.y)<17))?'pointer':view3?'grab':'default';return}
  if(inLesson()||e.pointerId!==drag.id)return;
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.hypot(dx,dy);
  const w=world.clientWidth,h=world.clientHeight;
  if(view3){cam.yaw+=dx/w*3.2;cam.pitch=clamp(cam.pitch-dy/h*1.6,-.61,.61)}
+ else if(Build20.active())Build20.drag(p,dx,dy,e);
  else if(orbiting())orbitMove(dx,dy,e.shiftKey);
  else setPan(pan+dx*world.width/w/topDensity,panY+dy*world.height/h/topDensity)
 });
@@ -413,13 +419,14 @@ function finishPointer(e){
  }
  if(!drag||drag.id!==e.pointerId)return;
  const tap=drag.moved<9&&e.type==='pointerup'&&!modal;drag=null;
- if(tap)worldClick(point(e))
+ if(tap)worldClick(point(e));else if(Build20.active())Build20.release(e)
 }
 for(const t of ['pointerup','pointercancel','lostpointercapture'])world.addEventListener(t,finishPointer);
 world.addEventListener('wheel',e=>{
  if(inLesson()||view3||modal)return;
  e.preventDefault();if(orbiting())orbitZoom(orbit.zoom*Math.exp(-e.deltaY*.0011),point(e));else lensAt(magnify-e.deltaY*.001,e)
 },{passive:false});
+world.addEventListener('contextmenu',e=>{if(Build20.active()){e.preventDefault();Build20.back()}});
 const joy=$('pad');
 function steer(e){
  let r=joy.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.35),y=(e.clientY-r.top-r.height/2)/(r.height*.35),len=Math.max(1,Math.hypot(x,y));pad={x:x/len,y:y/len};
@@ -430,6 +437,7 @@ joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))steer(e)};
 joy.onpointercancel=joy.onpointerup=joy.onlostpointercapture=()=>{pad={x:0,y:0};joy.firstElementChild.style.transform='none'};
 window.addEventListener('keydown',e=>{
  if(offlineRun||inLesson())return;
+ if(Build20.active()){Build20.key(e);return}
  if(modal==='planning'){planKey(e);return}
  if(e.key==='Escape'){if(modal&&!G.pending)dismiss();else if(placement)finishPlace(-1);else if(watchId!=null)cameraAction('hide');else if(view3&&!modal)switchView();else if(orbiting())cameraAction('orbit');return}
  if(modal||placement||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -472,7 +480,7 @@ function frame(now){
  if(modal==='planning'){drawPlan(now);return}
  if(inLesson()){
   for(let n=dt;n>0;n-=.04)lessonTick(Math.min(n,.04))
- }else if((!modal||modal==='orders')&&!paused&&!placement){
+ }else if((!modal||modal==='orders')&&!paused&&!placement&&!Build20.active()){
   let n=dt*mult;
   while(n>0&&!G.pending){let part=Math.min(n,.04);tick(part);n-=part}
   time=simTime;
@@ -482,16 +490,17 @@ function frame(now){
  uiTimer+=dt;
  if(uiTimer>.35){hud();refreshOrderBoard();uiTimer=0}
  if(view3&&!modal&&(pad.x||pad.y||Object.values(keys).some(Boolean)))movement(dt,scene(time));
- if(orbiting()&&!modal)orbitKeyboard(dt);
+ if(orbiting()&&!modal&&!Build20.active())orbitKeyboard(dt);
  if(now-drawTime<(modal?260:view3||orbiting()?30:23))return;
  drawTime=now;
  const s=scene(time);
+ if(Build20.active())Build20.prepare(s);
  if(view3||orbiting()||lessonAngle()){
   const camera=view3?cam:lessonAngle()?lessonCamera():orbit;
   hit=walkDraw(ctx,world.width,world.height,camera,s);
-  if(!view3)angledOverlay(camera)
+  if(!view3&&!Build20.active())angledOverlay(camera)
  }else topView(s);
- floatText();detailView(s)
+ if(Build20.active())Build20.overlay(now);else{floatText();detailView(s)}
 }
 try{
  let raw=localStorage.getItem(keyName);

@@ -97,6 +97,7 @@ function plannedStaff(f){
  const standby=G.career.staff.map((x,i)=>i).filter(i=>G.career.staff[i]&&staffFloor(i)<0);
  if(groups.length>allZones().length){
   for(let i=allZones().length;i<groups.length;i++){
+   if(!cap[i])continue;
    const donor=groups.findIndex(a=>a.length>1);
    if(standby.length)groups[i].push(standby.shift());
    else if(donor>=0)groups[i].push(groups[donor].pop())
@@ -110,7 +111,8 @@ function plannedStaff(f){
  const useful=id=>!campAway(id)&&active().some(r=>dishRank(r)<=G.career.staff[id]);
  if(!groups.flat().some(useful)){
   const best=onDuty().find(useful);
-  if(best!=null){if(groups[0].length>=cap[0])groups[0].pop();groups[0].push(best)}
+  const i=cap.findIndex(n=>n>0);
+  if(best!=null&&i>=0){if(groups[i].length>=cap[i])groups[i].pop();groups[i].push(best)}
  }
  return groups
 }

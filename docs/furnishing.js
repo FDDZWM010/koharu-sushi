@@ -209,6 +209,6 @@ function furnishRemove(id){
  if(plan.error)return {ok:false,error:plan.error};
  if(type==='lab18'&&G.lab18)return {ok:false,error:'请先完成试作并收录菜谱'};
  if(type==='lab18')delete G.labBuild18;
- Seats18.release(slot);spend(-price/2);delete G.props[slot];applyFurnishing(b,plan);
+ Seats18.release(slot);spend(-price/2);delete G.props[slot];delete G.estate.turn20?.[slot];Site20.clear(slot);applyFurnishing(b,plan);
  return {ok:true,error:'',slot,x:x-.5,z:z-.5,refund:price/2}
 }

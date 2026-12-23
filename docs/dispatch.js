@@ -128,7 +128,7 @@ function serviceAction(code){
   case 'mode':G.recipes[i].mode=j;stock(G.recipes[i]);menu(true);break;
   case 'orders':ordersPage();break;
   case 'station':stationPage(i);break;
-  case 'design':openPlanner('belt');switchTrack(i);break;
+  case 'design':openPlanner('belt');if(plot)switchTrack(i);break;
   case 'sendChef':sendChef(i,j);break;
   case 'policy':s.policy=a;ordersPage(true);break;
   case 'helper':if(s.servers===1&&spend(9800)){s.servers++;sound('up');ordersPage(true)}break;

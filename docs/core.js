@@ -33,7 +33,7 @@ function newShop(){
  book:Array.from({length:24},()=>({visits:0,hearts:0})),stats:dayStats(),history:[],claimed:[],daily:false,medals:0,builds:0,totalOrders:0,teach:0,loyalTea:0,pending:false,preferred:-1};
 }
 function level(){return xpLevel(G.rep)}
-function has(t){return Object.values(G.props).includes(t)}
+function has(t){return Object.keys(G.props).some(i=>G.props[i]===t&&!loungeBuilding(i))}
 function active(){return G.recipes.filter(r=>r.active)}
 function season(){return seasons[Math.floor((G.day-1)/7)%4]}
 function trend(day=G.day){
@@ -279,6 +279,6 @@ function scene(now){
  dineTransfers(people,dishes,now);
  const zones=allZones().map((z,i)=>({index:i,t:now,tier:z.tier,route:z.route,inside:floorPlan.parts[i].inside,belt:z.phase,people:people.filter(p=>p.zone===i)}));
  return {t:now,zones,bounds:G.estate.bounds,lot:G.estate.lot,route:floorPlan.route,inside:floorPlan.inside,belt,shopName:G.shopName,curtain:G.curtain,night:G.elapsed>=126,theme:G.theme,people,
- props:[...Object.entries(G.props).map(([slot,type])=>({...slots[slot],type,slot:+slot})),...seats.map(([x,z],si)=>({x,z,type:'stool',...Seats18.prop(si)}))],
+ props:[...Object.entries(G.props).map(([slot,type])=>({...slots[slot],type,slot:+slot,turn:G.estate.turn20?.[slot]})),...seats.map(([x,z],si)=>({x,z,type:'stool',...Seats18.prop(si)}))],
  plates:dishes};
 }

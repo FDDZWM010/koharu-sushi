@@ -29,7 +29,7 @@
             nx:sign*(ca*z0+sa*z1),nz:-sign*(ca*x0+sa*x1)}
    }
    const center=at(.5);
-   return {x,z,bend,at,i,center,sign,yaw:Math.atan2(center.nx,center.nz)}
+   return {x,z,bend,at,i,center,sign,insideBend:sign*(x0*z1-z0*x1)<0,yaw:Math.atan2(center.nx,center.nz)}
   });
   curves.set(r,line);return line
  }
@@ -39,12 +39,17 @@
  }
  // Sweep a shaped cross-section along the centre line. Continuous faces
  // meet at tile boundaries, including two successive 90 degree turns.
- function sweep(B,seg,profile){
+ function sweep(B,seg,profile,squared=false){
   const count=seg.bend?10:1;
   let ring;
   for(let j=0;j<=count;j++){
    const p=seg.at(j/count),last=ring;
-   ring=profile.map(([r,y])=>point(p,r,y));
+   // The serving shelf flares out under a soft square corner. Only its
+   // outer edge changes shape. Link hinges and guide rails stay concentric.
+   if(squared&&seg.bend&&!seg.insideBend){
+    const extra=1/Math.pow(p.nx**4+p.nz**4,.25)-1;
+    ring=profile.map(([r,y])=>point(p,r+Math.max(0,r-.30)*extra*2.3,y))
+   }else ring=profile.map(([r,y])=>point(p,r,y));
    if(!last)continue;
    for(let k=1;k<profile.length;k++){
     const color=profile[k][2];
@@ -70,7 +75,26 @@
    [.405,.001,'#3c2430'],[-.42,.001,'#513536']
   ]
  }
- function cabinetry(B,seg,code){
+ function dinerProfile(code,wide){
+  // Half-cell clearance in concave islands keeps the returns from crossing.
+  // Both ledges stay at the same height as the diner's plate stack.
+  const edge=wide?.653:.499;
+  return [
+   [-.42,.001],[-.42,.105,'#454049'],[-.455,.105,rail],[-.455,.46,'#898789'],
+   [-.487,.46,rail],[-.487,.53,steel],[-.499,.54,'#f6e7ca'],[-.499,.573,'#675356'],
+   [-.476,.58,'#fffbec'],[-.315,.58,'#c5c1b9'],[-.302,.581,'#847578'],
+   [-.302,.608,'#61515a'],[-.283,.632,'#fff6df'],[-.247,.632,'#e6ddcb'],
+   [-.234,.619,'#aca29e'],[-.234,.558,'#35303c'],[.234,.558,'#464047'],
+   [.234,.645,'#473841'],[.245,.66,'#917243'],[.281,.66,'#fffef3'],
+   [.297,.65,'#edca8a'],[.297,.605,'#80716b'],[.309,.599,'#c09662'],[.319,.58,'#543332'],
+   [edge-.043,.58,'#ffda73'],[edge-.015,.579,'#643126'],[edge,.566,'#53272a'],
+   [edge,.53,'#442739'],[edge-.015,.503,'#c67331'],[edge-.034,.472,'#84402b'],
+   [.486,.472,'#472c38'],[.466,.448,code],[.45,.44,dark],[.45,.128,'#a95d37'],
+   [.465,.123,cream],[.465,.097,wood],[.421,.097,dark],[.421,.015,'#59383a'],
+   [.405,.001,'#3c2430'],[-.42,.001,'#513536']
+  ]
+ }
+ function cabinetry(B,seg,code,diner){
   const {center:p,yaw,bend}=seg;
   if(bend){
    // Slats follow the actual radius. Narrow corner fronts on concave pockets
@@ -103,9 +127,14 @@
    B.box(-.471,.287,.471,.03,.307,.023,wood);
    B.box(.471,.287,.471,.03,.307,.023,wood);
    // Timber joins and a narrow inlaid edge.
-   B.box(-.49,.5807,.375,.014,.002,.17,'#cd9246');
-   B.box(0,.5807,.452,.98,.002,.012,'#e8ab55');
-   B.box(.113,.5776,-.35,.44,.002,.01,cream);
+   if(diner){
+    B.box(-.49,.581,-.39,.013,.003,.151,'#7c7375');
+    B.box(0,.582,-.462,.99,.004,.016,'#fbf4e2');
+   }else{
+    B.box(-.49,.5807,.375,.014,.002,.17,'#cd9246');
+    B.box(0,.5807,.452,.98,.002,.012,'#e8ab55');
+    B.box(.113,.5776,-.35,.44,.002,.01,cream)
+   }
    if(!(seg.i%3)){
     B.box(0,.291,.483,.145,.144,.015,dark);
     B.box(0,.291,.492,.118,.119,.008,code);
@@ -145,12 +174,12 @@
    B.box(-.151,.611,z,.009,.014,.014,'#ffdf91')
   }
  }
- function serviceSet(B,seg,stools){
+ function serviceSet(B,seg,stools,wide){
   const {x,z,center:p,yaw,i}=seg;
   const seat=stools.has((x+p.nx)+','+(z+p.nz));
   const phase=(x*13+z*7+30)%5;
   if(!seat&&phase!==1)return;
-  B.at(p.x,0,p.z,yaw,()=>{
+  B.at(p.x+p.nx*(wide?.058:0),0,p.z+p.nz*(wide?.058:0),yaw,()=>{
    if(seat){
     B.at(-.343,0,.366,0,()=>B.cache('track:tea',()=>tea(B)));
     B.at(.176,0,.384,0,()=>B.cache('track:chopsticks',()=>sticks(B)))
@@ -184,13 +213,8 @@
  }
  function modelTrack(B,q,scene){
   const line=path(q),tier=q.tier||1,code=accent[q.index%accent.length]||accent[0];
-  const base=baseProfile(code),upper=tier>1&&raisedProfile(tier);
-  if(replayLayout19()){
-   for(const pt of base)if(pt[0]>.26){
-    if(pt[1]>=.523){pt[0]=.26+(pt[0]-.26)*1.61;pt[2]=pt[1]>=.58?'#ffd66a':pt[1]>=.56?'#ffdf8c':'#914629'}
-    else if(pt[1]>=.44){pt[0]+=.06;pt[2]='#61352c'}
-   }
-  }
+  const diner=replayLayout19(),wide=diner&&!line.some(seg=>seg.insideBend);
+  const base=diner?dinerProfile(code,wide):baseProfile(code),upper=tier>1&&raisedProfile(tier);
   const stools=new Set(scene.props.filter(o=>o.type==='stool').map(o=>Math.floor(o.x)+','+Math.floor(o.z)));
   for(const [x,z] of q.inside){
    B.box(x+.5,.064,z+.5,1,.128,1,'#989392');
@@ -198,7 +222,7 @@
    B.box(x+.023,.1355,z+.5,.015,.0015,.969,'#e9e4d0')
   }
   for(const seg of line){
-   sweep(B,seg,base);
+   sweep(B,seg,base,diner);
    // Overlap narrow contact ellipses along the drawer fronts, so the
    // shadow follows a continuous base instead of separate tiled spots.
    const samples=seg.bend?4:3;
@@ -206,8 +230,8 @@
     const p=seg.at((i+.5)/samples);
     B.at(p.x,0,p.z,Math.atan2(p.nx,p.nz),()=>B.shade(0,.001,.042,seg.bend?.54:.86,.536,.103))
    }
-   cabinetry(B,seg,code);
-   if(!seg.bend)serviceSet(B,seg,stools);
+   cabinetry(B,seg,code,diner);
+   if(!seg.bend)serviceSet(B,seg,stools,wide);
    if(upper){
     sweep(B,seg,upper);
     if(!seg.bend)elevatedFrame(B,seg,tier)
@@ -217,16 +241,21 @@
  // Each link follows its own two tangent planes. They converge on the
  // small radius of a corner like the leaves of a fan, instead of cutting
  // through the rails as rigid boxes rotating around their centres would.
- function links(B,line,seg,j,phase,y,express,tier,slat){
+ function links(B,line,seg,j,phase,y,express,tier,slat,diner){
   const n=line.length,sign=seg.sign,i=seg.i;
   const a=t=>t<0?line[(i+n-1)%n].at(1+t):t>1?line[(i+1)%n].at(t-1):seg.at(t);
   const travel=phase+j/6,p=a(travel+.008),r=a(travel+.144),s=a(travel+.159);
   const width=express?.206:.222;
-  const shade=express?['#53566b','#5d6173','#575b6a']:['#c1c3c5','#c6c9ca','#bdbfc0'];
+  const shade=express?['#53566b','#5d6173','#575b6a']:diner?['#c7b48d','#cdbb94','#c1ae88']:['#c1c3c5','#c6c9ca','#bdbfc0'];
   const id=(j+6-slat)%3;
   const l0=point(p,-width,y),r0=point(p,width,y),l1=point(r,-width,y),r1=point(r,width,y);
   const l2=point(s,-width,y-.003),r2=point(s,width,y-.003);
   face(B,sign,l0,l1,r1,r0,shade[id]);
+  if(diner){
+   // Polished leading edge and two steel shoulders on each hinged brass slat.
+   for(const [u,v] of [[-.222,-.164],[.164,.222]])
+    face(B,sign,point(p,u,y+.0015),point(r,u,y+.0015),point(r,v,y+.0015),point(p,v,y+.0015),id?'#c3c4c2':'#ababa8')
+  }
   face(B,sign,l1,l2,r2,r1,express?'#81879b':'#f8f6e8');
   face(B,sign,l2,point(s,-width,y-.015),point(s,width,y-.015),r2,rail);
   face(B,sign,l0,r0,point(p,width,y-.015),point(p,-width,y-.015),steel);
@@ -237,12 +266,12 @@
  }
  function movingTrack(B,q,scene,visible){
   const line=path(q),tier=q.tier||1,now=q.t??scene.t??0;
-  const offset=(q.belt||0)*6,phase=(offset-Math.floor(offset))/6;
+  const offset=(q.belt||0)*6,phase=(offset-Math.floor(offset))/6,diner=replayLayout19();
   const rapid=now*(tier>2?9.4:6.8),aux=(rapid*6-Math.floor(rapid*6))/6;
   for(const seg of line){
    const {center:p,i}=seg;
    if(visible&&!visible(p.x,p.z))continue;
-   for(let j=0;j<6;j++)links(B,line,seg,j,phase,low,false,tier,Math.floor(offset)%3);
+   for(let j=0;j<6;j++)links(B,line,seg,j,phase,low,false,tier,Math.floor(offset)%3,diner);
    if(tier>1){
     for(let j=0;j<6;j++)links(B,line,seg,j,aux,high,true,tier,Math.floor(rapid*6)%3);
     const n=line.length,d=(rapid-i)%n;

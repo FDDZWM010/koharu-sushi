@@ -7,6 +7,11 @@ const copyRail=r=>r.map(p=>p.slice()),sameRail=(a,b)=>a.length===b.length&&a.eve
 let plot=null;
 function openPlanner(mode='land',zone=firstExtension(),options={}){
  if(G.pending)return;
+ if(replayLayout19()&&!inLesson()){
+  if(mode==='posts')return Build20.start('kitchen',-1,options.id);
+  if(mode==='decor')return Build20.start(options.type,options.from??-1);
+  if(mode==='land'||mode==='belt')return Build20.start(mode)
+ }
  returnToCourse=false;resetKeys();modal='planning';$('shade').hidden=true;$('hud').hidden=true;
  $('planner').hidden=false;
  plot={mode,zone,near:false,detail:false,moveMap:false,mapX:0,mapY:0,track:0,paths:allZones().map(z=>copyRail(z.route)),get rail(){return this.paths[this.track]},set rail(r){this.paths[this.track]=r},tool:'hand',undo:[],redo:[],drag:null,hover:null,view:null,last:0,dirty:true};

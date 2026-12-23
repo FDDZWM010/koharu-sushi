@@ -655,6 +655,42 @@ function diner(B,p,t,L,R){
  }
  return 0
 }
+// Coordinates relative to the seat centre, looking into the display.
+// Both activities use the customer's regular sleeves, hands and face.
+function useLounge20(B,p,L,R){
+ const q=p.stage20,hold=ease(q,0,.1)-ease(q,.89,1);
+ if(p.lounge20==='archive'){
+  // Two page turns pivot about the spine of the open guide on the desk.
+  const cycle=(q*2)%1,turn=ease(cycle,.26,.74),angle=turn*Math.PI;
+  const high=Math.sin(angle),point=.06+.125*Math.cos(angle)+.25*ease(cycle,.74,1);
+  B.pose(.06,.183,.33,.13,0,angle,()=>{
+   B.box(.067,0,0,.134,.004,.153,milk);
+   for(let k=-2;k<=2;k++)B.box(.067,0,.026*k,.087,.005,.008,k===-2?sea:silver)
+  });
+  L.splice(0,3,-.104,.188,.259);
+  R.splice(0,3,mix(.171,point,hold),.201+.119*high,mix(.155,.283,hold));
+  return q>.86?2:0
+ }
+ const pick=ease(q,.04,.19)-ease(q,.22,.41);
+ const toss=ease(q,.36,.44)-ease(q,.59,.66),a=(q-.36)*34;
+ const lift=ease(q,.65,.8)-ease(q,.85,.97);
+ const x=.032+.18*pick+.058*toss*Math.sin(a)-.032*lift;
+ const z=.323+.101*pick+.049*toss*Math.cos(a)-.141*lift;
+ const y=.184+.065*pick+.096*Math.sin(Math.PI*pick)+.017*toss+.068*lift;
+ L.splice(0,3,-.088,.187,.281);R.splice(0,3,x+.096,y+.044,z-.055);
+ B.cyl(.028,.157,.323,.122,.022,.109,sea,12);
+ B.cyl(.028,.173,.323,.133,.013,.12,milk,12);
+ for(let i=0;i<7;i++){
+  const phase=i*2.4+a*toss;
+  B.ball(.028+.069*Math.cos(phase),.198+.015*(i%2),.323+.066*Math.sin(phase),.037,.027,.034,
+   i%3===2?red:i%3===1?'#67a744':'#b0dd54',7,4)
+ }
+ // Lift a leaf from the back pan, toss it, then raise a bite to the lips.
+ B.rod(x+.129,y+.069,z-.087,x,y+.013,z,.009,silver,6);
+ for(let i=-1;i<2;i++)B.rod(x+.02,y+.022,z+i*.007,x-.024,y-.002,z+.019+i*.01,.004,snow,5);
+ if(q>.18&&q<.82)B.ball(x,y+.008,z,.038,.023,.03,'#99d241',7,4);
+ return lift>.78?3:q>.85?2:0
+}
 function buySoda(B,p,l,L,R){
  const q=p.soda;
  // Pay, wait for the shutter, take the can, tilt to drink and return it.
@@ -690,6 +726,7 @@ function modelActor(B,p,t=0){
  let L=[-.195,base+.207,.037+.112*step],R=[.195,base+.207,.037-.112*step];
  let face=0;
  if(chef)cook(B,p,q,L,R);
+ else if(p.lounge20)face=useLounge20(B,p,L,R);
  else if(p.soda!=null)face=buySoda(B,p,l,L,R);
  else if(p.carrying!=null)service(B,p,L,R);
  else if(p.seated)face=diner(B,p,t,L,R);

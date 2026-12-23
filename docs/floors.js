@@ -26,11 +26,10 @@ function analyzeZones(b,zones,base=10){
    if(owner.has(k))return bad(j,'各区的传送带与厨房不能重合或嵌套',p);
    taken.add(k)
   }
-  if(n<8)return bad(j,'先围出至少 8 格的回路');
+  if(n<4)return bad(j,'独立小环至少需要 2 × 2 格');
   if(!nearby(route[0],route[n-1]))return bad(j,'首尾还没接上，请点起点或自动闭合',route[0]);
   const inside=insideCells(b,route);
   if(b.mask!=null&&inside.some(([x,z])=>!inShop(b,x,z)))return bad(j,'不能用回转带围住未建地块');
-  if(inside.length<1)return bad(j,'回路内至少留一个厨师工位');
   for(const p of inside)if(owner.has(tileKey(p)))return bad(j,'各区不能相互嵌套，请将回路分开',p);
   for(const p of route){
    const k=tileKey(p);
@@ -38,9 +37,11 @@ function analyzeZones(b,zones,base=10){
   }
   for(const p of [...route,...inside])owner.set(tileKey(p),j);
   const cooks=chefSpots(inside,route);
-  const service=route.map(([x,z],i)=>({i,d:Math.min(...cooks.map(([cx,cz])=>(cx-x)**2+(cz-z)**2))})).sort((a,b)=>a.d-b.d).map(p=>p.i);
+  const service=route.map(([x,z],i)=>({i,d:cooks.length?Math.min(...cooks.map(([cx,cz])=>(cx-x)**2+(cz-z)**2)):0})).sort((a,b)=>a.d-b.d).map(p=>p.i);
   parts.push({bounds:b,route,inside,cooks,service,places:[],paths:[],seatIndices:[],maxSeats:0})
  }
+ // A two-wide satellite can receive orders from another kitchen.
+ if(!parts.some(p=>p.cooks.length))return bad(-1,'本层至少要保留一处能安排厨师的厨房');
  // Test access against *all* counters at once. The same aisle tile can be
  // considered by two zones, but may become only one physical seat.
  const conflict=furnitureCollision(b,owner),visits=furnitureAccess(b);

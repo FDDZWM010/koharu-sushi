@@ -55,12 +55,12 @@ const Seats18=(()=>{
  function facility(slot,used=G.service.seating18?.fixtures?.[slot]||empty){
   const type=G.props[slot],f=loungeCatalog[type];
   if(!f)return null;
-  const [a,b]=used,food=['soda','catcafe','snack'].includes(type);
+  const [a,b]=used,food=['soda','catcafe','snack','salad'].includes(type);
   const base=type==='soda'?15:10,gain=food?5*a+4*b:4*a+5*b;
   // Tea suits food stalls. Gilding suits games and craft stations.
   // Free activities always stay free, apart from existing pair bonuses.
   const fee=food?[0,30,50,60][a]+10*b:10*a+20*b;
-  const price=f.earn?(type==='soda'&&replayLayout19()?1200:f.earn)+fee:0,rest=f.rest+Math.floor(gain/4);
+  const price=f.earn?f.earn+fee:0,rest=f.rest+Math.floor(gain/4);
   return {used,base,quality:base+gain,price,rest,food}
  }
  function toolCards(id,q,fixture=false){
@@ -120,7 +120,7 @@ const Seats18=(()=>{
   const [,kind,id,n]=code.split(':');
   if(/^\d+$/.test(kind))return page(+kind);
   const si=+id,i=+n,fixture=kind==='facilitybuy'||kind==='facilityuse';
-  if(!Number.isInteger(si)||G.pending||(fixture?!slots[si]||!isLounge(G.props[si]):!seats[si]))return;
+  if(!Number.isInteger(si)||G.pending||(fixture?!slots[si]||!isLounge(G.props[si])||loungeBuilding(si):!seats[si]))return;
   const s=G.service.seating18||{bag:[0,0],tiles:{}};
   let msg;
   if(kind==='recover'){
