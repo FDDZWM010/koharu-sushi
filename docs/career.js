@@ -71,18 +71,54 @@ function meetLock(i){
  if(m.shop>level()&&!G.career.wins[i]&&G.career.entry?.tier!==i)return '店铺需达到 Lv.'+m.shop;
  return ''
 }
-function canPlate(t,pos,id){
+function canPlate(t,pos,id,legacy=false){
  const r=G.recipes[id],item=leagues[t]?.courses[pos];if(!r||!item)return false;
  const [,fish,base]=item;
- if(fish===-2&&(id<3||[2,4,9].includes(r.fish)))return false;
- if(fish===-3&&id<3)return false;
+ // Drinks share the nigiri slot internally. Counter staples are not original creations.
+ if(fish<=-2&&id<3||!legacy&&(r.extra===10||fish<=-2&&r.extra>=5))return false;
+ if(fish===-2&&[2,4,9].includes(r.fish))return false;
  return (fish<0||fish===r.fish)&&(base<0||base===r.base)
 }
-function eligible(e){
+function eligible(e,legacy=false){
  if(!e||!leagues[e.tier]||meetLock(e.tier)||campAway(e.chef)||!(G.career.staff[e.chef]>=leagues[e.tier].lev))return false;
- return e.dishes.length===leagues[e.tier].courses.length&&e.dishes.every((id,k)=>canPlate(e.tier,k,id)&&G.career.staff[e.chef]>=dishRank(G.recipes[id]))&&new Set(e.dishes).size===e.dishes.length
+ return e.dishes.length===leagues[e.tier].courses.length&&e.dishes.every((id,k)=>canPlate(e.tier,k,id,legacy)&&G.career.staff[e.chef]>=dishRank(G.recipes[id]))&&new Set(e.dishes).size===e.dishes.length
 }
 const approaches=['精练刀工','创意摆盘','严守卫生'];
+// Rotate the guest jury with the edition, never when a player reloads a save.
+const jury22=[
+ [['春日花见席',1,'三文鱼',p=>p.fish===0],['夏夜纳凉席',2,'黄瓜',p=>p.fish===4],['秋日商店街',0,'握寿司',p=>p.base===0],['新年团圆席',1,'玉子烧',p=>p.fish===2]],
+ [['横滨码头朝市',0,'握寿司',p=>p.base===0],['港湾灯会',1,'军舰',p=>p.base===1]],
+ [['房总渔港',0,'三文鱼或金枪鱼',p=>[0,1].includes(p.fish)],['江户前秋宴',2,'原味',p=>p.extra===0]],
+ [['大阪迎春席',1,'细香葱',p=>p.extra===1],['雪国冬宴',2,'原味',p=>p.extra===0]],
+ [['巴黎交流席',1,'帆立贝',p=>p.fish===7],['新加坡交流席',2,'辣味噌',p=>p.extra===3],['东京交流席',0,'海胆',p=>p.fish===8]]
+];
+function juryFor22(t,d){
+ const m=leagues[t],list=jury22[t],edition=Math.floor((d-(m.offset||m.cycle))/m.cycle);
+ const [place,focus,flavor,match]=list[Math.max(0,edition)%list.length];
+ return {place,focus,flavor,match}
+}
+function leagueMeet22(){
+ const e=G.career.entry;
+ if(e)return {tier:e.tier,day:e.day,entered:true};
+ let next=null;
+ for(let t=leagues.length-1;t>=0;t--){
+  if(meetLock(t))continue;
+  const day=meetDate(t);
+  if(!next||day<next.day)next={tier:t,day,entered:false}
+ }
+ return next
+}
+function rivals22(t,d){
+ const m=leagues[t];
+ return m.rivals.map((name,i)=>({name,score:m.goal+3-Math.floor(i*(t===4?1.2:2.35))+((d*7+i*2+Math.floor(d/28))%3-1)}))
+}
+function placing22(e,ev){
+ const rivals=rivals22(e.tier,e.day);
+ const out=ev.prelim!==null&&ev.prelim<88;
+ const rank=out?Math.min(30,15+(88-ev.prelim)):1+rivals.filter(v=>v.score>ev.score).length;
+ const coeff=[0,1,.7,.45][rank]||0,reward=Math.round(leagues[e.tier].prize*coeff);
+ return {out,rank,reward,rivals,coeff}
+}
 function evaluation(e){
  const {tier:t,chef:i,focus}=e,chef=chefs[i],a=chefSkills(i);
  const w=[[.28,.5,.22],[.56,.19,.25],[.46,.29,.25],[.46,.14,.4],[.25,.5,.25]][t];
@@ -94,22 +130,23 @@ function evaluation(e){
  let theme=t===4?((r[0].base!==r[1].base?3:0)+(r.some(p=>p.extra===4)?3:0)):t===0?popular*6:3+3*popular;
  const bonus=mean(p=>p.base===chef.special?2:0);
  const prelim=t===4?Math.min(100,Math.round(skill([.5,.04,.46])*.68+recipes[0].taste*.32+coaching)):null;
- const score=Math.min(100,Math.round(skill(w)*.55+taste*.37+theme+bonus+coaching));
- return {score,prelim,theme:Math.round(theme),taste:Math.round(taste),tech:Math.round(skill(w)),fit:Math.round(bonus),coaching}
+ const jury=juryFor22(t,e.day),guestPoints=(r.some(jury.match)?2:0)+(focus===jury.focus?1:0);
+ const score=Math.min(100,Math.round(skill(w)*.55+taste*.37+theme+bonus+coaching+guestPoints));
+ return {score,prelim,theme:Math.round(theme),taste:Math.round(taste),tech:Math.round(skill(w)),fit:Math.round(bonus),coaching,guestPoints}
 }
 function finishContest(){
  const c=G.career,e=c.entry;
  if(!e||e.day!==G.day)return;
- if(!eligible(e)){c.entry=null;return}
+ // Honour a confirmed pre-update entry once, even if it used a counter staple.
+ if(!eligible(e,!e.league22)){c.entry=null;return}
  const m=leagues[e.tier],ev=evaluation(e);
- const rivals=m.rivals.map((name,i)=>({name,score:m.goal+3-Math.floor(i*(e.tier===4?1.2:2.35))+((G.day*7+i*2+Math.floor(G.day/28))%3-1)}));
- const out=ev.prelim!==null&&ev.prelim<88;
- const rank=out?Math.min(30,15+(88-ev.prelim)):1+rivals.filter(v=>v.score>ev.score).length;
- const passed=rank<=3,coeff=[0,1,.7,.45][rank]||0;
- const reward=Math.round(m.prize*coeff),fame=passed?Math.ceil(m.fame*coeff):2;
- const result={...e,...ev,day:G.day,rank,reward,fame,out,rivals,names:e.dishes.map(i=>G.recipes[i].name),shop:G.shopName};
- if(passed){c.wins[e.tier]++;G.medals++;fameAdd(10+e.tier*12,m.title+' · 第 '+rank+' 名')}
- G.cash+=reward;G.stats.bonus+=reward;changeRep(fame);
+ const {rank,reward,out,rivals,coeff}=placing22(e,ev);
+ const passed=rank<=3;
+ const before=G.growth.bonus,craft=craftEarn(e.chef,10+5*e.tier+(passed?10:0));
+ let publicity=0;
+ if(passed){c.wins[e.tier]++;G.medals++;publicity=fameAdd(10+e.tier*12,m.title+' · 第 '+rank+' 名')}
+ G.cash+=reward;G.stats.bonus+=reward;changeRep(passed?Math.ceil(m.fame*coeff):2);
+ const result={...e,...ev,day:G.day,rank,reward,fame:G.growth.bonus-before,publicity,craftXP:craft.xp,out,rivals,names:e.dishes.map(i=>G.recipes[i].name),shop:G.shopName};
  c.results.unshift(result);c.results=c.results.slice(0,24);c.lastMatch=G.day;c.entry=null;
 }
 function validCareer(g,ix){
@@ -119,7 +156,9 @@ function validCareer(g,ix){
  if(!seq(c.staff,n,x=>ix(x,6))||!ix(c.chief,n)||!c.staff[c.chief]||!seq(c.trained,n,Number.isFinite)||!seq(c.practice,n,x=>ix(x,4)))return false;
  if(!seq(c.wins,5,Number.isFinite)||!seq(c.partners,4,x=>ix(x,3)))return false;
  if(c.visitor&&(!ix(c.visitor.i,4)||!Number.isFinite(c.visitor.t)||c.partners[c.visitor.i]))return false;
- const form=e=>e&&ix(e.tier,5)&&ix(e.chef,n)&&ix(e.focus,3)&&Number.isInteger(e.day)&&seq(e.dishes,leagues[e.tier].courses.length,id=>ix(id,g.recipes.length));
+ const form=e=>e&&(e.league22===undefined||e.league22===true)&&ix(e.tier,5)&&ix(e.chef,n)&&ix(e.focus,3)&&Number.isInteger(e.day)&&seq(e.dishes,leagues[e.tier].courses.length,id=>ix(id,g.recipes.length));
  if(c.entry&&(!form(c.entry)||c.entry.day<g.day))return false;
- return Array.isArray(c.results)&&c.results.length<=24&&c.results.every(r=>form(r)&&[r.rank,r.reward,r.fame,r.score,r.tech,r.taste,r.theme,r.fit,r.coaching].every(Number.isFinite)&&(r.prelim===null||Number.isFinite(r.prelim))&&Array.isArray(r.names)&&r.names.every(n=>typeof n==='string')&&typeof r.shop==='string'&&Array.isArray(r.rivals)&&r.rivals.every(v=>typeof v.name==='string'&&Number.isFinite(v.score)))
+ const juryResult=r=>r.guestPoints===undefined&&r.publicity===undefined&&r.craftXP===undefined||
+  ix(r.guestPoints,4)&&Number.isInteger(r.publicity)&&ix(r.craftXP,41);
+ return Array.isArray(c.results)&&c.results.length<=24&&c.results.every(r=>form(r)&&juryResult(r)&&[r.rank,r.reward,r.fame,r.score,r.tech,r.taste,r.theme,r.fit,r.coaching].every(Number.isFinite)&&(r.prelim===null||Number.isFinite(r.prelim))&&Array.isArray(r.names)&&r.names.every(n=>typeof n==='string')&&typeof r.shop==='string'&&Array.isArray(r.rivals)&&r.rivals.every(v=>typeof v.name==='string'&&Number.isFinite(v.score)))
 }

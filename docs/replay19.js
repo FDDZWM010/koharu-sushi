@@ -6,7 +6,7 @@ const Replay19=(()=>{
   ['料理','food,0,0,0',[['料理一览','menu19'],['店内菜单','menu'],['研发寿司','cook'],['职人试作','lab18'],['出餐调度','station'],['单点配送','orders']]],
   ['购买','coin',[['筑地鲜鱼店','fish20'],['料理道具','menu19:tools:6'],['寿司食材','market:shop'],['客席道具','seat18'],['候位设施','build:4'],['当季渔获','market:season']]],
   ['顾问室','badge,advisor',[['聘请顾问','advisors'],['委托管理','office'],['职人面试','talent'],['厨师修行','camp']]],
-  ['经营','ledger',[['推荐','menu19:recommend'],['竞赛','league'],['师傅管理','crew'],['收银台','cash19'],['全国寿司排名','rank19'],['宣传','buzz:ad'],['招揽客人','call'],['扩大店面','planner:land'],['店铺设置','build:1']]],
+  ['经营','ledger',[['推荐','menu19:recommend'],['寿司比赛','league'],['职人招聘','talent'],['特殊访客','press'],['师傅管理','crew'],['收银台','cash19'],['全国寿司排名','rank19'],['宣传','buzz:ad'],['招揽客人','call'],['扩大店面','planner:land'],['店铺设置','build:1']]],
   ['信息','book',[['顾客图鉴','guests'],['四季手帐','almanac18'],['营业账本','ledger'],['人气评价','press'],['店铺成长','growth'],['经营目标','quest']]],
   ['系统','plan,map',[['游戏设置','settings'],['旋转镜头','camera:pan'],['重置角度','camera:home'],['全景切换','lens'],['店内漫步','view'],['观察师傅','camera:watch'],['展开工具栏','tools19']]]
  ];
@@ -24,6 +24,8 @@ const Replay19=(()=>{
     '<button data-go="seat18" id="r19Tokens" title="寿司币与客席道具">'+icon('coin',24)+'<b id="r19Count"></b></button>'+
    '</div>'+
    '<div id="r19Drawer" hidden><div class="r19-stack">'+groups.map(([name,art],i)=>'<button id="r19Cat'+i+'" data-cat="'+i+'" aria-expanded="false">'+icon(art,23)+'<span>'+name+'</span></button>').join('')+'</div>'+
+   '<div id="r22Hub">'+[['wishes22','顾客心愿','heart'],['league','寿司比赛','badge,cup'],['talent','职人招聘','talent'],['press','特殊访客','press']].map(([go,label,art],i)=>
+    '<button data-go="'+go+'">'+icon(art,26)+'<span><b>'+label+'</b><small id="hint22'+i+'"></small></span></button>').join('')+'</div>'+
    '<div id="r19Choices" class="r19-stack" hidden></div></div>'+
    '<div class="r19-bar"><button class="r19-button" id="r19Save" data-go="save">保存</button>'+
     '<button id="r19Moment" data-go="cash19" hidden><span id="r19Who"></span><b id="r19What"></b><span id="r19How"></span><span id="r19Face"></span><i id="r19Progress"></i></button>'+
@@ -63,7 +65,7 @@ const Replay19=(()=>{
  }
  function show(open){
   menuOpen=open;
-  if(open)$('r19Moment').hidden=true;
+  if(open){$('r19Moment').hidden=true;hint22()}
   $('r19Drawer').hidden=$('r19Stats').hidden=!open;
   $('r19Choices').hidden=true;
   $('r19Drawer').dataset.sub='no';
@@ -74,6 +76,13 @@ const Replay19=(()=>{
   if(open){save.removeAttribute('data-go');save.dataset.r19='tools'}
   else{delete save.dataset.r19;save.dataset.go='save'}
   put('r19Save',open?'工具栏':'保存')
+ }
+ function hint22(){
+  const waiting=waiting22();
+  put('hint220',waiting.length?waiting.length+' 位等餐':'已满足 '+G.stats.hits+' 位');
+  put('hint221',leagueStatus22());
+  put('hint222',G.talent.list.length?G.talent.list.length+' 人待面试':'查看团队');
+  put('hint223',pressHint22())
  }
  function choices(i){
   if(i===0){show(false);action('construct19');return}
@@ -125,22 +134,24 @@ const Replay19=(()=>{
    paintIcons($('r19Sky'))
   }
   put('r19Money',money(G.cash));put('r19Count',G.tokens18);
-  if(!menuOpen)moment();
+  if(!menuOpen)moment();else hint22();
   put('r19Visitors',G.stats.guests);put('r19Plates',seats.length);put('r19Fame',fame())
  }
  function moment(){
   const g=guests.find(g=>g.state==='checkout')||
-   guests.find(g=>g.state==='eat'&&g.mealAt!=null&&simTime-g.mealAt<2.8);
+   guests.find(g=>g.state==='eat'&&g.mealAt!=null&&simTime-g.mealAt<2.8)||
+   waiting22().find(v=>ticketOf(v)&&matches(G.recipes[ticketOf(v).recipe],v.id));
   const el=$('r19Moment');el.hidden=!g;if(!g)return;
   const pay=g.state==='checkout',face=dinerFace(g.id);
   el.dataset.go=pay?'cash19':'profile:'+g.id;
-  put('r19Who',dinerName(g.id));put('r19What',pay?'结账中':g.act==='happy'?'满意':'用餐');
-  put('r19How',pay?money(g.tip):g.count+' 盘');
+  const order=g.state==='wait'?ticketOf(g):null;
+  put('r19Who',dinerName(g.id));put('r19What',order?fishNames[G.recipes[order.recipe].fish]:pay?'结账中':g.act==='happy'?'满意':'用餐');
+  put('r19How',order?wishStage22(order):pay?money(g.tip):g.count+' 盘');
   if($('r19Face').dataset.id!==String(face)){
    $('r19Face').dataset.id=String(face);
    $('r19Face').innerHTML=portrait(face,24);paintIcons($('r19Face'))
   }
-  const portion=pay?1-g.checkoutLeft/(g.span19||2.8):1-g.timer/(g.mealLength||4);
+  const portion=order?(order.step==='prep'?(G.service.jobs?.[order.cook]?.ticket===order.id?G.service.jobs[order.cook].progress*.74:0):order.step==='ready'?.65:.85):pay?1-g.checkoutLeft/(g.span19||2.8):1-g.timer/(g.mealLength||4);
   $('r19Progress').style.width=clamp(portion*100,0,100)+'%'
  }
  function machine(B,p,t){

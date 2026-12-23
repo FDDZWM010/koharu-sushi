@@ -56,7 +56,7 @@
  const reduction=a=>a.test<0?0:personality(a.i)[4]===a.test?10:3;
  const quote=a=>Math.round(price(a)*(100-reduction(a))/1000)*10;
  function talentQuote(i){const a=candidate(i);return a&&a.test>=0?quote(a):null}
- const scores=a=>chefs[a.i].skills.map((v,k)=>Math.min(99,v+7*(a.rank-chefs[a.i].rank)+traitSkills(a.i)[k]+2*(G.career.practice[a.i]||0)+campBonus(a.i,k)));
+ const scores=a=>chefs[a.i].skills.map((v,k)=>Math.min(99,v+7*(a.rank-chefs[a.i].rank)+traitSkills(a.i)[k]+2*(a.rank>G.hr.former[a.i]?0:G.career.practice[a.i]||0)+campBonus(a.i,k)));
  const pct=n=>(n>100?'+':'')+(n-100)+'%';
  const plans=i=>G.talent?.mode[i]||0;
  // Rotate the top slot among specialists; an uncontracted junior can return
@@ -117,6 +117,7 @@
     &&(m.rested18===undefined||typeof m.rested18==='boolean')&&(!(m.rest18>0)||m.rested18===true)
     &&nat(m.fatigue,3)&&[-1,0,1,2].includes(m.habit)&&[-1,0,1,2].includes(m.focus)
     &&[m.exp,m.recent].every(a=>Array.isArray(a)&&a.length===3&&a.every(n=>nat(n,99)))
+    &&(m.practice22===undefined||Array.isArray(m.practice22)&&m.practice22.length===3&&m.practice22.every(v=>nat(v,28))&&m.practice22.reduce((sum,n)=>sum+n,0)<=m.days)
     &&Array.isArray(m.notes)&&m.notes.length<=3&&m.notes.every(n=>typeof n==='string'&&n.length<160)))return false;
   const ids=new Set();
   for(const a of t.list){
@@ -200,9 +201,15 @@
   return dozing(i) ? .2 : Math.min(150,profile(i)[3]+(m?.habit===1&&teammates(i).length?18:0))/100*(1-strain(i)*.01)
  }
  function studyRate(i){return Math.max(.55,(profile(i)[4]-(master(mind(i),1)?15:0))/100)}
+ // Each sustained habit improves one contest skill. Experienced leavers
+ // retain their training and pre-V22 saves begin tracking days on next shift.
+ const disciplines=['刀工','卫生','创意'],skillKeys=[0,2,1],milestones=[4,12,28];
+ const daysAt=(m,k)=>m?.practice22?.[k]||0;
+ const proficiency=(m,k)=>milestones.filter(n=>daysAt(m,k)>=n).length;
  function traitSkills(i){
   const v=profile(i).slice(5);
   if(master(mind(i),2))v[1]+=4;
+  skillKeys.forEach((key,k)=>v[key]+=proficiency(mind(i),k));
   return v
  }
  function workMood(i){
@@ -274,9 +281,14 @@
     if(!master(m,k))continue;
     if(m.habit<0||m.recent[k]>m.recent[m.habit]+2)m.habit=k
    }
+   const k=m.habit;
+   if(k>=0&&m.n>=3&&add[k]){
+    const d=m.practice22??=[0,0,0];
+    if(d[k]<28&&milestones.includes(++d[k]))earned.push(disciplines[k]+' +1')
+   }
    const changes=['现在看到长长的单子，我会先排好顺序。','搭档一转身，我就知道该补哪一盘了。','有人记住了这道菜，我想再试些新搭配。'];
    const note=m.habit!==prev?changes[m.habit]:m.fatigue>before?'今天忙了 '+m.n+' 盘，明天能安排个帮手吗？':m.coach>0?'跟着前辈做了 '+m.coach+' 盘，我学会了提前备料。':m.praise>0?'有 '+m.praise+' 盘正合心意。下次还想见到那些客人。':m.orders?'接了 '+m.orders+' 份单点，出餐时我会先看桌号。':'我做了 '+m.n+' 盘回转寿司，想和别人一起试试。';
-   m.notes.unshift('第 '+G.day+' 天　'+note+(earned.length?' 学会了'+earned.join('和')+'。':''));
+   m.notes.unshift('第 '+G.day+' 天　'+note+(earned.length?' 成长奖励 · '+earned.join('、')+'。':''));
    m.notes.length=Math.min(3,m.notes.length)
   })
  }
@@ -284,12 +296,18 @@
   const m=mind(i),extra=gains(m),settled=G.talent.settled===G.day;
   let h='<div class="tal-paper"><div class="row"><b>成长日记 · 出餐 '+m.total+' 盘</b><small>今天 '+m.n+' 盘 · 好评 '+m.praise+' 次</small></div>';
   if(m.notes.length)h+='<p>'+esc(m.notes[0])+'</p>';
+  if(m.notes.length>1)h+='<details class="tal-archive"><summary>翻看前几天的日记</summary>'+m.notes.slice(1).map(note=>'<p>'+esc(note)+'</p>').join('')+'</details>';
   if(m.habit>=0)h+='<div class="tal-next green">'+habits[m.habit]+'　'+activePerk[m.habit]+'</div>';
   if(m.fatigue)h+='<div class="sub red">上班太累，单点速度减慢 '+(m.fatigue*4)+'%。把今天的出餐量降到 19 盘以下，明天就能恢复一档。</div>';
   h+='<div class="tal-learn">'+subjects.map((n,k)=>{
    const extraNow=settled?0:Math.min(8-m.exp[k],extra[k]);
    return '<button class="tal-path'+(m.focus===k?' tal-active':'')+'" data-go="talentFocus:'+i+':'+k+'"><b>'+n+' '+m.exp[k]+'/8'+(extraNow?' +'+extraNow:'')+'</b><span class="tal-meter"><i style="width:'+m.exp[k]*12.5+'%"></i><i style="width:'+extraNow*12.5+'%"></i></span><small>'+(master(m,k)?mastered[k]:examples[k])+'</small></button>'
   }).join('')+'</div><div class="sub">'+(m.focus===-1?'点选一个方向重点带教。':'重点带教「'+subjects[m.focus]+'」中，再点可取消。')+'有实战才加练，打烊结算。近期练得最多的熟练项目会改变习惯。</div>';
+  const records=disciplines.map((name,k)=>{
+   const n=daysAt(m,k),bonus=proficiency(m,k);
+   return '<span class="'+(k===m.habit?'green':'')+'"><b>'+name+' +'+bonus+'</b> '+(bonus===3?'圆满':n+' / '+milestones[bonus]+' 天')+'</span>'
+  });
+  h+='<div class="tal-next"><b>习惯养成 · 已出勤 '+m.days+' 天</b><div class="tal-bars">'+records.join('')+'</div><div class="sub">每天至少完成 3 盘，且练到当前习惯，就能积累 1 天。应变练刀工，搭班练卫生，口味练创意。各满 4、12、28 天，比赛对应能力永久加 1。</div></div>';
   return h+'</div>'
  }
  function finishHire(i){
@@ -329,7 +347,7 @@
   if(!G.career.staff[i])return '';
   return energyMeter(i)+'<div class="tal-who"><button data-go="talentPlan:'+i+'">'+talentTrait(i)+' · '+profile(i)[0]+'　带教</button></div>'
  }
- const tabs=tab=>'<div class="tal-tabs">'+btn('talent','今日面试',tab===0?'mint':'')+btn('talentTeam','带教安排',tab===1?'mint':'')+btn('crew','职人名册')+btn('station','分区派遣')+'</div>';
+ const tabs=tab=>'<div class="tal-tabs">'+btn('talent','今日面试',tab===0?'mint':'')+btn('talentTeam','带教与解雇',tab===1?'mint':'')+btn('crew','职人名册')+btn('station','分区派遣')+'</div>';
  const face=(i,n)=>portrait(chefFace(i),n);
  function report(plan){
   const extras=plan.slice(5).map((n,k)=>n?['刀工','创意','卫生'][k]+' +'+n:'').filter(Boolean);
@@ -345,27 +363,95 @@
   }else out+='<div class="tal-next">已能邀请全国名匠前来面试。</div>';
   return out+'</div>'
  }
+ // Sign against the displayed post. If a layout, occupied station or ticket
+ // changed between preview and confirmation, ask for a fresh choice before billing.
+ const target22=new WeakMap();
+ const vacancies=j=>Math.max(0,sectionCapacity(j)-allZones()[j].crew.length);
+ function staffing(){
+  const wait=chefs.map((_,i)=>i).filter(i=>G.career.staff[i]&&staffFloor(i)<0&&!campAway(i));
+  const openings=allZones().reduce((n,z,j)=>n+vacancies(j),0);
+  const missing=active().filter(r=>!kitchens(r).length);
+  const zoneRows=allZones().map((z,j)=>{
+   const gaps=active().filter(r=>isCommon(r)&&!canMake(r,j));
+   return '<div class="tal-shift">'+zoneTag(j)+'<span>'+zoneCrew(j).length+' 在岗 · '+vacancies(j)+' 空位 · '+busyIn(j)+' 单待做</span>'+
+   (gaps.length?'<span class="red">'+gaps.length+' 道回转需补人</span>':'')+'</div>'
+  }).join('');
+  const hint=missing.length?'本层还做不了 '+missing.map(r=>esc(r.name)+' Lv.'+dishNeed(r)).join('、')+'。':
+   openings&&wait.length?'可先安排 '+wait.map(name).join('、')+' 上岗，节省签约费。':
+   !openings?'本层已满，新人可换班或待命。待命也计日薪。':'有空位，可在签约时直接派到分区。';
+  return '<div class="tal-demand"><div class="row"><b>'+(floorNo+1)+' 楼 · '+openings+' 个空岗　全店待命 '+wait.length+' 人</b><small>今日厨师薪资 '+money(Economy21.kitchen())+'</small></div>'+zoneRows+'<div class="sub">'+hint+'</div></div>'
+ }
+ function postOption(a,j){
+  if(j===-1)return {j,out:-1,label:'待命',hint:'不上岗，仍计日薪。可稍后在分区派遣中调班。'};
+  const here=zoneCrew(j);
+  const out=vacancies(j)?-1:here.filter(i=>!G.service.tickets.some(t=>t.cook===i))
+   .sort((i,k)=>chefLevel(i)-chefLevel(k))[0];
+  if(out===undefined)return {j,label:sectionName(j)+' 忙碌',disabled:true};
+  const remaining=Math.max(a.rank,...here.filter(i=>i!==out).map(i=>G.career.staff[i]));
+  if(active().some(r=>dishRank(r)<=ability(j)&&dishRank(r)>remaining))return {j,label:sectionName(j)+' 资历不足',disabled:true};
+  const extra=active().filter(r=>dishRank(r)>ability(j)&&dishRank(r)<=remaining);
+  const hint=(out<0?'直接上岗。':name(out)+' 改为待命，保留原薪资。')+
+    (extra.length?'本区新增可做 '+extra.map(r=>esc(r.name)).join('、')+'。':'本区可做的菜不变。');
+  return {j,out,label:sectionName(j)+(out<0?' 上岗':' 换下'+name(out)),hint}
+ }
+ function options(a){
+  const choices=allZones().map((_,j)=>postOption(a,j));
+  choices.push(postOption(a,-1));
+  return choices
+ }
+ function postPreview(a){
+  const list=options(a),prev=target22.get(a);
+  const picked=list.find(q=>!q.disabled&&prev?.floor===floorNo&&prev.j===q.j&&prev.out===q.out)||
+   list.find(q=>!q.disabled&&q.out===-1);
+  target22.set(a,{floor:floorNo,j:picked.j,out:picked.out});
+  const wage=Economy21.wage(a.rank),left=G.cash-quote(a),due=Economy21.daily().total+(G.payable21||0)+wage;
+  return '<div class="tal-demand"><b>入职安排 · '+(floorNo+1)+' 楼</b><div class="tal-posts">'+
+   list.map(q=>btn('talentPost:'+a.i+':'+q.j,(q===picked?'✓ ':'')+q.label,q===picked?'mint':'',q.disabled)).join('')+
+   '</div><div class="sub">'+picked.hint+'</div><div class="tal-next">日薪 '+money(wage)+' · 签约后余额 '+money(left)+
+   '</div><div class="sub'+(left<due?' red':'')+'">预计打烊应付 '+money(due)+(left<due?'，还需赚 '+money(due-left)+'。':'，已含待付账款。')+'</div></div>'
+ }
+ function hireAtPost(a){
+  const aim=target22.get(a),price=quote(a);
+  if(!aim)return hireTalent(a.i,a.rank,price);
+  const q=options(a).find(q=>q.j===aim.j&&q.out===aim.out&&!q.disabled);
+  if(!q||aim.floor!==floorNo){toast('岗位已变化，请重新确认入职安排');return false}
+  const crew=q.j<0?null:allZones()[q.j].crew;
+  const idx=q.out<0?-1:crew.indexOf(q.out);
+  const point=idx>=0?cookPost(q.out,q.j):null;
+  if(idx>=0)crew.splice(idx,1);
+  if(!hireTalent(a.i,a.rank,price,q.j)){
+   if(idx>=0)crew.splice(idx,0,q.out);
+   return false
+  }
+  if(idx>=0){
+   crew.splice(crew.indexOf(a.i),1);crew.splice(idx,0,a.i);
+   if(point)G.estate.posts={...G.estate.posts,[a.i]:thinPost(point)};
+   serviceRefresh();campCheck()
+  }
+  return true
+ }
  function talentPage(){
   talentTick(0);
   const t=G.talent;
   t.seen=true;
-  let out=tabs(0)+future(t);
+  let out=tabs(0)+staffing();
   if(t.tier>grade(G))out+='<div class="sub">今天已发的面试邀请不变。若知名度未回升，明日面试上限将调整为 Lv.'+chefGradeLv(grade(G))+'。</div>';
   out+='<div class="row"><b>第 '+G.day+' 天 · '+t.list.length+' 份简历</b><small>每日更新 · 一次性签约费</small></div>';
   if(!t.list.length)out+='<div class="notice">'+(G.career.staff.every(Boolean)?'十二位厨师都加入了。去「带教安排」为大家选择合适的工作方式吧。':'今天没有待面试的厨师。扩建店面、提升等级和知名度，下一批职人会带着更好的手艺来应聘。')+'</div>';
   for(const a of t.list){
-   const i=a.i,c=chefs[i],p=personality(i),label=a.test>=0?'看报价':a.ask>=0?'去试做':'面试';
-   out+='<div class="tal-card">'+face(i,64)+'<div class="fill"><b>'+name(i)+' · Lv.'+craftOffer(a.i,a.rank)+' <span class="tag">'+(G.hr?.former?.[i]?'回聘 · ':'')+titles[a.rank]+'</span></b><div class="sub">'+c.title+'　擅长'+bases[c.special]+'</div><p>'+p[1]+'</p></div>'+
-    '<div class="tal-offer"><b>'+money(quote(a))+'</b>'+btn('talentTalk:'+i,label,a.test>=0?'mint':'primary')+(a.until>G.day?'<small class="green">保留至明天</small>':a.held?'<small class="red">今日到期</small>':'')+'</div></div>'
+   const i=a.i,stats=scores(a),label=a.test>=0?'看报价':a.ask>=0?'去试做':'面试';
+   out+='<div class="tal-card">'+face(i,64)+'<div class="fill"><b>'+name(i)+' · Lv.'+craftOffer(a.i,a.rank)+' <span class="tag">'+(G.hr?.former?.[i]?'回聘 · ':'')+titles[a.rank]+'</span></b><div class="sub">'+talentTrait(i)+' · 擅长'+bases[chefs[i].special]+'</div><div class="tal-scores">刀工 '+stats[0]+'　创意 '+stats[1]+'　卫生 '+stats[2]+'</div></div>'+
+    '<div class="tal-offer"><b>'+money(quote(a))+'</b><small>日薪 '+money(Economy21.wage(a.rank))+'</small>'+btn('talentTalk:'+i,label,a.test>=0?'mint':'primary')+(a.until>G.day?'<small class="green">保留至明天</small>':a.held?'<small class="red">今日到期</small>':'')+'</div></div>'
   }
   out+='<div class="sub">先聊一题，再挑一项试做。发挥专长可减免 10% 签约费。每天能为一位新人把报价保留到次日。'+(t.many===2?'扩建到 220 格，面试名额增加至 3 位。':'')+'</div>';
+  out+=future(t);
   panel('talent','厨房面试室','badge,staff',out)
  }
- function interview(a){
+ function interview(a,keep=false){
   const i=a.i,c=chefs[i],p=personality(i),ask=a.ask,test=a.test;
   const questions=['忙起来会怎么做？','最拿手的事是什么？'];
   let out='<div class="row">'+btn('talent','今日面试')+'<b>可用资金 '+money(G.cash)+'</b></div>';
-  out+='<div class="tal-card">'+face(i,76)+'<div class="fill"><b class="title">'+c.name+' · Lv.'+craftOffer(a.i,a.rank)+' '+titles[a.rank]+'</b><div class="sub">'+c.title+' · 擅长'+bases[c.special]+'</div><p>'+p[1]+'</p></div></div>';
+  out+='<div class="tal-card">'+face(i,76)+'<div class="fill"><b class="title">'+c.name+' · Lv.'+craftOffer(a.i,a.rank)+' '+titles[a.rank]+'</b><div class="sub">'+c.title+' · '+talentTrait(i)+'</div><p>'+p[1]+'</p><div class="sub">可做在售菜 '+active().filter(r=>dishRank(r)<=a.rank).length+' / '+active().length+' 道 · 日薪 '+money(Economy21.wage(a.rank))+'</div></div></div>';
   out+='<div class="kpis">'+scores(a).map((v,j)=>stat(['刀工','创意','卫生'][j],v)).join('')+'</div>';
   if(ask===-1){
    out+='<b>面谈 · 选择一个问题</b><div class="tal-questions">'+questions.map((v,j)=>btn('talentAsk:'+i+':'+j,v)).join('')+'</div><div class="sub">面试与试做免费。只有选择签约才会支付 '+money(price(a))+' 或折后费用。日薪 '+money(Economy21.wage(a.rank))+'，待命也计薪。</div>'
@@ -377,12 +463,13 @@
     const pay=quote(a),trialText=['鱼片薄得能看见底下的盘纹。','盛盘像一幅小小的风景画。','砧板洁净，收拾完还给食材贴了标签。'];
     out+='<div class="notice"><b>'+tests[test]+' · '+(reduction(a)===10?'正中所长':'顺利通过')+'</b><p>'+(reduction(a)===10?trialText[test]:'动作合格，换个考题或许更能发挥。')+'</p><b class="green">签约费减免 '+reduction(a)+'%　省下 '+money(price(a)-pay)+'</b></div>';
     out+='<div class="sub"><b>入职后也可改为「'+p[6][0]+'」</b> '+p[6][1]+'</div>';
+    out+=postPreview(a);
     const locked=a.held||G.talent.list.some(v=>v.until>G.day);
     out+='<div class="tal-bottom">'+btn('talentHold:'+i,a.until>G.day?'保留至明天':a.held?'今日到期':locked?'已留一位':'保留一天','',locked)+btn('talentHire:'+i,'签约 '+money(pay),'primary',G.cash<pay)+'</div>';
     if(pay>G.cash)out+='<div class="sub red">还差 '+money(pay-G.cash)+'。可以先回店营业，打烊前再来面谈。</div>'
    }
   }
-  panel('talent','面试 · '+name(i),'badge,staff',out)
+  panel('talent','面试 · '+name(i),'badge,staff',out,false,keep)
  }
  function station(i){
   if(typeof Lab18!=='undefined'&&Lab18.chef()===i)return '研发中';
@@ -392,17 +479,18 @@
  }
  function team(){
   const t=G.talent;
-  let out=tabs(1)+'<div class="row"><b>每位厨师都有自己的工作习惯</b>'+btn('hr','离职记录')+'</div><div class="sub">每人每天可换一次工作方式，选定后持续生效。单点速度指制作速度，回转贡献会影响所在分区的运转。</div>';
+  let out=tabs(1)+'<div class="row"><b>今日厨师薪资 '+money(Economy21.kitchen())+'</b>'+btn('hr','人事记录')+'</div><div class="sub">每人每天可换一次工作方式，选定后持续生效。单点速度指制作速度，回转贡献会影响所在分区的运转。</div>';
   for(let i=0;i<chefs.length;i++){
    if(!G.career.staff[i])continue;
-   const plan=profile(i);
-   out+='<div class="tal-card">'+face(i,52)+'<div class="fill"><b>'+name(i)+' · Lv.'+chefLevel(i)+' <span class="tag">'+station(i)+'</span></b><p>'+talentTrait(i)+' · '+plan[0]+'</p>'+energyMeter(i)+'<div class="sub">'+plan[1]+'</div></div>'+btn('talentPlan:'+i,t.changed[i]===G.day?'已安排':'安排','mint')+'</div>'
+   const plan=profile(i),dayPay=Economy21.wage(G.career.staff[i]);
+   out+='<div class="tal-card">'+face(i,52)+'<div class="fill"><b>'+name(i)+' · Lv.'+chefLevel(i)+' <span class="tag">'+station(i)+'</span></b><p>'+talentTrait(i)+' · '+plan[0]+'</p>'+energyMeter(i)+'<div class="sub">'+plan[1]+'</div></div><div class="tal-offer"><b>日薪 '+money(dayPay)+'</b>'+btn('talentPlan:'+i,t.changed[i]===G.day?'已带教':'带教','mint')+btn('hr:'+i,'合约 / 解雇')+'</div></div>'
   }
-  panel('talent','带教安排','badge,staff',out)
+  panel('talent','带教与解雇','badge,staff',out)
  }
  function training(i){
   const p=personality(i),lock=G.talent.changed[i]===G.day;
-  let out=tabs(1)+'<div class="tal-card">'+face(i,58)+info(name(i)+' · '+talentTrait(i),station(i)+'　'+p[1])+btn('hr:'+i,'雇佣管理')+'</div>'+energyPanel(i)+growthPanel(i);
+  let out=tabs(1)+'<div class="tal-card">'+face(i,58)+info(name(i)+' · '+talentTrait(i),station(i)+'　'+p[1])+btn('hr:'+i,'雇佣管理')+'</div>';
+  out+='<div class="row"><span class="fill">'+chefProgress(i)+'</span>'+(!campAway(i)&&!foreignChef(i)&&cookArea(i)>=0?btn('workpost:'+i,'调整工位','mint'):btn('station','安排调班','mint'))+'</div>'+energyPanel(i)+growthPanel(i);
   out+='<div class="tal-duo">'+p.slice(5).map((plan,j)=>{
    const current=plans(i)===j;
    return '<div class="tal-paper'+(current?' tal-current':'')+'"><b>'+plan[0]+'</b><p>'+plan[1]+'</p>'+report(plan)+btn('talentSet:'+i+':'+j,current?'正在执行':lock?'明天可换':'采用安排',current?'':'mint',lock||current)+'</div>'
@@ -438,7 +526,12 @@
    if(op==='talentHold'&&a.test>=0&&!a.held&&!t.list.some(v=>v.until>G.day)){
     a.until=G.day+1;a.held=true;toast(name(i)+' 同意把报价保留到明天')
    }
-   if(op==='talentHire'&&a.test>=0&&G.cash>=quote(a)&&!G.career.staff[i]&&hireTalent(i,a.rank,quote(a))){
+   if(op==='talentPost'&&a.test>=0){
+    const dest=options(a).find(q=>q.j===k&&!q.disabled);
+    if(dest)target22.set(a,{floor:floorNo,j:k,out:dest.out});
+    interview(a,true);return true
+   }
+   if(op==='talentHire'&&a.test>=0&&G.cash>=quote(a)&&!G.career.staff[i]&&hireAtPost(a)){
     finishHire(i);
     training(i)
    }else interview(a)

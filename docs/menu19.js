@@ -63,10 +63,10 @@ const Menu19=(()=>{
   if(G.lesson!==0||!G.tools19)return;
   G.tools19=k===5?[0,0,0]:[2,2,0];
   for(const [i,r] of G.recipes.entries()){
-   if(i<=2||r.extra>=5)r.active=k>=3?r.extra>=5&&r.extra!==9:i===0||r.extra>=5;
+   if(i<=2||r.extra>=5)r.active=i===0||r.extra>=5&&(k<3||r.extra!==9);
    delete r.auto19
   }
-  delete G.service.stock17
+  G.wish22=true;delete G.service.stock17
  }
  function start(legacy=false){
   if(G.tools19)return;
@@ -92,13 +92,14 @@ const Menu19=(()=>{
  }
  function rows19(slot=-1,i=0,switchView=0){
   const pick=slot>=0,p=pref(i),other=G.recipes[p[slot?'dish':'second']],selected=G.recipes[p[slot?'second':'dish']];
-  const focus=pick?selected?.extra:undefined,first=focus>=5?focus:5;
-  const op=extra=>pick?'menu19:set:'+extra+':'+slot+':'+i:'menu19:show:'+extra;
+  const first=pick&&selected?selected:find(5);
+  const op=r=>r.extra>=5?(pick?'menu19:set:'+r.extra+':'+slot+':'+i:'menu19:show:'+r.extra):
+    (pick?'menu19:recipe:'+G.recipes.indexOf(r)+':'+slot+':'+i:'menu19:card:'+G.recipes.indexOf(r));
   const head='<div class="m19tr m19labels"><span></span><span>'+(switchView?'销量':'价格')+'</span><span>'+(switchView?'供应':'美味度')+'</span></div>';
-  const rows=list.map(d=>{
-   const r=find(d.extra),f=d.extra===first;
-   return '<button class="m19tr m19dish'+(r===other&&pick?' m19picked':'')+(f?' m19focus':'')+'" data-go="'+op(d.extra)+'">'+hand+
-    '<b>'+food(d,22)+'<span>'+esc(r.name)+'</span></b><strong>'+(switchView?r.sales:price(r))+'</strong><em>'+(switchView?status(r):stats(r).flavor)+'</em></button>'
+  const rows=[first,...G.recipes.filter(r=>r!==first).sort((a,b)=>b.active-a.active)].map(r=>{
+   const f=r===first;
+   return '<button class="m19tr m19dish'+(r===other&&pick?' m19picked':'')+(f?' m19focus':'')+'" data-go="'+op(r)+'">'+hand+
+    '<b>'+food(r,22)+'<span>'+esc(r.name)+'</span></b><strong>'+(switchView?r.sales:price(r))+'</strong><em>'+(switchView?status(r):r.extra>=5?stats(r).flavor:r.taste)+'</em></button>'
   }).join('');
   const change='menu19:rows:'+slot+':'+i+':'+(1-switchView);
   classic((pick?'选择推荐料理':'料理一览')+' 1/1',head+'<div class="m19paper">'+rows+'</div>'+foot(op(first),pick?'进行设定':'查看详情')+side(change,'切换',pick?'menu19:recommend:'+i+':'+slot:'close'))
@@ -118,10 +119,10 @@ const Menu19=(()=>{
   classic('推荐料理',body+tail+side('menu19:clear:'+slot+':'+i,'解除'));
   slots.forEach((key,k)=>{const r=G.recipes[p[key]];if(r)display(r,$('m19slot'+k),false)})
  }
- function setRecommendation(e,slot,i){
+ function setRecommendation(e,slot,i,recipe){
   if(!uint(slot,1)||!uint(i,allZones().length-1))return;
   const p={...pref(i)},key=slot?'second':'dish',other=slot?'dish':'second';
-  const r=e<0?null:find(e),old=G.recipes[p[key]];
+  const r=recipe||(e<0?null:find(e)),old=G.recipes[p[key]];
   if(e>=0&&!r)return;
   if(r&&!canMake(r,i))return toast('请先派师傅到这个分区');
   if(r?.mode===1)return toast('请先将单点菜改为回转或两用');
@@ -243,6 +244,11 @@ const Menu19=(()=>{
   if(!op)return rows19();
   if(op==='recommend')return recommend(e,k);
   if(op==='rows'&&Number.isInteger(e)&&e>=-1&&e<2&&allZones()[k])return rows19(e,k,z);
+  if((op==='recipe'||op==='card')&&G.recipes[e]?.extra<5){
+   const r=G.recipes[e];
+   if(op==='recipe')return setRecommendation(0,k,z,r);
+   return panel('menu19',esc(r.name),'menu','<div class="row">'+food(r,68)+info(esc(r.name),label(r)+'<br>'+status(r)+' · '+price(r)+' · 已售 '+r.sales+' 盘')+'</div><div class="notice">'+describeRecipe(r)+'</div><div class="wrap">'+btn('toggle:'+e,r.active?'下架':'上架','mint')+btn('edit:'+e,'改价')+btn('menu','供应方式')+btn('menu19','料理一览')+'</div>',true)
+  }
   if(op==='set')return setRecommendation(e,k,z);
   if(op==='clear')return setRecommendation(-1,e,k);
   if(!Number.isInteger(e)||!get(e))return;

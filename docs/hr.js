@@ -29,6 +29,7 @@
  function hrReason(i,auto=false){
   const c=G.career,h=G.hr;
   if(!own(G,i))return '这位厨师目前不在职。';
+  if(G.pending)return '打烊账单已结算，请等下个营业日再办理离职。';
   if(foreignChef(i))return '请先切换到'+(staffFloor(i)+1)+' 楼管理该员工。';
   if(annex.some(a=>a?.service.tickets.some(t=>t.cook===i)))return '其他楼层还有这位厨师的订单。';
   if(c.entry?.chef===i)return '已经报名大赛，请先改派其他厨师或等比赛结束。';
@@ -87,9 +88,9 @@
  }
  function detail(i,confirm=false){
   const h=G.hr,c=G.career,lock=h.locked[i],area=cookArea(i),name=chefs[i].name;
-  const reason=hrReason(i),main=c.chief===i;
+  const reason=hrReason(i),main=c.chief===i,wage=Economy21.wage(c.staff[i]);
   const shift=i===Lab18.chef()?'试作中':campAway(i)?'外出修行':staffFloor(i)<0?'待命':floorNameFor(i)+' 在岗';
-  let a='<div class="box">'+face(i,58)+info(name+' · Lv.'+chefLevel(i)+' '+titles[c.staff[i]],(main?'领班 · ':'')+shift+' · '+esc(talentTrait(i))+'<br>本次在职 '+(G.day-h.joined[i]+1)+' 天')+'</div>';
+  let a='<div class="box">'+face(i,58)+info(name+' · Lv.'+chefLevel(i)+' '+titles[c.staff[i]],(main?'领班 · ':'')+shift+' · '+esc(talentTrait(i))+'<br>本次在职 '+(G.day-h.joined[i]+1)+' 天 · 日薪 '+money(wage))+'</div>';
   if(confirm&&!reason){
    const others=onDuty().filter(j=>i!==j);
    const unavailable=active().filter(r=>c.staff[i]>=dishRank(r)&&!others.some(j=>c.staff[j]>=dishRank(r))&&area>=0);
@@ -98,13 +99,13 @@
    if(area>=0&&zoneCrew(area).length===1)impacts+='<p class="red">'+sectionName(area)+'会暂时无人值守，本区回转将停供，请及时调入替班。</p>';
    if(unavailable.length)impacts+='<p class="red">暂时无人能做的菜品有 '+unavailable.map(r=>esc(r.name)).join('、')+'。</p>';
    if(G.camp.letter?.chef===i)impacts+='<p>未批的修行申请将撤回。</p>';
-   a+='<div class="notice"><b>确定解雇'+name+'？</b>'+impacts+'<p>立即解除合同，无额外费用，签约费不退。最快第 '+(G.day+2)+' 天可重新应聘。再次录用需重新面试、签约。</p></div>';
+   a+='<div class="notice"><b>确定解雇'+name+'？</b>'+impacts+'<p>签约费不退，今天打烊仍需支付 '+money(wage)+' 工资。从明天起每天少支出 '+money(wage)+'。最快第 '+(G.day+2)+' 天可重新应聘。再次录用需重新面试、签约。</p></div>';
    a+='<div class="row">'+btn('hr:'+i,'保留岗位')+btn('hr:release:'+i,'确定解雇','primary')+'</div>'
   }else{
    a+='<div class="notice"><b>副店长的人事权限</b><p>'+(lock?'已锁定岗位。副店长不能解雇这位厨师，你仍可亲自决定。':'开启自动解雇后，副店长只可解雇已满两天、没有工作安排的待命厨师。')+'</p>'+btn('hr:lock:'+i,lock?'解除保护':'保护岗位',lock?'':'mint')+'</div>';
    a+='<div class="wrap">'+btn('talentPlan:'+i,'带教安排')+btn('station','调班')+btn('hr','人事记录')+'</div>';
    a+='<div class="sub">'+(reason||'解雇后保留个人成长经历。下一步会列出对经营的影响。')+'</div>';
-   a+='<div class="row">'+btn('crew','职人名册')+btn('hr:confirm:'+i,'解雇…','',!!reason)+'</div>'
+   a+='<div class="row">'+btn('talentTeam','在职团队')+btn('hr:confirm:'+i,'解雇…','',!!reason)+'</div>'
   }
   panel('hr',confirm&&!reason?'解除合同':'雇佣管理','talent',a,true)
  }

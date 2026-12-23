@@ -22,50 +22,125 @@ function crewPage(keep=false){
   let actions=(cookArea(i)>=0?btn('workpost:'+i,'站位','mint'):'')+hrLinks(i)+btn('chief:'+i,i===c.chief?'领班':'任领班','',i===c.chief||campAway(i))+btn('train:'+i,full?'已满级':campBusy(i)?'修行中':blocked?'今日已修':'进修 +'+craftStudyXP(i)+' · '+money(studyCost(i)),'mint',full||blocked);
   return '<div class="item chef">'+portrait(chefFace(i),56)+'<div class="fill"><b>'+h.name+(staffFloor(i)>=0?' <em class="tag">'+floorNameFor(i)+'</em>':'')+'　'+stars(lv||h.rank)+' · 日薪 '+money(Economy21.wage(lv))+'</b><div class="sub">'+(lv?titles[lv]+' · '+bases[h.special]:h.title+' · '+bases[h.special])+'</div><div class="sub">'+chefSummary(i)+'</div>'+chefProgress(i)+traitLine(i)+campSummary(i)+'</div><div class="wrap">'+actions+'</div></div>'
  }).join('');
- panel('crew','职人名册','badge,staff',a,false,keep)
+ panel('crew','职人名册','badge,staff',a+leagueMini22(),false,keep)
+}
+function leagueStatus22(){
+ const n=leagueMeet22();
+ if(!n)return '查看赛程';
+ const days=n.day-G.day;
+ if(!days)return n.entered?'今晚出赛':'今晚截止';
+ return (days===1?'明晚':days+'天后')+(n.entered?'出赛':'开赛')
+}
+function leagueWhen22(d){
+ return d===G.day?'今天打烊':d===G.day+1?'明天打烊':'第 '+d+' 天 · 还有 '+(d-G.day)+' 天'
+}
+function leagueMini22(){
+ const n=leagueMeet22(),e=G.career.entry;
+ if(!n)return '';
+ const line=e?chefs[e.chef].name+' 已报名':n.day===G.day?'今晚截止':'可提前报名';
+ return '<div class="league22mini">'+badge('tier'+n.tier,41)+info(ribbon(n.tier)+' · '+leagues[n.tier].title,leagueWhen22(n.day)+' · '+line)+(G.pending?'':btn('league','大赛','mint'))+'</div>'
 }
 function leaguePage(){
  const c=G.career,entry=c.entry;
- let a=mgTabs('league')+Rank19.mini()+Almanac18.mini();
- a+='<div class="notice">'+(entry?'<b>已报名 · 第 '+entry.day+' 天　'+ribbon(entry.tier)+'</b><p>'+chefs[entry.chef].name+' 出赛 · '+entry.dishes.map(i=>esc(G.recipes[i].name)).join('、')+'</p>':'<b>第 '+G.day+' 天 · '+season()+'季　店铺 Lv.'+level()+'</b><p>每季 7 天，每年 28 天。每次只报一场，比赛当天打烊后评审。进入前三即可晋级。</p>')+'</div>';
+ let a=mgTabs('league');
+ if(entry){
+  a+='<div class="league22ticket">'+portrait(chefFace(entry.chef),47)+info('已报名 · '+leagues[entry.tier].title,leagueWhen22(entry.day)+' · '+chefs[entry.chef].name+' · '+approaches[entry.focus]+'<br>'+entry.dishes.map(i=>esc(G.recipes[i].name)).join('、'))+btn('event:'+entry.tier,'调整','mint')+'</div>';
+ }else{
+  a+='<div class="league22ticket">'+badge('cup',42)+info('第 '+G.day+' 天 · '+season()+'季　店铺 Lv.'+level(),'报名免费，开店首日就能选人备赛。每次限报一场，打烊后评审，前三名可晋级。')+'</div>'
+ }
  a+=leagues.map((m,i)=>{
-  const lock=meetLock(i),selected=entry?.tier===i,when=meetDate(i);
-  return '<div class="item event '+(selected?'visiting':'')+'">'+badge('tier'+i,54)+info(ribbon(i)+' · '+m.title,(lock?'最早第 ':'第 ')+when+' 天 · '+m.when+' · '+chefGradeLv(m.lev)+' 级起<br>'+(lock?lock:m.theme)+(c.wins[i]?'　获奖 '+c.wins[i]+' 次':''))+btn('event:'+i,selected?'修改':lock?'详情':'报名',selected?'mint':lock?'':'primary')+'</div>'
+  const lock=meetLock(i),selected=entry?.tier===i,when=meetDate(i),jury=juryFor22(i,when);
+  const deadline=lock?'<span class="red">'+lock+'</span>':(when===G.day?'今晚报名截止':leagueWhen22(when))+' · '+jury.place;
+  const label='店铺 Lv.'+m.shop+' · 厨师 Lv.'+chefGradeLv(m.lev)+' · '+m.when;
+  return '<div class="item event league22event '+(selected?'visiting':'')+'">'+badge('tier'+i,49)+info(ribbon(i)+' · '+m.title+(c.wins[i]?' <em class="tag">前三 × '+c.wins[i]+'</em>':''),deadline+'<br>'+label+'<br>'+m.theme+' · 冠军 '+money(m.prize))+btn('event:'+i,selected?'修改':lock?'条件':'报名',selected?'mint':lock?'':'primary')+'</div>'
  }).join('');
- a+='<div class="sub">本赛历为游戏原创设定。全国赛借鉴日本统一食材的技艺竞赛，世界赛参考江户前预赛与创作决赛的结构。报名免费，可在打烊前撤回。</div>';
- panel('league','寿司大赛','badge,cup',a)
+ a+='<div class="sub league22foot">游戏赛历每季 7 天，每年 28 天。各场评委轮换，报名可在打烊前撤回。入围前三获得奖金和名气，所有参赛厨师都能积累经验。店铺季榜另行评选。</div>';
+ panel('league','寿司大赛','badge,cup',a+Rank19.mini()+Almanac18.mini())
+}
+function chefLock22(t,i){
+ return !G.career.staff[i]?'未在职':Lab18.chef()===i?'试作中':campAway(i)?'外出修行':G.career.staff[i]<leagues[t].lev?'等级不足':''
+}
+function menuOptions22(e,j){
+ const jury=juryFor22(e.tier,e.day),prelim=e.tier===4&&!j;
+ return G.recipes.map((r,k)=>{
+  const valid=canPlate(e.tier,j,k)&&!e.dishes.some((d,n)=>n!==j&&k===d);
+  if(!valid)return null;
+  const match=!prelim&&jury.match(r),allowed=G.career.staff[e.chef]>=dishRank(r);
+  const special=!prelim&&chefs[e.chef]?.special===r.base;
+  const popularity=e.tier===0?6*Math.min(1,r.sales/15):e.tier<4?3*Math.min(1,r.sales/25):0;
+  const style=e.tier===4&&j>0?(r.extra===4?3:0)+(j===2&&G.recipes[e.dishes[1]]?.base!==r.base?3:0):0;
+  return {k,r,allowed,match,special,points:r.taste*.37+popularity+style+(special?2:0)+(match?2:0)}
+ }).filter(Boolean).sort((a,b)=>b.allowed-a.allowed||b.points-a.points)
+}
+// Assemble a reversible sample for this chef only. Reserve original dishes
+// for the final before filling the easier qualifying round.
+function suggest22(e){
+ if(chefLock22(e.tier,e.chef))return;
+ const order=e.tier===4?[1,2,0]:e.dishes.map((_,i)=>i);
+ e.dishes.fill(-1);
+ for(const j of order){
+  const top=menuOptions22(e,j)[0];
+  if(top?.allowed)e.dishes[j]=top.k
+ }
+ if(!eligible(e))return toast('已填入可用作品，缺少的菜品可在选菜时研发');
+ const choices=approaches.map((_,focus)=>{
+  const test=evaluation({...e,focus});
+  return {focus,value:test.prelim!==null&&test.prelim<88?test.prelim-100:test.score}
+ });
+ e.focus=choices.sort((a,b)=>b.value-a.value)[0].focus
+}
+function forecast22(e){
+ if(!eligible(e))return '';
+ const ev=evaluation(e),pred=placing22(e,ev);
+ const third=pred.rivals.map(v=>v.score).sort((a,b)=>b-a)[2];
+ const forecast=pred.out?'预赛还差 '+(88-ev.prelim)+' 分':(e.tier===4?'决赛 ':'')+ev.score+' 分 · 暂列第 '+pred.rank+' 名';
+ const gap=pred.out?'提高刀工、卫生和预赛握寿司的风味':pred.reward?'预计奖金 '+money(pred.reward):'距前三差 '+(third-ev.score)+' 分';
+ return '<div class="league22forecast">'+info((e.tier===4?'预赛 '+ev.prelim+' / 88 · ':'')+forecast,gap+' · 本场评委 +'+ev.guestPoints+' / 3<br>按当前厨艺和销量试算，打烊时确定成绩。')+'</div>'
 }
 function setupEvent(i,keep=false){
  const m=leagues[i],c=G.career,lock=meetLock(i);
  if(!keep){
-  let saved=c.entry?.tier===i?c.entry:null;
-  entryDraft=saved?{...saved,dishes:[...saved.dishes]}:{tier:i,day:meetDate(i),chef:c.staff.findIndex((n,j)=>n>=m.lev&&!campAway(j)),focus:0,dishes:m.courses.map(()=>-1)};
+  const saved=c.entry?.tier===i?c.entry:null,chef=c.staff.findIndex((n,j)=>!chefLock22(i,j));
+  entryDraft=saved?{...saved,dishes:[...saved.dishes]}:{tier:i,day:meetDate(i),chef,focus:0,dishes:m.courses.map(()=>-1)};
  }
  let e=entryDraft;
- let a='<div class="row">'+btn('league','赛历')+'<b>第 '+e.day+' 天 · '+m.when+'</b>'+btn('crew','厨师')+'</div>';
+ const jury=juryFor22(i,e.day),min=chefGradeLv(m.lev);
+ let a='<div class="row">'+btn('league','赛历')+'<b>'+(lock?'最早第 '+e.day+' 天':leagueWhen22(e.day))+'</b>'+btn('crew','厨师')+'</div>';
  a+='<div class="notice"><b>'+m.theme+' · 冠军 '+money(m.prize)+'</b><p>'+m.note+'</p><div class="sub">'+matchNotes[i]+'</div></div>';
  if(lock){
-  a+='<div class="box">'+badge('tier'+i,66)+info('晋级条件','上一级比赛进入前三 · 店铺 Lv.'+m.shop+' · 厨师 '+chefGradeLv(m.lev)+' 级起<br>目前还需'+lock)+'</div>';
+  a+='<div class="box">'+badge('tier'+i,55)+info('晋级条件','前一级进入前三 · 店铺 Lv.'+m.shop+' · 厨师 Lv.'+min+'<br>还需'+lock)+btn('event:'+(i-1),'上一级','mint')+'</div>';
   return panel('event',m.title,'badge,tier'+i,a);
  }
- a+='<div class="row"><b>选派厨师 · '+chefGradeLv(m.lev)+' 级起</b><small>'+(e.chef>=0?chefSummary(e.chef):'请招募或培养厨师')+'</small></div><div class="crewchoices">';
- a+=chefs.map((h,j)=>!c.staff[j]?'':'<button class="choice '+(j===e.chef?'sel':'')+'" data-go="assign:'+j+'" '+(c.staff[j]<m.lev||campAway(j)?'disabled':'')+'>'+portrait(chefFace(j),36)+'<b>'+h.name+'</b><small>'+(!c.staff[j]?'待招募':campAway(j)?'修行中':'Lv.'+chefLevel(j))+'</small></button>').join('')+'</div>';
+ a+='<div class="league22jury"><b>'+jury.place+' · 特邀评委</b><span>'+(i===4?'决赛作品':'作品')+'含'+jury.flavor+' +2 分 · '+approaches[jury.focus]+' +1 分</span></div>';
+ a+='<div class="row"><b>选派厨师 · Lv.'+min+' 起</b>'+btn('suggest22','为此人试配','mint',e.chef<0)+'</div><div class="league22roster">';
+ a+=chefs.map((h,j)=>{
+  if(!c.staff[j])return '';
+  const reason=chefLock22(i,j);
+  return '<button class="choice '+(j===e.chef?'sel':'')+'" data-go="assign:'+j+'" '+(reason?'disabled':'')+'>'+portrait(chefFace(j),39)+'<span>'+h.name+' · Lv.'+chefLevel(j)+'<small>'+(reason||('擅长'+bases[h.special]))+'</small></span></button>'
+ }).join('')+'</div>';
+ if(e.chef<0){
+  a+='<div class="box">'+info('暂时没有符合条件的厨师','需要在店且厨艺达到 Lv.'+min+'，可在名册进修或安排面试。')+btn('talent','面试','primary')+'</div>';
+  return panel('event',m.title,'badge,tier'+i,a)
+ }
+ a+='<div class="sub league22focus">'+chefs[e.chef].name+' · '+chefSummary(e.chef)+'<br>选择一项赛前特训，该项临场 +12，最高 104。</div>';
  a+='<div class="choices">'+approaches.map((s,j)=>'<button class="choice '+(e.focus===j?'sel':'')+'" data-go="focus:'+j+'">'+s+'</button>').join('')+'</div>';
  for(let j=0;j<m.courses.length;j++){
-  let r=G.recipes[e.dishes[j]];
-  a+='<div class="item course">'+(r?food(r,48):badge('tier'+i,37))+info(m.courses[j][0],r?esc(r.name)+' · 需 Lv.'+dishNeed(r)+' · 风味 '+r.taste:'从已研发菜品中选一道')+btn('course:'+j,r?'更换':'选菜','mint')+'</div>';
+  const r=G.recipes[e.dishes[j]],reason=!r?'':!canPlate(i,j,e.dishes[j])?'本届需换菜':dishRank(r)>c.staff[e.chef]?'厨师等级不足':'';
+  a+='<div class="item course">'+(r?food(r,45):badge('tier'+i,37))+info(m.courses[j][0],r?esc(r.name)+' · 需 Lv.'+dishNeed(r)+' · 风味 '+r.taste+(reason?' <span class="red">'+reason+'</span>':''):'从菜谱选一道，可现场研发')+btn('course:'+j,r?'更换':'选菜','mint')+'</div>';
  }
- const ready=eligible(e),ev=ready?evaluation(e):null;
- a+='<div class="row"><div class="fill sub">'+(ready?((i===4?'预赛 '+ev.prelim+' 分 · 决赛 ':'预计 ')+'<b>'+ev.score+' 分</b>'):'厨师等级须同时满足赛事和每道参赛菜的要求。')+'</div>'+(c.entry?.tier===i?btn('withdraw','撤回'):'')+btn('signup',c.entry?(c.entry.tier===i?'保存报名':'替换原报名'):'确认报名','primary',!ready)+'</div>';
+ const ready=eligible(e);
+ a+=forecast22(e);
+ if(c.entry&&c.entry.tier!==i)a+='<div class="sub red">确认后将取消第 '+c.entry.day+' 天的'+leagues[c.entry.tier].title+'。</div>';
+ a+='<div class="row"><div class="fill sub">'+(ready?'前三获冠军奖金的 100%、70%、45%。':'每道菜都要符合厨师等级和赛事要求。')+'</div>'+(c.entry?.tier===i?btn('withdraw','撤回'):'')+btn('signup',c.entry?(c.entry.tier===i?'保存报名':'替换原报名'):'确认报名','primary',!ready)+'</div>';
  panel('event',m.title,'badge,tier'+i,a,false,keep)
 }
 function coursePage(j){
  courseIndex=j;const e=entryDraft,m=leagues[e.tier],req=m.courses[j];
- const options=G.recipes.map((r,k)=>({r,k})).filter(({k})=>canPlate(e.tier,j,k)&&!e.dishes.some((d,n)=>n!==j&&k===d));
+ const options=menuOptions22(e,j);
  let a='<div class="row">'+btn('returnEvent','返回报名')+btn('develop','研发新菜','primary')+'</div>';
- a+='<div class="notice">'+m.note+' 每道作品只可选一次，无需上架。</div>';
+ a+='<div class="notice">'+m.note+' 每道作品只可选一次，无需上架。'+(e.tier===4&&j>0?'决赛请用自己研发的配方。':'')+'</div>';
  if(!options.length)a+='<p>还没有符合条件的菜品。可以先研发，再回到报名页。</p>';
- a+=options.map(({r,k})=>'<div class="item">'+food(r,53)+info(esc(r.name),'需 Lv.'+dishNeed(r)+' · '+Menu19.label(r)+'<br>风味 '+r.taste+' · 已售 '+r.sales+' 盘')+btn('pickdish:'+k,G.career.staff[e.chef]<dishRank(r)?'等级不足':'选用','mint',G.career.staff[e.chef]<dishRank(r))+'</div>').join('');
+ a+=options.map(({r,k,match,special,allowed})=>'<div class="item">'+food(r,50)+info(esc(r.name)+(match?' <em class="tag">评委喜爱</em>':''),'需 Lv.'+dishNeed(r)+' · '+Menu19.label(r)+'<br>风味 '+r.taste+' · 已售 '+r.sales+' 盘'+(special?' · 厨师特长':''))+btn('pickdish:'+k,allowed?'选用':'等级不足','mint',!allowed)+'</div>').join('');
  panel('course',req[0],'menu',a,true)
 }
 function honorPage(){
@@ -83,10 +158,11 @@ function matchRecap(r){
 function reportPage(j){
  const r=G.career.results[j],m=leagues[r.tier],win=r.rank<=3;
  let a='<div class="box visiting">'+portrait(chefFace(r.chef),56)+info(chefs[r.chef].name+' · '+(r.out?'止步预赛':'第 '+r.rank+' 名'),r.names.map(esc).join('、')+'<br>奖金 '+money(r.reward)+' · '+(r.classic?'旧版声望':'活动经验')+' +'+r.fame)+badge(win?'cup':'tier'+r.tier,62)+'</div>';
+ if(r.craftXP!==undefined)a+='<div class="league22jury"><b>'+juryFor22(r.tier,r.day).place+' · '+approaches[r.focus]+'</b><span>厨艺经验 +'+r.craftXP+' · 名气 +'+r.publicity+'</span></div>';
  if(r.prelim!==null)a+='<div class="notice">江户前预赛　'+r.prelim+' 分 · '+(r.out?'未达到 88 分晋级线':'晋级创作拼盘决赛')+'</div>';
  if(!r.out){
   a+='<div class="kpis">'+stat('职人表现',r.tech)+stat('作品风味',r.taste)+stat('最终评分',r.score)+'</div>';
-  a+='<div class="sub">职人表现占 55%，作品风味占 37%。主题 +'+r.theme+'，特长 +'+r.fit+'，教练 +'+r.coaching+'。同分时店长优先。</div>';
+  a+='<div class="sub">职人表现占 55%，作品风味占 37%。主题 +'+r.theme+'，特长 +'+r.fit+'，教练 +'+r.coaching+(r.guestPoints===undefined?'':'，本场评委 +'+r.guestPoints)+'。同分时店长优先。</div>';
   const table=[{name:r.shop,score:r.score,mine:true},...r.rivals].sort((a,b)=>b.score-a.score);
   a+='<div class="standings">'+table.map((v,i)=>'<div class="row '+(v.mine?'mine':'')+'"><span>'+(i+1)+'　'+esc(v.name)+'</span><b>'+v.score+' 分</b></div>').join('')+'</div>'
  }
@@ -105,14 +181,15 @@ function manage(op,i){
  case 'chief':if(c.staff[i]&&!campAway(i)){c.chief=i;crewPage(true);toast(chefs[i].name+' 担任领班')}break;
  case 'train':trainer(i);serviceRefresh();break;
  case 'event':setupEvent(i);break;
- case 'assign':entryDraft.chef=i;setupEvent(entryDraft.tier,true);break;
+ case 'assign':if(!chefLock22(entryDraft.tier,i)){entryDraft.chef=i;setupEvent(entryDraft.tier,true)}break;
+ case 'suggest22':suggest22(entryDraft);setupEvent(entryDraft.tier,true);break;
  case 'focus':entryDraft.focus=i;setupEvent(entryDraft.tier,true);break;
  case 'course':coursePage(i);break;
  case 'returnEvent':setupEvent(entryDraft.tier,true);break;
  case 'pickdish':entryDraft.dishes[courseIndex]=i;setupEvent(entryDraft.tier,true);break;
  case 'signup':{
   if(!eligible(entryDraft)||entryDraft.day!==meetDate(entryDraft.tier))break;
-  c.entry={...entryDraft,dishes:[...entryDraft.dishes]};leaguePage();sound('up');toast('报名成功，第 '+c.entry.day+' 天打烊后揭晓成绩');break
+  c.entry={...entryDraft,league22:true,dishes:[...entryDraft.dishes]};leaguePage();sound('up');toast('报名成功，第 '+c.entry.day+' 天打烊后揭晓成绩');break
  }
  case 'withdraw':c.entry=null;leaguePage();toast('已撤回本次报名');break;
  case 'develop':{

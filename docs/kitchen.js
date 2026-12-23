@@ -77,10 +77,11 @@ function commonMenu(i,id,part){
  const wish=[];
  for(const g of guests){
   if(g.queued||g.state!=='wait'||g.liked||guestZone(g)!==i||ticketOf(g))continue;
-  const match=list.find(r=>matches(r,g.id));
+  const match=list.find(r=>matches(r,g.id)&&affordable22(r,g)&&localReach22(g,r,id));
+  if(match&&(arriving22(g,match)||Object.values(G.service.jobs||{}).some(j=>j.source===i&&j.ticket==null&&j.progress<handRelease&&j.recipe===G.recipes.indexOf(match))))continue;
   if(match)wish.push(match)
  }
- return wish.length&&Math.random()<.54?rand(wish):(Rail17.selection(i,list)||rand(list))
+ return wish[0]||Rail17.selection(i,list)||rand(list)
 }
 function openingStock(i,crew,part){
  // A small opening batch is prepared before the doors open. Leave large
@@ -220,7 +221,8 @@ function kitchenTick(dt,speeds,serve=true){
 function swapSample(i,drop){
  const n=allZones()[i].route.length;
  // Don't remove another chef's dish on the very tick they put it down.
- if(plates.some(p=>p.zone===i&&p.a===drop&&p.age===0&&G.service.jobs?.[p.maker]?.progress===handRelease))return false;
+ if(plates.some(p=>p.zone===i&&(p.a===drop&&p.age===0&&G.service.jobs?.[p.maker]?.progress===handRelease||
+   railGap(p.a,drop,n)<.96&&heldForOther22(p,null))))return false;
  if(G.service.tickets.some(t=>t.step==='travel'&&t.kind==='rail'&&t.zone===i&&railGap(t.a,drop,n)<.96))return false;
  plates=plates.filter(p=>p.zone!==i||railGap(p.a,drop,n)>=.96);
  return true

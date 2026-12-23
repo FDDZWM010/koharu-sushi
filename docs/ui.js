@@ -137,18 +137,18 @@ function guestBook(){
 }
 function profile(id){
  if(invitedGuest(id))return visitorCard(id);
- selectedGuest=id;let g=guests.find(g=>g.id===id),p=G.book[id],w=wishes(id),r=G.recipes.find(r=>matches(r,id)&&isCustom(r)&&kitchens(r).length);
+ selectedGuest=id;let g=guests.find(g=>g.id===id),p=G.book[id],w=wishes(id),r=G.recipes.find(r=>matches(r,id)&&isCustom(r)&&kitchens(r).length&&(!g||affordable22(r,g)));
  const waiting=g?.state==='wait'&&!g.queued&&!ticketOf(g),complete=g?.liked;
  const journey=traveller(id);
  let a=journey?'<div class="box">'+portrait(dinerFace(id),80)+info(dinerName(id),G.stamps?.includes(id)?'已留下家乡印章':'旅行客 · 满足心愿获得家乡印章')+'</div>':'<div class="box">'+portrait(id,80)+info((p.visits?neighbours[id]:'未遇见的街坊')+'　'+hearts(id),(p.visits?stories[id]+'<br>':'')+'到访 '+p.visits+' 次 · 心愿达成 '+p.hearts+' 次')+'</div>';
  if(p?.visits)a+='<div class="row">'+info(fan18(id)?'三心常客 · 预算 +10%':'食客 · 还差 '+(3-p.hearts)+' 颗心成为常客',fan18(id)?'下次光顾预计 3–4 盘，每盘另加 ¥60。':'预计 2–3 盘，满足一次心愿得一颗心。')+btn('buzz:ad','街坊宣传')+'</div>';
  if(p?.last)a+='<div class="notice">'+(p.hearts>=3?'「老样子！上次的':'「还记得那盘')+'<b>'+esc(p.last)+'</b>'+(p.hearts>=3?'，我一直惦记着。」':'吗？那天吃得好开心。」')+'</div>';
- a+='<div class="item">'+food({fish:w.fish,base:Math.max(0,w.base),extra:Math.max(0,w.extra)},66)+info((complete?'下次心愿':'想吃')+' · '+wishName(id),w.extra<0?(w.base<0?'做法和配料都可以。':'配料不限。'):'认准这个味道。')+(!r&&fishOpen(w.fish)?btn('wish','去配菜','mint'):'')+'</div>';
+ a+='<div class="item">'+food({fish:w.fish,base:Math.max(0,w.base),extra:Math.max(0,w.extra)},66)+info((complete?'下次心愿':'想吃')+' · '+wishName(id),w.extra<0?(w.base<0?'做法和配料都可以。':'配料不限。'):'认准这个味道。')+(!G.recipes.some(r=>matches(r,id))&&fishOpen(w.fish)?btn('wish','去配菜','mint'):'')+'</div>';
  if(g){
   const state={in:'正在入座',out:'正要回家',toTill:'前往收银台',tillLine:'排队买单',fromTill:'已付款离店',checkout:'正在结账',eat:'正在享用',wait:'正在等餐'}[g.state];
   a+='<div class="notice">'+(Register18.active(g)||g.state==='checkout'?state:complete?'今天的心愿实现了！':state)+'　已吃 '+g.count+' 盘 · 账单 '+money(g.tip)+'</div>';
   if(!Register18.active(g)&&!g.queued&&ambiance17(g).text)a+='<div class="sub">'+ambiance17(g).text+'</div>';
-  a+=Receipts17.guest(g);
+  a+=wishPanel22(g)+Receipts17.guest(g);
   if(['in','wait','eat'].includes(g.state)){
    const expensive=r&&r.price>r.fair*(1.3+budget18(g.id));
    a+='<div class="wrap">'+btn('tea',g.tea?'已送茶':'送一杯茶','mint',g.tea)+(r&&!complete?btn('serve',expensive?'定价过高':waiting?'心愿单 +¥50':state,'primary',!waiting||expensive):'')+'</div><div class="sub">送茶会增加耐心和小费机会。单点由合格厨师制作，离店时结算。</div>';
@@ -191,6 +191,6 @@ function settings(){
  const full=document.fullscreenEnabled&&document.documentElement.requestFullscreen&&!installedApp();
  const a=openingHelp()+(G.fullDesk&&G.gentle&&G.day===1&&!G.pending?btn('simpleDesk','切换到入门工具栏'):'')+appRibbon()+storeControls()+'<div class="wrap">'+btn('sound','音乐与音效 '+(audioOn?'开':'关'),audioOn?'mint':'')+(full?btn('full',document.fullscreenElement?'退出全屏':'全屏'):'')+'</div>'+
  '<details class="notice manual"><summary><b>店长手记 · 玩法与操作</b></summary><p>新店可选六种布局。点前台查看收银员或翻阅小票。挂上暖帘后开始迎客。点「菜单 → 调整备餐」，每条回转带可各自推荐两道菜。6 秒内被取走的回转菜会多收 ¥20，22 秒无人取走就撤盘。首日免损耗费，第二天起每次计入三成食材成本。点余额看保本进度和扩建预算。累计菜款达到 '+money(landSteps[0].sales)+' 且店铺达到 Lv.'+landSteps[0].lv+' 后，方可购买第一块相邻地。点账本也能翻阅最近 24 张小票。取盘先记账，离店时在收银台一起付。每盘得 1 枚寿司币，满足心愿再得 1 枚。</p><p>点左上日期查看四季手帐。每季前两天可选对手，第七天打烊时按料理、职人、舒适、娱乐评榜。三心常客会多吃一盘，预算提高 10%。有 1 位、5 位常客时，可在「名气 → 广告宣传」选择新的刊位。</p><p>在「装修 → 客席养成」给一张椅子用道具。点「菜单 → 试作」建造研究台，派一位师傅开发有收益加成的新菜。厨师试作时会暂离工位，体力低时可在职人详情安排缓班。</p><p>在座位 2.5 格内放置矮篱花槽和木格屏风，能营造花影雅座。摆放时先看高亮的座位，再确认位置。</p><p>「菜单 → 港口朝市」可以进货、强化食材、接当季委托。背包里有一份免费昆布熟成盒，试试给三文鱼提升鲜味。每季七天，选定委托后才开始计数，完成会自动发奖。</p><p>「装修」中点设施图案查看立体模型与效果。候位区的汽水机可换口味。改造回转带时选择「边线拉伸」，点选直边再按箭头逐格调整。</p><p>点上方星星查看百级成长。打烊才结算，三层合计每天最多 100 点。菜单中的熟练度增加小费，厨艺门槛决定能否制作。</p><p>点店内厨师，或进入「规划 → 厨师站位」。只有紧贴本区回转带的绿色工位能出餐。点绿色格移动，面前的金色箭头标出出餐口。转角可点相邻带面选择朝向，也可点本人或按 R 切换。设施也能按格摆放，门口和座位旁要留出过道。</p><p>在「规划」里点选地块。新店从 B1 起步，沿上下左右购地，角落也能买。已买空地不收日租，施工时须与本层店面共边，楼上还需下层支撑。在「回转带设计」里可把长方形回路左右或上下分岛，也可以添加独立回路，点应用后去「调度」分派厨师。</p><p>厨师等级必须达到料理要求。在「菜单」切换回转、单点、两用。店铺 Lv.12 可安装上层专送，Lv.29 可开跨区快轨。在「装修 → 休闲区」给候位客人安排活动。</p><p>点击「面试」约谈应聘者。店面越大、等级与名气越高，来面试的师傅就越出色。点击「名气」看网络留言、城市报纸和来访日程。食评有明访也有暗访，影响名气和客流。所有报道、广告和名人均为游戏内虚构内容。</p><p>点击右上角公文包查看顾问招聘条件。点楼层按钮切换与加盖楼层，共用资金与菜单，每层需配置厨师。点击「托管」授权副店长。「大赛」可以管理厨师、参赛和查战绩。</p><p>新店首日默认半速，点速度可以在半速、正常、两倍和四倍之间切换。点街上的行人可以单独招揽，账本会记录经过与进店人数。</p><p>每天 11:00 到 21:00 营业。师傅会自动补菜，点顾客可以送茶或帮忙点单。研发时试着搭配师傅推荐的配料。</p><p>点击上方时钟旁的按钮暂停或加速。手机上单指拖动、双指缩放。漫步时左手控制摇杆，右手拖动环顾。电脑上按 V 切换视角、空格暂停、Esc 返回，滚轮缩放，WASD 行走。</p></details>'+
- '<div class="row"><span class="sub">小春寿司屋 · 柜台物语 V21</span>'+btn('reset','重新开店')+'</div>';
+ '<div class="row"><span class="sub">小春寿司屋 · 柜台物语 V22</span>'+btn('reset','重新开店')+'</div>';
  panel('settings','小春寿司屋 · 设置','build',a,true);showConnection()
 }

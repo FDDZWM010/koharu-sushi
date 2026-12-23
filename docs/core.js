@@ -120,7 +120,7 @@ function startScene(resume=false){
 function mote(g,text,type='cash'){fx.push({floorNo,x:g.x,z:g.z,life:1.65,text,type,uid:g.uid})}
 function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null,age){
  g.lastPrice=price;
- if(dishRank(r)>=3)G.stats.premium++;g.tried=false;
+ if(dishRank(r)>=3)G.stats.premium++;g.tried=false;delete g.retry22;
  g.longest=Math.max(g.longest||0,g.wait);g.lastDish=G.recipes.indexOf(r);
 
  let s=G.stats,special=matches(r,g.id)&&!g.liked,bargain=price<=r.fair,regular=g.id<24&&G.book[g.id].hearts>=3;
@@ -233,20 +233,20 @@ function tickFloor(dt){
    stepWalker(g,dt)
   }else if(g.state==='wait'){
    g.wait+=dt;
-   requestOrder(g);
+   const incoming=requestOrder(g);
    if(ticketOf(g))continue;
    const station=guestZone(g),loop=allZones()[station].route.length;
    let p=plates.find(p=>{
-    if(p.zone!==station) return false;
+    if(p.zone!==station||incoming&&incoming!==p||heldForOther22(p,g))return false;
     const delta=Math.abs(p.a-seats[g.si][3]);
     if(delta>.52&&delta<loop-.52)return false;
     const r=p.r,ideal=matches(r,g.id),limit=1.08+budget18(g.id)+(ideal?.22:0)+(g.tea?.08:0)+g.id%4*.05;
     if(r.price>r.fair*limit||g.wait<.65)return false;
-    if(ideal&&!g.liked)return true;
+    if(incoming===p||ideal&&!g.liked)return true;
     return g.wait>(g.liked?1.45:4.8)+(r.price>r.fair?2:0);
    });
    if(p){plates.splice(plates.indexOf(p),1);eat(g,p.r,false,p.maker,p.r.price,false,p.age)}
-   else if(g.wait>=maxWait(g))checkout17(g);
+   else if(!incoming&&g.wait>=maxWait(g))checkout17(g);
   }else if(g.state==='checkout'){
    g.checkoutLeft-=dt;if(g.checkoutLeft<=0)leave(g);
   }else if(g.state==='eat'){

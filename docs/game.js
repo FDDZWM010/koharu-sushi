@@ -84,7 +84,7 @@ function restore(s){
   resetCamera()
  }
  if(!G.street){freshStreet();G.guideOffer=true}
- Menu19.start(true);Economy21.migrate();migrateParcels();onLevels(()=>{dockLegacyPosts();Cash19.init()})
+ Menu19.start(true);Economy21.migrate();migrateParcels();migrateWishes22();onLevels(()=>{dockLegacyPosts();Cash19.init()})
 }
 function startFresh(){floorNo=0;annex=[null];G=newShop();G.tokens18=0;G.lesson=0;G.gentle=true;G.version=6;G.career=careerStart(G);G.estate=actualEstate();initialService();Menu19.start();Cash19.init();Islands17.furnish(5);Menu19.layout(G.opening17);G.cash=Economy21.opening;G.pricing21=true;G.tokens18=0;setFloor();startCity();growthStart(G,true);simTime=0;belt=0;uid=0;startScene();resetCamera()}
 function spend(n){if(G.cash<n){toast('资金不足，还差 '+money(n-G.cash));return false}G.cash-=n;G.stats.invest+=n;return true}
@@ -260,6 +260,8 @@ function action(code){
  case 'skin':if(!G.skins.includes(i)){if(!spend(i*i*12500))return;G.skins.push(i)}G.theme=i;G.curtain=i;dismiss();toast('换上了「'+themes[i]+'」');break;
  case 'stamps':stampBook();break;
  case 'guests':guestBook();break;
+ case 'wishes22':wishesBoard22();break;
+ case 'wishCook22':cook(wishes(i));break;
  case 'profile':profile(i);break;
  case 'wish':cook(wishes(selectedGuest));break;
  case 'invite':
@@ -269,7 +271,7 @@ function action(code){
   offerTea(g);dismiss();toast(dinerName(g.id)+' 收到热茶，心情变好啦！');break;
  case 'serve':{
   if(!g||g.state!=='wait')return;
-  const k=G.recipes.findIndex(r=>isCustom(r)&&matches(r,g.id)&&kitchens(r).length);
+  const k=G.recipes.findIndex(r=>isCustom(r)&&matches(r,g.id)&&affordable22(r,g)&&kitchens(r).length);
   if(k<0||!placeTicket(g,k,true))return toast('请先检查单点菜单和厨师等级');
   dismiss();toast('已交给合格厨师，客人离店时一起结算');break
  }

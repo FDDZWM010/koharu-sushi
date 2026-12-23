@@ -92,8 +92,8 @@
   else if(costly){text+=dish+'要 '+money(g.lastPrice??r.price)+'，下次得先看看荷包。'}
   else if(g.tea){text+='店长亲自送来一杯茶，配着'+dish+'刚好。';goal=2}
   else if(g.loungePatience){text+='候位区有意思，进来吃了 '+g.count+' 盘，最后一盘是'+dish+'。';goal=2}
-  else if(r&&r.taste>=93){text+=dish+'的搭配很合我心意，愿意为它再来一次。';goal=g.lastDish>=3?3:1}
-  else if(g.liked){text+='如愿吃到了爱吃的菜，收尾还吃了'+dish+'。';goal=g.lastDish>=3?3:1}
+  else if(r&&r.taste>=93){text+=dish+'的搭配很合我心意，愿意为它再来一次。';goal=g.lastDish>=3&&r.extra<5?3:1}
+  else if(g.liked){text+='如愿吃到了爱吃的菜，收尾还吃了'+dish+'。';goal=g.lastDish>=3&&r?.extra<5?3:1}
   else text+='吃了 '+g.count+' 盘。下回想试试'+fishNames[faves[g.id]]+'的别种做法。';
   x.rating+=score;x.reviews++;
   const name=neighbours[g.id],amount=fameAdd([0,-4,-2,0,1,3][score],'街坊评价 · '+name);
@@ -163,6 +163,13 @@
   const [,name,n]=pledges[t.goal];
   return '<div class="bz-challenge"><div class="row"><b>店长公开承诺</b><small>第 '+(t.day+1)+' 天打烊前</small></div><div class="row"><span>'+name+'</span><b>'+t.progress+' / '+n+'</b></div><div class="bz-meter"><i style="width:'+Math.min(100,100*t.progress/n)+'%"></i></div><small>兑现提升口碑，逾期会扣分</small></div>'
  }
+ function clipping(v){
+  if(!v.expert)return '';
+  const i=G.press.log.findIndex(r=>r.day===v.day&&r.k===v.face-42);
+  if(i<0)return '';
+  const r=G.press.log[i];
+  return '<div class="pr-link22"><span>'+(r.secret?'暗访揭晓':r.first?'获赠签名':'来访记录')+' · '+r.total+' 分</span>'+btn('press:log:'+i,'评分明细','bz-link')+'</div>'
+ }
  function renderPost(v,open){
   const x=G.buzz;
   const clock=Math.floor(v.hour/60)+':'+String(v.hour%60).padStart(2,'0');
@@ -180,7 +187,7 @@
    const [words,goal,target]=pledges[v.goal];
    a+='<div class="bz-reply"><p>'+greet+'</p>'+btn('buzz:reply:'+v.id+':1','直接回复 · 改善口碑','mint')+'<p>'+words+'</p><b>承诺目标　'+goal+' '+target+' 次</b><div class="bz-meta">明天打烊前，兑现可以提升口碑，逾期扣分。每日可承诺一次。</div>'+btn('buzz:reply:'+v.id+':2',x.challenge?'先完成当前承诺':x.pledged===G.day?'今天已承诺':'公开承诺','primary',!!x.challenge||x.pledged===G.day)+'</div>'
   }
-  return a+'</div></article>'
+  return a+clipping(v)+'</div></article>'
  }
  function renderNet(open){
   const x=G.buzz,a=x.ad;
@@ -192,7 +199,7 @@
  }
  function pressArticle(v,headline=false){
   let h='<article class="bz-article'+(headline?' bz-lead':'')+'"><div class="bz-byline">'+portrait(v.face,headline?47:32)+'<div class="fill"><b>'+(v.vip?'人物专访':'食评专栏')+'　'+esc(v.name)+'</b><div>第 '+v.day+' 天　'+stars(v.score)+'</div></div>'+delta(v.delta)+'</div>';
-  return h+'<h3>'+esc(v.title)+'</h3><p>'+esc(v.body)+'</p></article>'
+  return h+'<h3>'+esc(v.title)+'</h3><p>'+esc(v.body)+'</p>'+clipping(v)+'</article>'
  }
  function localColumn(){
   const s=G.history[0],n=esc(G.shopName),r=G.career.results[0];

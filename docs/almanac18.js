@@ -31,6 +31,7 @@ const Almanac18=(()=>{
  const traffic=()=>1+(date().event?.[1]||0)/100;
  function alert(){
   const d=date(),tomorrow=date(G.day+1).event;
+  if(!G.pending&&d.k>=5&&leagueMeet22()?.day===G.day+6-d.k)return leagueStatus22();
   if(d.k===6)return G.pending?'季榜揭晓':'今晚评榜';
   if(d.event)return d.event[0]+' +'+d.event[1]+'%';
   if(tomorrow)return '明日'+tomorrow[0];
@@ -95,8 +96,7 @@ const Almanac18=(()=>{
   }
   const soon=Array.from({length:10},(_,i)=>date(first+7+i)).find(v=>v.event);
   h+='</div><div class="sub">下一季 · '+meets[(d.s+1)%4]+(soon?'　'+soon.when+'旬 '+soon.event[0]:'')+'</div>';
-  const next=leagues.map((m,i)=>[m.title,meetDate(i),meetLock(i)]).filter(x=>!x[2]).sort((a,b)=>a[1]-b[1])[0];
-  h+='<div class="row">'+info('料理大赛',next?next[0]+' · 第 '+next[1]+' 天':'暂无可报名场次')+(G.pending?'':btn('league','查看赛程'))+'</div>';
+  h+=leagueMini22();
   return h+jump('board','查看店铺榜与对手','mint')
  }
  function board(a){

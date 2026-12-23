@@ -70,3 +70,24 @@
  .bz-byline{flex-wrap:wrap}
  .bz-reply .action{white-space:normal;max-width:100%}
 }
+
+/* Reservation slip and links back to the meal scorecard. */
+.pr-prep22,.pr-influence22,.pr-link22{display:flex;gap:9px;align-items:center;justify-content:space-between}
+.pr-prep22{margin:10px 0 2px;padding:9px;background:#ffedcb;border-block:1px dashed #b67d4a}
+.pr-prep22 .fill{min-width:0}
+.pr-prep22 .action,.pr-letter .action{flex-shrink:0;min-height:40px;padding-inline:10px}
+.pr-influence22,.pr-link22{font-size:.92rem;flex-wrap:wrap;color:#733c27}
+.pr-influence22{padding:7px 10px;background:#ffedcb;border:1px solid #dfae64;border-radius:6px}
+.pr-influence22 span{margin-left:auto}
+.pr-link22{border-top:1px dashed #b67d4a;padding-top:8px;margin-top:8px;font-weight:700}
+.pr-letter .pr-seats{flex-wrap:wrap}
+.pr-letter .pr-seats button{white-space:nowrap}
+@media(max-width:520px){
+ .pr-tabs{gap:4px}
+ .pr-tabs .action{display:flex;flex-direction:column;gap:2px;padding-inline:3px;min-width:0;font-size:.9rem}
+ .pr-prep22,.pr-influence22{gap:6px;font-size:.86rem;padding-inline:5px}
+ .pr-prep22 canvas{width:34px!important;height:34px!important}
+ .pr-letter .action{font-size:.88rem;padding-inline:7px}
+ .pr-letter .row>.fill,.pr-card .row>.fill{min-width:0}
+ .pr-score>div{padding:6px;font-size:.82rem}
+}

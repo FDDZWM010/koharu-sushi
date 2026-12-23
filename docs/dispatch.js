@@ -2,7 +2,7 @@
 // Central service board and per-zone routing controls.
 const zoneTag=i=>'<b class="zoneTag" style="background:'+zoneColors[i]+'">'+sectionName(i)+'</b>';
 function serviceTabs(op){
- return '<div class="wrap dispatchTabs">'+[['station','分区派遣'],['orders','单点追踪'],['camp','修行'+(campBadge()?' !':'')],['lounge','休闲区']].map(([id,label])=>btn(id,label,op===id?'mint':'')).join('')+'</div>'
+ return '<div class="wrap dispatchTabs">'+[['wishes22','顾客心愿'],['station','分区派遣'],['orders','单点追踪'],['camp','修行'+(campBadge()?' !':'')],['lounge','休闲区']].map(([id,label])=>btn(id,label,op===id?'mint':'')).join('')+'</div>'
 }
 function describeRecipe(r){
  const areas=kitchens(r),need=dishNeed(r);
@@ -84,7 +84,7 @@ function announceTicket(t){
  const job=t.step&&cookJob(t.cook);
  const working=job&&job.ticket===t.id;
  const r=G.recipes[t.recipe],stage={prep:working?craftStage(job.progress,job.recipe):'排队中',ready:'等候配送',transfer:'跨区接驳',serving:'跑堂中',travel:'传送中'};
- return '<div class="orderSlip">'+food(r,46)+info('#'+t.id+' '+esc(r.name)+' · '+dinerName(t.gid,t.id),chefs[t.cook].name+' Lv.'+chefLevel(t.cook)+'　'+sectionName(t.source)+' → '+sectionName(t.zone)+' · '+dispatchNames[t.kind]+(Number.isInteger(t.drop)&&postDirs.includes(t.dir)?'<br>'+postName(t.dir)+' · '+sectionName(t.source)+' '+(t.drop+1)+' 号出餐口':''))+
+ return '<div class="orderSlip">'+food(r,46)+info((t.stock22?'回转 ':'')+'#'+t.id+' '+esc(r.name)+' · '+dinerName(t.gid,t.id),chefs[t.cook].name+' Lv.'+chefLevel(t.cook)+'　'+sectionName(t.source)+' → '+sectionName(t.zone)+' · '+dispatchNames[t.kind]+(Number.isInteger(t.drop)&&postDirs.includes(t.dir)?'<br>'+postName(t.dir)+' · '+sectionName(t.source)+' '+(t.drop+1)+' 号出餐口':''))+
   '<div class="orderEta"><b>'+(t.step==='ready'&&t.carry>0?(t.slide?'滑台递送':working&&job.hold?'等候空位':'递盘中'):stage[t.step]||'已送达')+'</b><small>'+t.age.toFixed(1)+' 秒</small></div></div>'
 }
 function orderBody(){

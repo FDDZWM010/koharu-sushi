@@ -61,6 +61,8 @@ function serviceValid(g,s,ix){
  const validTicket=t=>t&&(t.price==null||Number.isSafeInteger(t.price)&&t.price>=0)&&ix(t.recipe,g.recipes.length)&&ix(t.zone,z.length)&&ix(t.source,z.length)&&ix(t.cook,g.career.staff.length)&&Object.hasOwn(dispatchNames,t.kind)&&Number.isFinite(t.age)&&Number.isInteger(t.id);
  if(!Array.isArray(o.tickets)||o.tickets.length>44||!Array.isArray(o.recent)||o.recent.length>10||!o.recent.every(t=>ix(t.recipe,g.recipes.length)&&ix(t.cook,g.career.staff.length)&&ix(t.zone,4)&&ix(t.source,4)&&ix(t.gid,g.version>=8?58:24)&&Object.hasOwn(dispatchNames,t.kind)&&Number.isFinite(t.age)))return false;
  if(!o.tickets.every(t=>validTicket(t)&&s.guests.some(v=>v.uid===t.uid&&v.state==='wait'&&v.id===t.gid)&&['prep','ready','serving','transfer','travel'].includes(t.step)&&[t.a,t.wait,t.left,t.start].every(Number.isFinite)&&(t.step!=='transfer'||(t.span>0&&Array.isArray(t.bridge)&&t.bridge.length===4&&t.bridge.every(Number.isFinite)))&&(t.step!=='serving'||(Array.isArray(t.path)&&t.path.every(v=>Array.isArray(v)&&v.every(Number.isFinite))&&Number.isFinite(t.x)&&Number.isFinite(t.z)))))return false;
+ if(!o.tickets.every(t=>(t.stock22==null||typeof t.stock22==='boolean'&&(!t.stock22||t.zone===t.source&&t.kind==='rail'))&&
+   (t.onBelt22==null||Number.isFinite(t.onBelt22)&&t.onBelt22>=0)))return false;
  if(!o.tickets.every(t=>t.drop==null||ix(t.drop,z[t.source].route.length)&&['up','right','down','left'].includes(t.dir)&&Number.isInteger(t.steps)&&t.steps>=1&&t.steps<=64&&(t.carry==null||Number.isFinite(t.carry)&&t.carry>=0&&t.carry<=3.38)))return false;
  if(o.returning!==undefined&&(!Array.isArray(o.returning)||o.returning.length>o.servers||
   !o.returning.every(p=>p&&ix(p.server,o.servers)&&[p.bow,p.x,p.z,p.wait].every(Number.isFinite)&&
@@ -163,15 +165,15 @@ function prepSeconds(r,cook){
 // Estimate the time from each qualified chef's actual post to the seat.
 // The preview and the live order use the same decision. Local orders stay
 // local. Crossing to a different kitchen is a fallback for a missing skill.
-function planTicket(r,dest,si){
+function planTicket(r,dest,si,stock22=false){
  const choices=kitchens(r);
- if(!choices.length)return null;
+ if(!choices.length||stock22&&!choices.includes(dest))return null;
  const source=choices.includes(dest)?dest:choices.sort((a,b)=>busyIn(a)-busyIn(b))[0];
- const kind=sendMethod(dest,source),p=floorPlan.parts[source],n=p.route.length,seat=seats[si];
+ const kind=stock22?'rail':sendMethod(dest,source),p=floorPlan.parts[source],n=p.route.length,seat=seats[si];
  const speed=kind==='rail'?sectionSpeed(dest):6.8;
  let best=Infinity,cook;
  for(const id of zoneCrew(source)){
-  if(G.career.staff[id]<dishRank(r))continue;
+  if(G.career.staff[id]<dishRank(r)||stock22&&!localReach22({si},r,id))continue;
   const post=cookPost(id,source),[x,z]=p.route[post.drop];
   const rate=workRate(id),job=G.service.jobs?.[id];
   let queue=kitchenLoad(id,rate);
@@ -181,7 +183,7 @@ function planTicket(r,dest,si){
    queue+=benchTime(units,rate)*clamp(o.wait/units,0,1)+handCarry+handReturn
   }
   const distance=!seat?0:kind==='walk'||kind==='link'?Math.hypot(x+.5-seat[0],z+.5-seat[1])/(kind==='walk'?3.9:8):railRun(post.drop,seat[3],n)/speed;
-  const reserve=!inLesson()&&job&&job.ticket==null&&G.recipes[job.recipe]===r&&job.progress<.64;
+  const reserve=!inLesson()&&job&&job.ticket==null&&G.recipes[job.recipe]===r&&(job.progress<handReach||kind==='rail'&&job.progress<handRelease);
   const eta=distance+(reserve?kitchenLoad(id,rate)-handReturn:queue+benchTime(prepSeconds(r,id),rate)+handCarry);
   if(eta<best){best=eta;cook=id}
  }
@@ -204,39 +206,42 @@ function ticketRoute(t,g){
  }
  Object.assign(t,{drop:post.drop,steps:post.steps,dir:post.dir,start,a:start,left:railRun(start,seats[g.si][3],n)})
 }
-function placeTicket(g,index,hand=false,prior=null){
+function placeTicket(g,index,hand=false,prior=null,stock22=!!prior?.stock22){
  if(!g||g.queued||g.state!=='wait'||ticketOf(g))return false;
  const r=G.recipes[index],zone=guestZone(g),s=G.service;
- if(!r||(!prior&&!isCustom(r)))return false;
- const source=planTicket(r,zone,g.si);
+ if(!r||(!prior&&(!(stock22?isCommon(r):isCustom(r))||!affordable22(r,g))))return false;
+ const source=planTicket(r,zone,g.si,stock22);
  if(!source)return false;
- const t={...source,zone,recipe:index,price:prior?.price??r.price,id:prior?.id??++s.serial,uid:g.uid,gid:g.id,hand,step:'prep',
+ const t={...source,zone,stock22,recipe:index,price:prior?.price??r.price,id:prior?.id??++s.serial,uid:g.uid,gid:g.id,hand,step:'prep',
   age:prior?.age||0,wait:prepSeconds(r,source.cook)};
  ticketRoute(t,g);
  s.tickets.push(t);g.tried=true;g.flash=0;
  // A matching plate can be reserved while it is still being made.
  const j=s.jobs?.[t.cook];
- if(!inLesson()&&j&&j.ticket==null&&j.recipe===index&&j.source===t.source&&j.progress<.64){
-  j.kind=t.kind;j.ticket=t.id;t.wait=(1-j.progress/handReach)*j.prep
+ if(!inLesson()&&j&&j.ticket==null&&j.recipe===index&&j.source===t.source&&(j.progress<handReach||t.kind==='rail'&&j.progress<handRelease)){
+  j.kind=t.kind;j.ticket=t.id;t.wait=Math.max(0,1-j.progress/handReach)*j.prep;
+  if(j.progress>=handReach){t.step='ready';t.carry=j.carry*(handRelease-j.progress)/(handRelease-handReach)}
  }else if(!j)beginCook(t.cook,t.source,index,t);
  if(hand&&!prior)mote(g,'已下单');
  return true
 }
 function requestOrder(g){
- if(g.tried||g.wait<1.05||G.elapsed>=DAY-6)return;
+ if(ticketOf(g))return;
+ const incoming=dispatchWish22(g);
+ if(incoming||ticketOf(g))return incoming;
+ // Only additional plates and unavailable wishes use discretionary ordering.
+ if(g.tried||g.wait<(g.liked?1.05:3.2)||G.elapsed>=DAY-6)return;
  g.tried=true;
  // Diners outside every fresh-plate arc can order from the custom menu.
  // A long loop should reward spreading chefs out along different sides.
  const i=guestZone(g),n=allZones()[i].route.length,reach=freshSeconds*sectionSpeed(i);
  const nearbyRank=Math.max(0,...zoneCrew(i).map(id=>railRun(cookPost(id,i).drop,seats[g.si][3],n)<reach?G.career.staff[id]:0));
  const common=G.recipes.some(r=>isCommon(r)&&dishRank(r)<=nearbyRank);
- const options=G.recipes.filter(r=>isCustom(r)&&r.price<=r.fair*((matches(r,g.id)?1.30:1.14)+budget18(g.id))&&kitchens(r).length);
+ const options=G.recipes.filter(r=>isCustom(r)&&affordable22(r,g)&&kitchens(r).length);
  if(!options.length)return;
- const wanted=options.filter(r=>!g.liked&&matches(r,g.id)),limited=options.filter(r=>!isCommon(r)||dishRank(r)>nearbyRank);
- const chance=wanted.length&&wanted.some(r=>limited.includes(r))?.92:limited.length?.55:wanted.length?.37:.21;
- if(invitedGuest(g.id)&&!g.liked&&wanted.length){placeTicket(g,G.recipes.indexOf(wanted[0]));return}
- if(common&&Math.random()>chance)return;
- const r=rand(wanted.length?wanted:limited.length&&Math.random()<.8?limited:options);
+ const limited=options.filter(r=>!isCommon(r)||dishRank(r)>nearbyRank);
+ if(common&&Math.random()>(limited.length?.55:.21))return;
+ const r=rand(limited.length&&Math.random()<.8?limited:options);
  placeTicket(g,G.recipes.indexOf(r))
 }
 // Shortest walk on the same walkable cells as the customers. Both ends are
@@ -311,16 +316,19 @@ function ticketTick(dt,speeds){
   else if(t.step==='transfer'){t.wait-=dt;if(t.wait<=0)t.step='travel'}
   else if(t.step==='travel'){
    const speed=t.kind==='rail'?speeds[t.zone]:t.kind==='upper'?6.8:9.4;
+   if(t.stock22)t.onBelt22=(t.onBelt22||0)+dt;
    const d=Math.min(t.left,speed*dt);
    t.a=(t.a+d)%floorPlan.parts[t.zone].route.length;t.left-=d;
    delivered=t.left<=.0001
   }
   if(delivered){
    const r=G.recipes[t.recipe],stats=G.stats;
-   const tally=s.areas[t.zone];tally.count++;tally.seconds+=t.age;if(t.source!==t.zone)tally.cross++;
-   stats.custom++;if(t.source!==t.zone)stats.cross++;
-   if(t.kind==='walk')stats.manual++;else if(t.kind==='rail')stats.ordinary++;else stats.express++;
-   eat(g,r,t.hand,t.cook,t.price);
+   if(!t.stock22){
+    const tally=s.areas[t.zone];tally.count++;tally.seconds+=t.age;if(t.source!==t.zone)tally.cross++;
+    stats.custom++;if(t.source!==t.zone)stats.cross++;
+    if(t.kind==='walk')stats.manual++;else if(t.kind==='rail')stats.ordinary++;else stats.express++;
+   }
+   eat(g,r,t.hand,t.cook,t.price,!t.stock22,t.stock22?t.onBelt22:undefined);
    g.mealRoute=t.kind;
    if(t.kind==='walk'){
     g.serverFrom={x:t.x,z:t.z};
@@ -328,7 +336,7 @@ function ticketTick(dt,speeds){
     (s.returning??=[]).push({x:t.x,z:t.z,server:t.server,walkDir:t.walkDir,path,bow:0,wait:0})
    }
    const {id,source,zone,cook,kind,recipe,gid,age,drop,steps,dir}=t;
-   s.recent.unshift({id,source,zone,cook,kind,recipe,gid,age,drop,steps,dir,day:G.day});s.recent=s.recent.slice(0,10);
+   s.recent.unshift({id,source,zone,cook,kind,recipe,gid,age,drop,steps,dir,day:G.day,stock22:t.stock22});s.recent=s.recent.slice(0,10);
    s.tickets.splice(s.tickets.indexOf(t),1)
   }
  }

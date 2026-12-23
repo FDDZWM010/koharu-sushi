@@ -40,3 +40,23 @@
 .tal-meter i{background:#38856a}
 .tal-meter i+i{background:#df8d2b}
 @media(max-width:520px){.tal-learn{gap:4px}.tal-path{padding:4px;font-size:.83rem}.tal-path small{font-size:.8rem}}
+/* Floor briefs and signing choices share the same cards on narrow phones. */
+.tal-demand{padding:10px 12px;background:#f0f4dd;border:2px solid #729a72;border-radius:7px;color:#274c40}
+.tal-demand .tal-next{border-color:#9eb397}
+.tal-demand .row,.tal-posts,.tal-shift{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+.tal-shift{font-size:.91rem;margin-block:5px}
+.tal-scores{font-size:.91rem;font-weight:700;color:#894422;margin-top:5px;line-height:1.55}
+.tal-archive{color:#683f32;font-size:.93rem;margin-top:7px}
+.tal-archive summary{color:#245d50;cursor:pointer}
+.tal-posts{margin:7px 0}
+.tal-posts .action,.tal-offer .action{padding-inline:9px}
+.tal-offer .action{width:100%}
+.tal-card>.fill{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){
+ .tal-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tal-demand{padding:8px}
+ .tal-shift,.tal-scores{font-size:.85rem}
+ .tal-offer .action{font-size:.86rem;padding-inline:6px}
+ .tal-offer b,.tal-offer small{font-size:.85rem}
+ .tal-card>.art{flex:0 0 40px}
+}

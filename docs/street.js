@@ -33,7 +33,7 @@ function needSeat(id){
  return G.street?.people.some(p=>p.id===id&&p.mode==='enter')
 }
 function streetFree(){
- return seats.map((_,i)=>i).filter(i=>!guests.some(g=>!g.queued&&!Register18.active(g)&&g.si===i&&g.state!=='out'))
+ return pressSeats(seats.map((_,i)=>i).filter(i=>!guests.some(g=>!g.queued&&!Register18.active(g)&&g.si===i&&g.state!=='out')))
 }
 function newPasser(dir){
  const a=G.street.people,origin=dir>0?streetMin:streetMax;

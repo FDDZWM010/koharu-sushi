@@ -1,0 +1,29 @@
+/* Competition tickets, score preview and chef selection. */
+.league22ticket,.league22mini,.league22jury,.league22forecast{
+ display:flex;align-items:center;gap:9px;margin:10px 0;padding:10px 12px;
+ border:2px solid #b97244;border-radius:7px;background:#ffdf9b;
+ box-shadow:inset 0 0 0 2px #fff1c8,0 2px #d7965538;line-height:1.42
+}
+.league22ticket,.league22forecast{border-left:6px solid #b85139}
+.league22mini,.league22forecast{background:#e5f5d6;border-color:#3b7963;box-shadow:inset 0 0 0 2px #fffaf0,0 2px #49714733}
+.league22mini .sub,.league22forecast .sub{color:#375b50}
+.league22mini .fill,.league22ticket .fill,.league22event .fill{min-width:0;overflow-wrap:anywhere}
+.league22event .sub,.league22focus,.league22foot{line-height:1.52}
+.league22event{padding:8px;gap:8px}
+.league22jury{flex-wrap:wrap;justify-content:space-between;gap:2px 8px;background:#fff3d6;color:#863f27}
+.league22jury span{font-size:.9rem;font-weight:700}
+.league22focus,.league22foot{margin:10px 0}
+.league22roster{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,173px),1fr))}
+.league22roster .choice{padding:6px 8px;gap:6px;flex-direction:row;text-align:left;justify-content:flex-start;line-height:1.35}
+.league22roster span{overflow-wrap:anywhere}
+.league22roster small{display:block;font-size:.84rem}
+.league22roster .choice:disabled{opacity:.72;filter:grayscale(.52)}
+.league22roster .choice.sel{border-color:#98482f;box-shadow:inset 0 -4px #e18a47}
+@media(max-width:500px){
+ .league22mini,.league22event,.league22ticket{gap:5px;padding:8px 6px}
+ .league22ticket canvas,.league22mini canvas,.league22event canvas{width:33px!important}
+ .league22event .action,.league22mini .action,.league22ticket .action{padding-inline:8px}
+ .league22roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .league22roster .choice{gap:4px;padding:5px 3px}
+ .league22roster canvas{width:31px!important}
+}
