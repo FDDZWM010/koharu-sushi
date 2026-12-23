@@ -36,14 +36,18 @@ const Icons20=(()=>{
    modelBench(b,{apron:mat});
    const job={progress:.46,recipe:{fish:0,base:0,extra:0}};
    b.at(0,mat,stance,0,()=>modelActor(b,{id:chefFace(0),staffed:true,act:'cook',offset:stance,tableY:bench-mat,job},1));
+  }else if(kind==='screen'||kind==='hedge'){
+   const piece={x:0,z:0,type:kind,turn:kind==='screen'?2:0};
+   Replay19.partition(b,piece,[piece])
   }else modelProp(b,{type:kind},1.25);
   // Contact shadows belong to a floor. Suppress only these calls in the
   // isolated preview, leaving the shared meshes untouched.
   return b.finish().filter(v=>v.mesh.main.n).map(v=>({...v,mesh:{main:v.mesh.main,shadow:{n:0}}}))
  }
  function project(model,kind,w,h){
-  const yaw=({archive:-.78,salad:-.72,belt:-.59,kitchen:-.46,screen:-.33})[kind]??-.47;
-  const tilt=({belt:.49,kitchen:.4,archive:.48,salad:.49,lab18:.49,till:.42})[kind]??.32;
+  const partition=kind==='screen'||kind==='hedge';
+  const yaw=partition?Math.PI/4:({archive:-.78,salad:-.72,belt:-.59,kitchen:-.46})[kind]??-.47;
+  const tilt=partition?Math.PI/6:({belt:.49,kitchen:.4,archive:.48,salad:.49,lab18:.49,till:.42})[kind]??.32;
   const cam={x:0,z:0,yaw,tilt,scale:1},M=solidView.project(cam,1,1,false).M;
   let l=Infinity,r=-Infinity,t=-Infinity,b=Infinity;
   for(const {mesh,m} of model){

@@ -81,6 +81,10 @@ for(const [kind,unit] of Object.entries({lab18:250,arcade:300,soda:100,tank:500,
  const f=facilities[kind],base=f[1];
  Object.defineProperty(f,1,{enumerable:true,configurable:true,get:()=>replayLayout19()?unit*100:base})
 }
+for(const [k,title] of [['screen','竹子屏风'],['hedge','观叶植物']]){
+ const f=facilities[k],old=f[0];
+ Object.defineProperty(f,0,{enumerable:true,configurable:true,get:()=>replayLayout19()?title:old})
+}
 function construct19(code){
  if(!replayLayout19())return build(0);
  Build20.catalog(code)

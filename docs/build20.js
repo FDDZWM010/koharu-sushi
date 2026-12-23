@@ -5,13 +5,14 @@ const Build20=(()=>{
      pointer=null,warning='',floaters=[],dialog=[],restoreCamera=null,remembered=null;
  const active=()=>!!state;
  const blocked=()=>state==='catalog'||dialog.length>0;
+ const fixed=()=>state==='archive'||state==='salad';
  const angle=(slot,base=0)=>Number.isInteger(G.estate.turn20?.[slot])?G.estate.turn20[slot]*Math.PI/2:base;
  const tabs=['环境','设施','内饰'];
  const list=()=>[
   [['belt','旋转运输带',10000],['remove','撤除',0],['kitchen','厨房',15000],
     ...(G.labBuild18!=null||G.lab18||G.day>1?[['lab18','寿司研究台']]:[]),['till','前台',0]],
   [['arcade','胶囊机器'],['soda','自动贩卖机'],['archive','鱼类资料馆'],['salad','自助色拉吧']],
-  [['hedge','观叶植物'],['screen','竹篱隔断']]
+  [['hedge','观叶植物'],['screen','竹子屏风']]
  ];
  const info20={
   belt:'在店内点选起点，再把蓝框延伸到终点。每个新格 100G，旧格不重复收费。转角和座席会自动调整。',
@@ -19,8 +20,27 @@ const Build20=(()=>{
   kitchen:'每间厨房容纳一位师傅。选运输带里的空格，旋转操作台，让出餐的一面紧靠运输带。',
   till:'移动前台时要保留通往入口和排队区的通道。点柜台即可查看收银员和结账记录。',
   hedge:'用低矮的绿植划分客席和通道。可旋转、连续摆放，提高临近座席的魅力。',
-  screen:'可以逐格连接的竹篱。旋转后，沿着运输带旁的空地摆放，让用餐区和走道分开。'
+  screen:'点空格摆一段，再点相邻格接长。撤除可取回屏风，施工费不退。可在「购买」的筑地鲜鱼店进货。'
  };
+ // Supply belongs to the shop, not to a particular floor or its boundary.
+ const stock=()=>Number.isSafeInteger(G.screenSupply20)&&G.screenSupply20>=0?G.screenSupply20:2;
+ function supply(delta){G.screenSupply20=stock()+delta}
+ function merchant(buy){
+  const {year,month}=Almanac18.date(),period=year*12+month;
+  let count=G.fish20?.period===period?G.fish20.left:3;
+  const cost=15000;
+  if(buy&&count>0&&spend(cost)){
+   G.fish20={period,left:--count};supply(1);sound('tap');save()
+  }
+  const empty=count===0,poor=G.cash<cost;
+  panel('fish20','筑地鲜鱼店','coin','<section class="m19retro"><div class="stock20">'+
+   '<div><b>品名</b><b>库存</b><b>价格</b></div>'+
+   '<button data-go="fish20:buy" '+(empty||poor?'disabled':'')+'><span>竹子屏风</span><b>'+count+'</b><span>'+money(cost)+'</span></button>'+
+   '<p>可连续摆放，提升周边座席的魅力。</p><p>持有数　<b>'+stock()+'</b> 个</p>'+
+   '<p>每月进货 3 个　·　施工每段 '+money(furnishCost(facilities.screen[1]))+'</p></div></section>'+
+   '<div class="row">'+btn('close','返回')+btn('construct19:2:1','去建造','',!stock())+
+   btn('fish20:buy',empty?'已售罄':poor?'资金不足':'购买 1 个','mint',empty||poor)+'</div>',true)
+ }
  const price=([k,,n])=>n??furnishCost(facilities[k]?.[1]||0);
  function line(text,cost,back='返回',left='',bad=false){
   $('b20msg').textContent=text;$('b20price').textContent=cost==null?'':money(cost);
@@ -64,7 +84,7 @@ const Build20=(()=>{
     if(!items[i])return '<div aria-hidden="true"></div>';
     const [k,label]=items[i];
     return '<button aria-label="'+label+'" title="'+label+'" data-item="'+i+'" aria-pressed="'+(i===choice[1])+'"><canvas width="128" height="90"></canvas>'+
-     (i===choice[1]?'<i class="m19hand"></i>':'')+'</button>'
+     (k==='screen'?'<em>×'+stock()+'</em>':'')+(i===choice[1]?'<i class="m19hand"></i>':'')+'</button>'
    }).join('')+'</article>';
   for(const b of grid.querySelectorAll('button[data-item]')){
    const i=+b.dataset.item;
@@ -106,6 +126,7 @@ const Build20=(()=>{
    else if(code==='close')back();
    return true
   }
+  if(code==='fish20'||code==='fish20:buy'){merchant(code==='fish20:buy');return true}
   if(code==='planner:belt'||code==='planner:rail'||code==='planner'||code==='build:3'||code==='planner:land'||code.startsWith('planner:land:')){
    start(code==='planner:belt'||code==='planner:rail'?'belt':'land');return true
   }
@@ -116,6 +137,10 @@ const Build20=(()=>{
  }
  function start(k,id=-1,staff){
   if(G.pending||inLesson())return;
+  if(k==='screen'&&id<0&&!stock()){
+   if(state!=='catalog')catalog('construct19:2:1');
+   tell(['竹子屏风已用完。可在「购买」的筑地鲜鱼店补货，也可以撤除已摆的屏风再利用。']);return
+  }
   open(k);chef=staff;from=id;
   if(k==='till'&&from<0)from=Number(Object.keys(G.props).find(i=>G.props[i]==='till')??-1);
   turn=k==='kitchen'?Math.max(0,postDirs.indexOf(chef==null?null:cookPost(chef)?.dir)):G.estate.turn20?.[from]??(G.opening17===5?1:0);
@@ -129,7 +154,7 @@ const Build20=(()=>{
   const help=k==='belt'?'belt':k==='remove'||k==='kitchen'?null:'prop';
   if(help&&!G.tips20?.[help]){
    (G.tips20??={})[help]=true;
-   tell(help==='belt'?['点一下起点，移动到终点再点一下。手机上也可按住起点，再拖到终点。右下角「中止」可取消这次铺设。','座席会自动出现。空地上框出至少 2 × 2 格，可以另建一圈。把两圈之间的空隙铺满，就能接起来。']:['拖动画面寻找空地，点「旋转」调整朝向。点一下空格就会开工。红色禁止标记表示这里放不下。'])
+   tell(help==='belt'?['点一下起点，移动到终点再点一下。手机上也可按住起点，再拖到终点。右下角「中止」可取消这次铺设。','座席会自动出现。空地上框出至少 2 × 2 格，可以另建一圈。把两圈之间的空隙铺满，就能接起来。']:['点空格建造，点「旋转」调整朝向。手机可按住拖动预览，松手放下。竹子屏风可逐格接长。'])
   }
  }
  const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
@@ -143,8 +168,12 @@ const Build20=(()=>{
   const q=furnishPreview(x,z,state,from);
   if(q.error)return q;
   if(['archive','salad','soda','till'].includes(state)){
-   const dx=[0,1,0,-1][turn],dz=[1,0,-1,0][turn];
-   if(furnishDoor(x+dx,z+dz)||!(floorPlan.from.has(at(x+dx,z+dz))||from>=0&&item([x+dx,z+dz])===from))return {error:'正面需要留出通道，请旋转。'}
+   const clear=d=>{
+    const a=x+[0,1,0,-1][d],b=z+[1,0,-1,0][d];
+    return !furnishDoor(a,b)&&(floorPlan.from.has(at(a,b))||from>=0&&item([a,b])===from)
+   };
+   if(fixed())turn=(G.opening17===5&&x===5?[1,0,3,2]:[0,1,3,2]).find(clear)??0;
+   if(!clear(turn))return {error:fixed()?'请在设施旁留出通道。':'正面需要留出通道，请旋转。'}
   }
   return {...q,cost:q.price}
  }
@@ -180,13 +209,13 @@ const Build20=(()=>{
   if(band()){
    if(anchor){
     msg=state==='remove'?'要撤除到哪里？':'要铺设到哪里？';
-    if(state==='belt')right='中止';else cost=null;
+    if(state==='belt'){right='中止';if(quote?.error&&same(anchor,cursor))cost=0}else cost=null;
     if(!same(anchor,cursor)&&quote?.error&&!err)err=quote.error
    }else if(state==='belt')msg='要从哪里开始铺设旋转运输带？';
    else msg=quote?.type?'撤除「'+facilities[quote.type][0]+'」':quote?.error||'撤除「旋转运输带」'
   }else{
-   left='旋转';
-   msg='地址('+(33-cursor[1])+','+(cursor[0]+17)+')';
+   left=fixed()?'':'旋转';
+   msg='地址('+(35-cursor[1])+','+(cursor[0]+20)+')';
    if(quote?.error&&!err)err=quote.error;
    if(state==='kitchen'&&quote?.name&&quote?.ok)msg+='　'+quote.name;
    if(err)cost=null
@@ -195,6 +224,17 @@ const Build20=(()=>{
   line(err||msg,cost,right,left,!!err)
  }
  function fail(msg){warning=msg||'无法在此建造。';update();return false}
+ function seatMap(){
+  return new Map(seats.map(([x,z],i)=>[x+','+z,Seats18.stats(i)]))
+ }
+ function signals(before){
+  const now=performance.now();
+  floaters=seats.flatMap(([x,z],i)=>{
+   const p=before.get(x+','+z),q=Seats18.stats(i);
+   const label=q.grade>(p?.grade??0)?'进化':!p?'座席':q.charm>p.charm?'魅力 ↑':null;
+   return label?[{x,z,label,at:now}]:[]
+  })
+ }
  function placed(){
   remembered=cursor;anchor=null;pointer=null;
   sound('tap');hud();save();drawTime=-1
@@ -218,9 +258,9 @@ const Build20=(()=>{
    }
    if(quote?.error)return fail(quote.error);
    if(quote.cost>G.cash)return fail('资金不足');
-   const before=new Set(seats.map(([x,z])=>x+','+z));
+   const before=seatMap();
    if(!Extend20.commit(quote))return fail('未能铺设，请重新选择。');
-   floaters=seats.filter(([x,z])=>!before.has(x+','+z)).map(([x,z])=>({x,z,label:'座席',at:performance.now()}));
+   signals(before);
    placed();refresh();return true
   }
   if(!quote?.ok)return fail(quote?.error);
@@ -228,23 +268,27 @@ const Build20=(()=>{
    if(!Chef20.commit(quote))return fail('请重新选择厨房位置。');
    placed();close();return true
   }
-  const q=furnishPlace(...tile,state,from);
+  const before=seatMap(),q=furnishPlace(...tile,state,from);
   if(!q.ok)return fail(q.error);
-  (G.estate.turn20??={})[q.slot]=turn;
+  if(fixed())delete G.estate.turn20?.[q.slot];else (G.estate.turn20??={})[q.slot]=turn;
   if(from<0)Site20.start(q.slot);else{Site20.clear(q.slot);if(isLounge(state))loungeReset();if(state==='till')Register18.reseat()}
   placed();
-  if(from>=0){close();return true}
-  refresh();line(Site20.left(q.slot)?'正在建造'+facilities[state][0]+'。':'已放置'+facilities[state][0]+'。',null,'返回','旋转');
+  if(from>=0||state==='lab18'||state==='screen'&&!stock()){close();return true}
+  signals(before);
+  // Keep the orientation and the construction cursor until the stack is empty.
+  quote=null;line('正在建造'+facilities[state][0]+'。',null,'返回',fixed()?'':'旋转');
   return true
  }
  function prepare(s){
   if(!state||blocked()||!cursor||!quote||state==='land')return;
   if(band()){
    if(!anchor||!quote.plan||quote.error)return;
+   // The preview uses the installed seating models. Keep upgraded chairs intact.
+   const oldSeats=new Map(s.props.filter(p=>p.type==='stool').map(p=>[p.x+','+p.z,p.grade]));
    const f=quote.plan;
    s.zones=f.parts.map((p,i)=>({index:i,t:s.t,tier:s.zones[i]?.tier||1,route:p.route,inside:p.inside,belt:s.zones[i]?.belt||0,people:s.people.filter(o=>o.zone===i)}));
    s.route=f.route;s.inside=f.inside;
-   s.props=s.props.filter(p=>p.type!=='stool').concat(f.places.map(([x,z,dir],si)=>({x,z,type:'stool',dir,si})));
+   s.props=s.props.filter(p=>p.type!=='stool').concat(f.places.map(([x,z,dir],si)=>({x,z,type:'stool',dir,si,grade:oldSeats.get(x+','+z)||0})));
    s.plates=s.plates.filter(p=>f.route.some(([x,z])=>Math.floor(p.x)===x&&Math.floor(p.z)===z));
    for(const p of s.people){
     if(p.cookId!=null||p.si==null||!['eat','happy','sit'].includes(p.act))continue;
@@ -285,7 +329,8 @@ const Build20=(()=>{
    pointer.started=true;
    pointer.select=band()&&!e.shiftKey&&(!!anchor||!pointer.touch||performance.now()-pointer.when>270);
    if(pointer.select&&!anchor&&room(pointer.a)&&(state!=='remove'||Extend20.has(...pointer.a)))anchor=pointer.a;
-   if(!anchor)pointer.select=false
+   if(!anchor)pointer.select=false;
+   if(!band()&&state!=='land'&&pointer.touch&&performance.now()-pointer.when>270)pointer.select=true
   }
   if(pointer.select){cursor=tileAt(p);refresh()}
   else{orbitMove(dx,dy,true);if(!band())hover(p)}
@@ -297,7 +342,7 @@ const Build20=(()=>{
   if(!pointer)return;
   if(e.type!=='pointerup'){cancelDrag();return}
   const go=pointer.select;pointer=null;
-  if(go&&anchor)place(tileAt(point(e)))
+  if(go&&(anchor||!band()))place(tileAt(point(e)))
  }
  function key(e){
   if(e.ctrlKey||e.metaKey||e.altKey||e.key==='Tab')return;
@@ -409,6 +454,12 @@ const Build20=(()=>{
     c.lineWidth=width*unit;c.strokeStyle=color;c.stroke()
    }
   }
+  if(state==='screen'&&from<0){
+   const [u,v]=point(x+.5,z+.5,1.19),qty='×'+stock();
+   c.font='900 '+unit*16+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+   c.lineWidth=3*unit;c.strokeStyle='#281311';c.strokeText(qty,u,v);
+   c.fillStyle='#ffec61';c.fillText(qty,u,v)
+  }
   if(!bad&&state==='kitchen'&&quote?.ok){
    const [dx,dz]=postVector[quote.dir],u=x+.5,v=z+.5;
    path([point(u+dx*.92,v+dz*.92,.79),point(u+dx*.55+dz*.17,v+dz*.55-dx*.17,.79),point(u+dx*.55-dz*.17,v+dz*.55+dx*.17,.79)],'#634019',1.4,'#ffe939')
@@ -417,6 +468,6 @@ const Build20=(()=>{
   for(const f of floaters)tag(f.x,f.z,f.label,.87+(now-f.at)/2600);
   c.restore()
  }
- return {active,blocked,angle,action,catalog,start,close,back,left,choose,place,pick,down,hover,drag:move,release,cancelDrag,key,prepare,overlay,
+ return {active,blocked,angle,action,catalog,stock,supply,protectedWall,start,close,back,left,choose,place,pick,down,hover,drag:move,release,cancelDrag,key,prepare,overlay,
   status:()=>({state,choice,anchor,cursor,quote,turn,warning,dialog}),advance:()=>tell(dialog.slice(1))};
 })();

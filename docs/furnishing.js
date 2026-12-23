@@ -135,6 +135,10 @@ function furnishPreview(x,z,type,from=-1){
  const fail=error=>({ok:false,error,slot:-1,x,z});
  if(G.pending)return fail('开店后再布置');
  if(!Number.isInteger(from)||from< -1)return fail('请选择要移动的设施');
+ if(type==='screen'&&replayLayout19()){
+  if(from<0&&!Build20.stock())return fail('竹子屏风已用完，请先补货。');
+  if(from>=0&&slots[from]&&Build20.protectedWall([slots[from].x-.5,slots[from].z-.5]))return fail('这里是外墙，无法移动。')
+ }
  const issue=furnishCell(x,z,type,from);
  if(issue)return fail(issue);
  let slot=from;
@@ -196,6 +200,7 @@ function furnishPlace(x,z,type,from=-1){
  const b={...G.estate.bounds,furniture},plan=analyzeZones(b,allZones(),G.seatCount);
  if(q.price){
   if(!spend(q.price))return {...q,ok:false,error:'资金不足'};
+  if(type==='screen'&&replayLayout19())Build20.supply(-1);
   G.builds++
  }
  G.props[q.slot]=type;if(type==='lab18'&&q.price)G.labBuild18=10;applyFurnishing(b,plan);
@@ -205,10 +210,14 @@ function furnishRemove(id){
  const slot=Number(id),type=G.props[slot],price=facilities[type]?.[1];
  if(G.pending||!price||!Number.isInteger(slot)||!slots[slot])return {ok:false,error:'这件设备不能回收'};
  const {x,z}=slots[slot],furniture=furnishingSnapshot();delete furniture[slot];
+ const panelReturn=type==='screen'&&replayLayout19();
+ if(panelReturn&&Build20.protectedWall([x-.5,z-.5]))return {ok:false,error:'这里是外墙，无法撤除。'};
  const b={...G.estate.bounds,furniture},plan=analyzeZones(b,allZones(),G.seatCount);
  if(plan.error)return {ok:false,error:plan.error};
  if(type==='lab18'&&G.lab18)return {ok:false,error:'请先完成试作并收录菜谱'};
  if(type==='lab18')delete G.labBuild18;
- Seats18.release(slot);spend(-price/2);delete G.props[slot];delete G.estate.turn20?.[slot];Site20.clear(slot);applyFurnishing(b,plan);
- return {ok:true,error:'',slot,x:x-.5,z:z-.5,refund:price/2}
+ const refund=panelReturn?0:price/2;
+ if(panelReturn)Build20.supply(1);
+ Seats18.release(slot);if(refund)spend(-refund);delete G.props[slot];delete G.estate.turn20?.[slot];Site20.clear(slot);applyFurnishing(b,plan);
+ return {ok:true,error:'',slot,x:x-.5,z:z-.5,refund}
 }

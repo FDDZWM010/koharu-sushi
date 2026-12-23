@@ -186,6 +186,14 @@ function plotBays(b){
   sides(i,[2,6,10,14][i%4]);
   ends(i,[3,6,9,12][i>>2])
  }
+ // In free-placement rooms the shell also takes up bay IDs. Leave room
+ // for long runs of interior panels without relocating any saved fixtures.
+ if(b.minSlots===32&&b.furniture){
+  const taken=new Set(p.map(v=>at(v.x-.5,v.z-.5)));
+  for(let x=5;x<15&&p.length<64;x++)for(let z=1;z<15&&p.length<64;z++){
+   if(!taken.has(at(x,z)))p.push({x:x+.5,z:z+.5})
+  }
+ }
  return p.slice(0,78)
 }
 function fixtures(b){

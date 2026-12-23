@@ -4,7 +4,7 @@ const Replay19=(()=>{
  const groups=[
   ['建造','build',[['回转带','planner:belt'],['厨师工位','workpost'],['设置设施','construct19'],['移动设施','build:2'],['店铺外观','build:1'],['扩大店面','planner:land'],['增建楼层','tower']]],
   ['料理','food,0,0,0',[['料理一览','menu19'],['店内菜单','menu'],['研发寿司','cook'],['职人试作','lab18'],['出餐调度','station'],['单点配送','orders']]],
-  ['购买','coin',[['料理道具','menu19:tools:6'],['寿司食材','market:shop'],['客席道具','seat18'],['候位设施','build:4'],['当季渔获','market:season']]],
+  ['购买','coin',[['筑地鲜鱼店','fish20'],['料理道具','menu19:tools:6'],['寿司食材','market:shop'],['客席道具','seat18'],['候位设施','build:4'],['当季渔获','market:season']]],
   ['顾问室','badge,advisor',[['聘请顾问','advisors'],['委托管理','office'],['职人面试','talent'],['厨师修行','camp']]],
   ['经营','ledger',[['推荐','menu19:recommend'],['竞赛','league'],['师傅管理','crew'],['收银台','cash19'],['全国寿司排名','rank19'],['宣传','buzz:ad'],['招揽客人','call'],['扩大店面','planner:land'],['店铺设置','build:1']]],
   ['信息','book',[['顾客图鉴','guests'],['四季手帐','almanac18'],['营业账本','ledger'],['人气评价','press'],['店铺成长','growth'],['经营目标','quest']]],
@@ -201,42 +201,92 @@ const Replay19=(()=>{
    B.box(0,1.793,0,3.83,.04,.074,eave)
   })
  }
- // Rotate partitions to meet adjacent segments after a remodel.
+ // Old saves inferred a row from adjacent tiles. An explicit turn keeps
+ // the chosen front even when the next segment is facing the other way.
  function partition(B,p,all){
   const {x,z,type}=p,screen=type==='screen';
-  const neighbor=(dx,dz)=>all.some(v=>v.type===type&&v.x===x+dx&&v.z===z+dz);
-  const along=p.turn!=null?!!(p.turn%2):neighbor(0,1)||neighbor(0,-1);
-  const cap=along?!neighbor(0,-1):!neighbor(1,0);
-  B.at(x,0,z,p.turn!=null?p.turn*Math.PI/2:along?Math.PI/2:0,()=>B.cache('r19:'+type+':'+cap,()=>{
-   B.shade(0,0,0,.61,screen?.11:.24,.2);
-   if(screen){
-    const frame='#774831',light='#d39952',paper='#fff0bc';
-    B.box(0,.29,0,1,.56,.094,paper);
-    for(const y of [.038,.49,.73])B.box(0,y,0,1,.062,.154,frame);
-    B.box(0,.435,0,1,.038,.117,light);
-    B.box(0,.692,0,1,.04,.131,light);
-    for(let j=-3;j<=3;j++)B.box(j*.135,.6,0,.029,.208,.071,light);
-    for(const dx of cap?[-.456,.456]:[-.456]){
-     B.box(dx,.403,0,.085,.798,.172,frame);
-     B.box(dx,.804,0,.096,.051,.182,light);
-     B.box(dx,.043,0,.114,.086,.252,frame)
+  const beside=(v,dx,dz)=>all.find(a=>a.type===type&&a.x===v.x+dx&&a.z===v.z+dz);
+  const direction=v=>v.turn??(beside(v,0,1)||beside(v,0,-1)?1:0);
+  const turn=direction(p),dx=[1,0,-1,0][turn],dz=[0,-1,0,1][turn];
+  const joins=side=>{
+   const n=beside(p,dx*side,dz*side);
+   return n&&direction(n)===turn?1:0
+  };
+  const left=joins(-1),right=joins(1);
+  B.at(x,0,z,turn*Math.PI/2,()=>B.cache('r19:'+type+':'+left+right,()=>{
+   const ends=[-1,1];
+   B.shade(0,0,screen?-.048:0,.577,screen?.206:.217,.24);
+   if(!screen){
+    // A continuous glazed trough. Only exposed ends need a return lip.
+    B.box(0,.022,0,1,.044,.268,'#a48a69');
+    B.box(0,.177,0,1,.292,.302,'#fffff5');
+    B.box(0,.304,0,1,.018,.314,'#e0d9c5');
+    B.box(0,.333,0,1,.045,.33,'#fffff3');
+    B.box(0,.357,0,1,.016,.269,'#5b482a');
+    for(const s of ends)if(!(s<0?left:right))B.box(.483*s,.356,0,.034,.02,.326,'#fffdef');
+    B.box(0,.398,0,1,.075,.269,'#347936');
+    for(let i=0;i<5;i++){
+     const u=(i-2)*.19,h=.437+[0,.009,.014,.003,-.002][i];
+     B.ball(u,h,0,.123,.108,.16,i%2?'#50b73a':'#5bc53c',7,4);
+     for(const side of ends)B.ball(u+.027*side,h-.031,.098*side,.092,.067,.063,
+      (i+side)%3?'#399a35':'#4aac32',5,3);
     }
-    for(let j=-1;j<=1;j++){
-     const x=.217*j,y=.983-Math.abs(j)*.103;
-     B.box(x,(y+.63)*.5,.055,.038,y-.63,.048,'#408535');
-     B.box(x,y-.11,.055,.054,.028,.059,'#89b943');
-     for(const sign of [-1,1])B.pose(x+sign*.066,y-.077,.051,.21,0,-sign*.72,()=>{
-      B.box(0,0,0,.083,.218,.076,sign>0?'#398632':'#5eb63e');
-      B.box(0,.087,0,.048,.062,.057,'#8dc444')
-     })
+    return
+   }
+   const wood='#814a2c',cedar='#b87b42',light='#deac62',dark='#453939';
+   // Infill, sill and a genuinely open lattice above the hinoki boards.
+   B.box(0,.233,0,1,.355,.057,'#ffe5ac');
+   B.box(0,.059,0,1,.064,.104,wood);
+   B.box(0,.103,0,1,.025,.085,light);
+   B.box(0,.377,0,1,.025,.085,light);
+   B.box(0,.414,0,1,.05,.104,wood);
+   B.box(0,.629,0,1,.044,.111,cedar);
+   for(let j=-4;j<=4;j++)B.box(j*.091,.524,0,.033,.177,.052,light);
+   // Two halves make a single post at a straight join. Different facing
+   // segments, including returning corners, keep independent full posts.
+   for(const side of ends){
+    const shared=side<0?left:right,w=shared?.045:.074,u=side*(.5-w*.5);
+    B.box(u,.329,0,w,.658,.134,wood);
+    B.box(u,.346,.068,w*.57,.566,.011,light);
+    B.box(u,.038,0,w,.076,.166,dark);
+    B.box(u,.619,0,w,.048,.147,wood)
+   }
+   // A ridge cap, two roof slopes and raised ribs cast a dark eave.
+   B.box(0,.656,0,1,.036,.174,'#373238');
+   for(const side of ends)B.pose(0,.684,side*.061,0,side*.245,0,()=>{
+    B.box(0,0,0,1,.038,.134,'#51515a');
+    for(let j=-4;j<=4;j++)B.box(j/9,.024,0,.043,.024,.136,'#797879')
+   });
+   B.box(0,.726,0,1,.034,.059,'#393c44');
+   B.box(0,.745,0,1,.011,.041,'#85847e');
+   // The back has a gravel bed and jointed bamboo. Each leaf is folded
+   // around a midrib so it remains solid in the walk-through camera.
+   B.box(0,.02,-.134,1,.04,.185,'#b3aba2');
+   B.box(0,.044,-.135,1,.019,.155,'#f7f6e8');
+   function leaf(u,h,d,a,yaw,length,width){
+    B.pose(u,h,d,yaw,0,a,()=>{
+     const base=[0,0,0],tip=[length,-width*.67,0],l=[length*.45,width,0],r=[length*.45,-width,0],
+      spine=[length*.46,0,width*.53],back=[length*.46,0,-width*.53];
+     B.tri(base,r,spine,'#32882f');B.tri(spine,r,tip,'#4ba636');
+     B.tri(base,spine,l,'#70be37');B.tri(l,spine,tip,'#95cf48');
+     B.tri(base,back,r,'#287639');B.tri(back,tip,r,'#369134');
+     B.tri(base,l,back,'#5eae33');B.tri(l,tip,back,'#71bc38')
+    })
+   }
+   for(let j=-1;j<=1;j++){
+    const u=j*.291,h=[.828,.961,.869][j+1],d=-.161+j*.012;
+    B.cyl(u,h*.5+.026,d,.024,h-.052,.024,'#5caa2b',6);
+    for(let i=0;i<3;i++){
+     const y=h-.06-i*.274;
+     B.cyl(u,y,d,.03,.024,.03,'#257037',5);
+     B.cyl(u,y+.018,d,.028,.016,.028,'#b0d44d',5);
+     for(const side of ends){
+      const a=i*.77+j*.68+side*.43;
+      leaf(u,y,d,side*.28+.38*Math.sin(a),side>0?.23:Math.PI-.33,.154,.041);
+      if(!i)leaf(u,y+.014,d,.37+.24*Math.sin(a),side>0?.76:Math.PI-.87,.148,.049)
+     }
+     leaf(u,y,d,-.58,1.24+.46*j,.151,.042)
     }
-   }else{
-    B.box(0,.033,0,.932,.066,.384,'#755038');
-    B.box(0,.189,0,.992,.293,.455,'#fdf4d6');
-    B.box(0,.345,0,1,.051,.48,'#fff8db');
-    B.box(0,.386,0,.966,.085,.396,'#386735');
-    B.box(0,.455,0,.972,.125,.357,'#48a43c');
-    for(let i=-2;i<=2;i++)B.box(i*.191,.509+(i%2)*.008,0,.198,.066,.316,i%2?'#6cba3e':'#65b539')
    }
   }))
  }

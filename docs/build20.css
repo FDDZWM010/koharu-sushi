@@ -50,3 +50,10 @@ body.build20 #hud button{pointer-events:none!important}
  #b20grid nav button{font-size:17px}
 }
 #b20grid .m19hand{display:block;transform:translateY(-50%) scaleX(-1)}
+#b20grid article em{font-size:1.04em;-webkit-text-stroke:3px #2d1208;paint-order:stroke fill;pointer-events:none}
+.stock20{border:3px double #e5b25c;background:#fffbee;color:#422c20;padding:.55em;text-align:center}
+.stock20>div,.stock20>button{display:grid;grid-template-columns:1.55fr 1fr 1fr;align-items:center;width:100%;padding:.6em .25em}
+.stock20>div{color:#3051a1}
+.stock20>button{background:#2e77ce;color:white;border:1px solid #fffdfa;font-size:inherit}
+.stock20>button b{color:#ffe269;text-shadow:1px 1px #311b07}
+.stock20>p{margin:.6em .1em}.stock20>p:last-child{font-size:.88em}

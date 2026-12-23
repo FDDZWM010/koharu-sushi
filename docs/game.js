@@ -21,6 +21,8 @@ function save(){
 function valid(s){
  if(!s||!s.G||![4,5,6,7,8,9].includes(s.G.version)||!Array.isArray(s.guests)||s.guests.length>64||!Array.isArray(s.plates)||s.plates.length>320)return false;
  const g=s.G,ix=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
+ if(g.screenSupply20!=null&&(!Number.isSafeInteger(g.screenSupply20)||g.screenSupply20<0))return false;
+ if(g.fish20!=null&&(!Number.isSafeInteger(g.fish20.period)||!ix(g.fish20.left,4)))return false;
  // Pre-release v4 saves predate the editable sign and separate curtain color.
  if(g.version===4){g.shopName??='小春寿司';g.curtain??=g.theme}
  if(!Almanac18.valid(g))return false;
