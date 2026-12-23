@@ -1,7 +1,7 @@
 'use strict';
 // A partial network response is not a corrupt save. Stop before attaching
 // pagehide, input or autosave listeners until every dependency is available.
-if(window.KoharuBoot?.stopped||typeof Economy21==='undefined'||typeof Build20==='undefined'||typeof Extend20==='undefined'||typeof Chef20==='undefined'||typeof Site20==='undefined'||typeof Icons20==='undefined'||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'||typeof Rank19==='undefined'||typeof Guest19==='undefined'||typeof Cash19==='undefined'||typeof Replay19==='undefined'||typeof Menu19==='undefined'){
+if(window.KoharuBoot?.stopped||typeof Patrol23==='undefined'||typeof Team23==='undefined'||typeof deputyStatus23!=='function'||typeof councilStatus23!=='function'||typeof Economy21==='undefined'||typeof Build20==='undefined'||typeof Extend20==='undefined'||typeof Chef20==='undefined'||typeof Site20==='undefined'||typeof Icons20==='undefined'||typeof recipesMigrate!=='function'||typeof Lab18==='undefined'||typeof Register18==='undefined'||typeof Seats18==='undefined'||typeof Almanac18==='undefined'||typeof Rank19==='undefined'||typeof Guest19==='undefined'||typeof Cash19==='undefined'||typeof Replay19==='undefined'||typeof Menu19==='undefined'){
  window.KoharuBoot?.failed();
  throw new Error('Incomplete game files')
 }
@@ -28,7 +28,7 @@ function valid(s){
  if(g.fish20!=null&&(!Number.isSafeInteger(g.fish20.period)||!ix(g.fish20.left,4)))return false;
  // Pre-release v4 saves predate the editable sign and separate curtain color.
  if(g.version===4){g.shopName??='小春寿司';g.curtain??=g.theme}
- if(!Almanac18.valid(g))return false;
+ if(!Team23.valid(g)||!Almanac18.valid(g))return false;
  if(!Market.accept(g)||!Receipts17.valid(g,s))return false;
  if(!Rank19.valid(g)||!Guest19.valid(g)||!Lab18.valid(s)||!Cash19.valid(s)||!Menu19.check(g))return false;
  if(!Object.keys(newShop()).every(k=>Object.hasOwn(g,k))||!ix(g.seatCount,15)||g.seatCount<4||!ix(g.theme,3)||!ix(g.today,10))return false;
@@ -126,12 +126,9 @@ dispatch=(type,msg)=>{
  else if(type==='sale'&&msg)sound('sale')
 };
 function switchView(){
- view3=!view3;resetKeys();Replay19.hud();fit();viewLabel();clearTimeout(viewTimer);
- $('walkHelp').hidden=!view3;
- if(view3){
-  $('walkHelp').textContent=touchScreen()?'摇杆移动 · 拖动环顾 · 点客人招待':'WASD 移动 · 拖动环顾 · V 返回';
-  viewTimer=setTimeout(()=>$('walkHelp').hidden=true,4900);
- }
+ view3=!view3;resetKeys();clearTimeout(viewTimer);$('walkHelp').hidden=true;
+ if(view3)Patrol23.enter();
+ Patrol23.sync();Replay19.hud();viewLabel();fit();hud();drawTime=-1
 }
 function rememberName(){draft.custom=$('dishname').value.trim()}
 function action(code){
@@ -152,6 +149,8 @@ function action(code){
  if(offlineRun){if(code==='backNow')endAway(true);return}
  if(Build20.action(code))return;
  if(modal==='planning')return planAction(code);
+ if(code.startsWith('team23')){Team23.action(code);hud();save();return}
+ if(code.startsWith('patrol:')){Patrol23.command(code);hud();return}
  if(code.startsWith('tower')){towerAction(code);save();hud();return}
  if(code.startsWith('hr')){hrAction(code);save();hud();return}
  if(code.startsWith('office')){officeAction(code);save();hud();return}
@@ -331,6 +330,7 @@ function worldClick(p){
  }
  if(placement){let i=atSlot(p);if(i>=0)finishPlace(i);else toast('点一下绿色的加号');return}
  let o=pick(p),g=o&&guests.find(v=>v.uid===o.uid);
+ if(view3&&Patrol23.tap(o))return;
  if(orbiting()&&o?.passer)return streetCall(o.passer.x,o.passer.y-18);
  if(orbiting()&&o?.prop||o?.prop?.type==='till'){
   if(o.prop.type==='stool')Seats18.page(o.prop.si);else if(o.prop.type==='till')Cash19.page();else if(isLounge(o.prop.type))loungeAction('loungeSpot:'+o.prop.slot);else showroom(o.prop.type);
@@ -412,7 +412,7 @@ world.addEventListener('pointermove',e=>{
  if(inLesson()||e.pointerId!==drag.id)return;
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.hypot(dx,dy);
  const w=world.clientWidth,h=world.clientHeight;
- if(view3){cam.yaw+=dx/w*3.2;cam.pitch=clamp(cam.pitch-dy/h*1.6,-.61,.61)}
+ if(view3){if(drag.moved>3)Patrol23.stop();cam.yaw+=dx/w*3.2;cam.pitch=clamp(cam.pitch-dy/h*1.6,-.61,.61)}
  else if(Build20.active())Build20.drag(p,dx,dy,e);
  else if(orbiting())orbitMove(dx,dy,e.shiftKey);
  else setPan(pan+dx*world.width/w/topDensity,panY+dy*world.height/h/topDensity)
@@ -439,7 +439,7 @@ function steer(e){
  let r=joy.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.35),y=(e.clientY-r.top-r.height/2)/(r.height*.35),len=Math.max(1,Math.hypot(x,y));pad={x:x/len,y:y/len};
  joy.firstElementChild.style.transform='translate('+pad.x*34+'px,'+pad.y*34+'px)'
 }
-joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);steer(e)};
+joy.onpointerdown=e=>{Patrol23.stop();joy.setPointerCapture(e.pointerId);steer(e)};
 joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))steer(e)};
 joy.onpointercancel=joy.onpointerup=joy.onlostpointercapture=()=>{pad={x:0,y:0};joy.firstElementChild.style.transform='none'};
 window.addEventListener('keydown',e=>{
@@ -449,6 +449,9 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(modal&&!G.pending)dismiss();else if(placement)finishPlace(-1);else if(watchId!=null)cameraAction('hide');else if(view3&&!modal)switchView();else if(orbiting())cameraAction('orbit');return}
  if(modal||placement||e.ctrlKey||e.metaKey||e.altKey)return;
  if(['Space','KeyV','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
+ if(view3&&e.code==='KeyE'){e.preventDefault();if(!e.repeat)Patrol23.interact();return}
+ if(view3&&['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))Patrol23.stop();
+ if(view3&&e.code==='KeyC'){if(!e.repeat)action('patrol:find');return}
  if(!e.repeat&&['KeyR','KeyC','KeyQ','KeyE'].includes(e.code)){
   cameraAction(({KeyR:'orbit',KeyC:'watch',KeyQ:'left',KeyE:'right'})[e.code]);return
  }
@@ -475,7 +478,7 @@ document.addEventListener('visibilitychange',()=>{resetKeys();if(document.hidden
 function movement(dt,s){
  let x=(+!!keys.KeyD)-(+!!keys.KeyA)+pad.x,z=(+!!(keys.KeyW||keys.ArrowUp))-(+!!(keys.KeyS||keys.ArrowDown))-pad.y;
  cam.yaw+=dt*2*((+!!keys.ArrowRight)-(+!!keys.ArrowLeft));
- const co=Math.cos(cam.yaw),si=Math.sin(cam.yaw),speed=dt*3/Math.max(1,Math.hypot(x,z));
+ const co=Math.cos(cam.yaw),si=Math.sin(cam.yaw),speed=dt*(keys.ShiftLeft||keys.ShiftRight?3.45:2.14)/Math.max(1,Math.hypot(x,z));
  if(x||z)walkMove(cam,(co*x+si*z)*speed,(si*x-co*z)*speed,s)
 }
 let last=performance.now(),uiTimer=0,drawTime=-1;
@@ -496,7 +499,7 @@ function frame(now){
  }
  uiTimer+=dt;
  if(uiTimer>.35){hud();refreshOrderBoard();uiTimer=0}
- if(view3&&!modal&&(pad.x||pad.y||Object.values(keys).some(Boolean)))movement(dt,scene(time));
+ if(view3&&!modal)Patrol23.advance(dt,scene(time));
  if(orbiting()&&!modal&&!Build20.active())orbitKeyboard(dt);
  if(now-drawTime<(modal?260:view3||orbiting()?30:23))return;
  drawTime=now;
@@ -505,7 +508,7 @@ function frame(now){
  if(view3||orbiting()||lessonAngle()){
   const camera=view3?cam:lessonAngle()?lessonCamera():orbit;
   hit=walkDraw(ctx,world.width,world.height,camera,s);
-  if(!view3&&!Build20.active())angledOverlay(camera)
+  if(view3)Patrol23.scan(s,now);else if(!Build20.active())angledOverlay(camera)
  }else topView(s);
  if(Build20.active())Build20.overlay(now);else{floatText();detailView(s)}
 }

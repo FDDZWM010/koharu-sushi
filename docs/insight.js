@@ -155,7 +155,7 @@
 
   if(G.council.team.length<2){
    const open=councilSlots()>G.council.team.length;
-   add('goal',open?55:17,open?'邀请第二位顾问':'筹备第二个顾问席位',open?'第二个席位已经开放。让新顾问负责一项不同的工作，两人的专长会同时生效。':'第 45 天起，店铺达到 Lv.20 且累计营收达到 ¥2,500,000 后可以增聘顾问。目前为第 '+G.day+' 天，店铺 Lv.'+bar+'，累计营收 '+money(c.sales)+'。','council','看顾问')
+   add('goal',open?55:17,open?'邀请第二位顾问':'筹备第二个顾问席位',open?'第二个席位已经开放。让新顾问负责一项不同的工作，两人的专长会同时生效。':'第 45 天起，店铺达到 Lv.20、名气达到 250 且累计营收达到 ¥2,500,000 后可以增聘顾问。目前为第 '+G.day+' 天，店铺 Lv.'+bar+'，名气 '+fame()+'，累计营收 '+money(c.sales)+'。','council','看顾问')
   }
   const remainingTasks=tasks().filter((v,i)=>!G.claimed.includes(i)&&v[2]>=v[3]);
   const reward=remainingTasks.reduce((a,v)=>a+v[4],0)+(!G.daily&&task[1]>=task[2]?1200:0);
@@ -178,7 +178,7 @@
   const {notes,count,seatsN,margin,bill}=readShop();
   const urgent=notes.filter(n=>n.score>=high).length,seen=new Set();
   // Always surface emergencies before the selected consultant's priorities.
-  const rank=n=>n.score+(n.score>=high?100:0)+(n.type===lead.focus?16+lead.lv*.1:0)+(n.type===lead.topic?9:0);
+  const rank=n=>n.score+(n.score>=high?100:0)+(lead.portfolios.some(p=>p.topic===n.type)?26:0)+(n.type===lead.focus?16+lead.lv*.1:0)+(n.type===lead.topic?9:0);
   notes.sort((a,b)=>rank(b)-rank(a));
   const list=filter==='now'?notes.filter(n=>{
    if(seen.has(n.type)&&n.score<high)return false;
@@ -187,7 +187,8 @@
   let a=officeTabs('insight');
   if(G.council.team.length>1)a+='<div class="wrap">'+G.council.team.map(v=>btn('insight:'+filter+':'+v.i,councilLead(v.i).name,v.i===lead.index?'mint':'')).join('')+'</div>';
   a+='<div class="sk-greet">'+portrait(lead.id,57)+'<div><b>'+lead.name+' · '+lead.assignment+' Lv.'+lead.lv+'</b><p>'+
-   lead.voice+(urgent?'眼下有 '+urgent+' 件事值得先处理。':'我会优先关注'+topics[lead.focus]+'。')+'</p></div></div>';
+   lead.voice+(urgent?'眼下有 '+urgent+' 件事值得先处理。':'我会优先关注'+(lead.portfolios[0]?.name||topics[lead.focus])+'。')+'</p></div></div>';
+  a+='<div class="row">'+info('分管 '+lead.portfolios.length+' 项决策',lead.portfolios.map(p=>p.name).join('、')||'尚未指派，当前按主职提供建议。')+btn('council:board','分配决策')+'</div>';
   a+='<div class="sk-band"><span>'+(towerCount()>1?(towerIndex()+1)+' 楼':'')+'占座 <b>'+count+' / '+seatsN+'</b></span><span>'+(margin<bill?'全店回本还差':'全店经营净利')+' <b>'+money(Math.abs(margin-bill))+'</b></span><span>名气 <b>'+fame()+'</b></span></div>';
   a+='<div class="sk-tabs">'+Object.entries(topics).map(([k,label])=>btn('insight:'+k+':'+lead.index,label,k===filter?'mint':'')).join('')+'</div>';
   a+='<div class="sk-list">'+list.map((n,i)=>'<div class="sk-note '+(n.score>=high?'sk-urgent':'')+'"><div class="sk-row"><span class="sk-code">'+(n.score>=high?'优先':topics[n.type])+'</span><b>'+esc(n.title)+'</b>'+btn(n.go,n.name,i===0?'mint':'')+'</div><p>'+esc(n.why)+'</p></div>').join('')+'</div>';

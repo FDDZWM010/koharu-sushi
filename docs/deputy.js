@@ -19,24 +19,87 @@ const officeRules=[
  ['next','连续营业','结算后自动开下一天，不停在账本'],
  ['away','离开后补算','回来时按实际离开时长模拟，最多 3 个营业日']
 ];
-const officeDefaults=()=>({on:false,limit:2,floor:1,policy:1,spent:0,due:0,last:0,flags:Object.fromEntries(officeRules.map(([k])=>[k,!['redraw','fire','upstairs'].includes(k)])),done:{},log:[],teas:0});
+const officeDefaults=()=>({on:false,limit:1,floor:3,policy:1,spent:0,due:0,last:0,flags:Object.fromEntries(officeRules.map(([k])=>[k,!['redraw','fire','upstairs','build'].includes(k)])),done:{},log:[],teas:0});
+// Resolve ownership afresh at the instant of every decision. The manager
+// executes only the permissions granted by the owner. An advisor can change
+// the tactic, never the owner's switches, budget or future assignments.
+let acting23=null;
+const deputyStatus23=()=>G.office.on?'小野值班中':'店长自管';
+const managementStyle23=['节约','均衡','扩张'];
+const policy23=()=>acting23?.policy??G.office.policy;
+function deputyStrategy23(k,p){
+ const tips={
+  floor:['空席七成再揽客','空席过半就揽客','空席三成就揽客'],
+  menu:['按需补缺菜','照顾心愿和时令','主动研发招牌菜'],
+  team:['先调班，缺技能才进修','兼顾轮岗和带教','优先培养高阶主力'],
+  hire:['仅补无人岗位','按空缺或技能缺口招人','遇到高手可提前签约'],
+  gear:['积压明显再升级','按配送压力升级','提前升级回转带'],
+  hall:['客满先加座','改善候位和座位','提早完善休闲区'],
+  city:['客少时投网络广告','优先城市报纸','优先跨渠道推广'],
+  league:['把握大才报名','选最有胜算的赛场','优先挑战高级赛事'],
+  build:['繁忙且盈利充足再扩建','客流和利润达标再扩建','有预算就争取新地皮'],
+  upstairs:['客流饱和后加盖','客多盈利时加盖','盈利时提前加盖'],
+  redraw:['客满才重排','繁忙时重排','尽早增设分区'],
+  fire:['保留三位后备','保留两位后备','保留一位后备']
+ };
+ return tips[k]?.[p]||''
+}
+function deputyVoice23(){
+ const o=G.office,room=officeRoom(),wait=guests.filter(g=>g.state==='wait'&&!g.queued);
+ if(!o.on)return '老板，今天您掌勺。需要帮忙时把班交给我，我只办您勾选的事。';
+ if(!officeRules.some(([key])=>o.flags[key]&&!['next','away'].includes(key)))return '老板，您还没授权店里的事务，我先在旁边候着。';
+ if(G.payable21||room<=0)return '账要先算清。今天先停采购，授权过、又不用花钱的事我照办。';
+ if(wait.some(g=>g.wait>8))return o.flags.floor?'有客人等急了，我先去添茶。':'有客人等急了，前厅还得麻烦您去看一下。';
+ if(o.flags.menu&&G.press.event?.step==='booked'&&!G.press.event.secret)return '来访时间记在手账里了。我会盯着预约客人想吃的那道菜。';
+ return ['看好零钱盒，哪儿缺人先调班，能省一笔是一笔。','忙的时候我先补厨房的缺，空下来再琢磨怎么招揽客人。','我想把这条街的客人都请进来。留足开支，有余力就把设备跟上。'][o.policy]
+}
+function runDecision23(key,fn){
+ const o=G.office;
+ if(!o.on||!o.flags[key])return;
+ const advisor=typeof councilDecision23==='function'?councilDecision23(key):null;
+ const prior=acting23;
+ acting23={key,advisor,policy:advisor?.policy??o.policy};
+ try{return fn()}finally{acting23=prior}
+}
 function officeValid(g){
  const o=g.office;
  return !!o&&typeof o.on==='boolean'&&Object.hasOwn(budgets,o.limit)&&Object.hasOwn(floats,o.floor)&&[0,1,2].includes(o.policy)&&
  [o.spent,o.last,o.due,o.teas].every(v=>Number.isFinite(v)&&v>=0)&&o.flags&&officeRules.every(([k])=>typeof o.flags[k]==='boolean')&&
- o.done&&typeof o.done==='object'&&Array.isArray(o.log)&&o.log.length<=90&&o.log.every(l=>Number.isInteger(l.day)&&typeof l.text==='string'&&l.text.length<500&&Number.isFinite(l.cost)&&Number.isFinite(l.at))
+ o.done&&typeof o.done==='object'&&Array.isArray(o.log)&&o.log.length<=90&&o.log.every(l=>Number.isInteger(l.day)&&typeof l.text==='string'&&l.text.length<500&&Number.isFinite(l.cost)&&Number.isFinite(l.at)&&
+  (l.key23===undefined||officeRules.some(([k])=>k===l.key23)&&[0,1,2].includes(l.policy23))&&
+  (l.owner23===undefined||Number.isInteger(l.owner23)&&l.owner23>=0&&l.owner23<=4)&&
+  [l.by23,l.why23].every(t=>t===undefined||typeof t==='string'&&t.length<100))
 }
 function officeNote(text,cost=0){
  const o=G.office;
  if(officeRunning&&floorNo)text=(floorNo+1)+" 楼 · "+text;
- o.log.unshift({text,cost,day:G.day,at:G.elapsed});o.log.length=Math.min(o.log.length,90)
+ const a=acting23,by=a?.advisor;
+ const entry={text,cost,day:G.day,at:G.elapsed};
+ if(a){
+  entry.key23=a.key;entry.policy23=a.policy;
+  if(by){entry.owner23=by.index;entry.by23=by.name;entry.why23=by.why}
+ }
+ o.log.unshift(entry);o.log.length=Math.min(o.log.length,90)
 }
 function officeRoom(){
  const o=G.office;
- return Math.max(0,Math.min(budgets[o.limit]-o.spent,G.cash-(G.payable21||0)-rent()-floats[o.floor]))
+ return Math.max(0,Math.min(budgets[o.limit]-o.spent,cashHeadroom23()))
 }
-function officePurchase(price,note,fn){
- if(!Number.isFinite(price)||price<0||price>officeRoom())return false;
+function cashHeadroom23(){
+ return G.cash-(G.payable21||0)-rent()-floats[G.office.floor]
+}
+function officePurchase(price,note,fn,newFees=0){
+ if(!Number.isFinite(price)||price<0||!Number.isFinite(newFees))return false;
+ const o=G.office;
+ if(price>officeRoom()||price+Math.max(0,newFees)>cashHeadroom23()){
+  const id='budget23'+(acting23?.key||'');
+  if(!o.done[id]){
+   const reason=price>budgets[o.limit]-o.spent?'今日剩余预算不足':'需要留足固定开支与备用金';
+   officeNote('暂缓 · '+note+'（需 '+money(price)+'，'+reason+'）');
+   o.done[id]=true
+  }
+  return false
+ }
  const before=G.cash;
  if(fn()===false)return false;
  let cost=before-G.cash;
@@ -48,28 +111,31 @@ function officeMorning(){
 }
 function officeClosing(){
  const o=G.office;
- if(o.on)officeNote('收市 · 接待 '+G.stats.guests+' 人，寿司 '+G.stats.orders+' 盘，送茶 '+o.teas+' 次，经营净利 '+money(balance(G.stats))+'，经验 +'+G.stats.shopXP+'，名气 '+signNum(fame()-G.press.opening))
+ if(o.on)officeNote('收市 · 接待 '+G.stats.guests+' 人，寿司 '+G.stats.orders+' 盘，送茶 '+o.teas+' 次，经营净利 '+money(balance(G.stats))+'，托管支出 '+money(o.spent)+'，经验 +'+G.stats.shopXP+'，名气 '+signNum(fame()-G.press.opening))
 }
 function officeFloor(){
  const o=G.office,open=guests.filter(g=>!g.queued&&['wait','eat'].includes(g.state));
  const g=open.filter(g=>!g.tea).sort((a,b)=>Number(invitedGuest(b.id)&&!isUndercover(b.id))-Number(invitedGuest(a.id)&&!isUndercover(a.id))||b.wait-a.wait)[0];
  if(g){
-  g.tea=true;g.teaAt=simTime;g.flash=2;G.stats.tea++;G.loyalTea++;o.teas++;
+  offerTea(g);o.teas++;
   if(!offlineRun)mote(g,'热茶');
   if(invitedGuest(g.id)&&!isUndercover(g.id)||o.teas===1)officeNote('给'+dinerName(g.id)+'送茶，增加等餐耐心')
  }
  for(const v of open){
   if(v.state!=='wait'||v.liked||ticketOf(v)||v.wait<1.2)continue;
   const k=G.recipes.findIndex(r=>isCustom(r)&&matches(r,v.id)&&kitchens(r).length&&r.price<=r.fair*(1.3+budget18(v.id)));
-  if(k>=0&&placeTicket(v,k,true))break
+  if(k>=0&&!arriving22(v,G.recipes[k])&&placeTicket(v,k,true))break
  }
- if(!G.cooldown&&G.elapsed>6&&G.elapsed<DAY-25&&open.length<capacity()*.45&&G.service.tickets.length<3){
+ if(!G.cooldown&&G.elapsed>6&&G.elapsed<DAY-25&&open.length<capacity()*[.30,.5,.7][policy23()]&&G.service.tickets.length<3){
   G.cooldown=has('drum')?28:36;G.rush=16;spawnIn=0;G.stats.invited++;if(!o.done.rush){officeNote('空座较多，摇铃招揽客人');o.done.rush=true}
  }
 }
 function officeMenu(){
  const o=G.office,e=G.press.event,rv=e&&!e.secret&&e.step!=='done'?cityGuests[e.k]:null;
- const fish=rv?rv.fish:trend(),rank=Math.max(...onDuty().map(i=>G.career.staff[i]));
+ const waiting=guests.filter(g=>!g.queued&&g.state==='wait'&&!g.liked&&!ticketOf(g))
+  .filter(g=>!G.recipes.some(r=>r.active&&matches(r,g.id)&&affordable22(r,g)&&kitchens(r).length))
+  .sort((a,b)=>b.wait-a.wait)[0];
+ const fish=rv?rv.fish:waiting?wishes(waiting.id).fish:trend(),rank=Math.max(...onDuty().map(i=>G.career.staff[i]));
  let changed=false;
  for(const r of active()){
   if(r.price>r.fair*1.13||r.price<r.fair*.88){r.price=r.fair;changed=true}
@@ -77,22 +143,24 @@ function officeMenu(){
  if(changed)officeNote('将偏离建议价的在售菜调回常规定价');
  const sell=r=>{
   if(!r.active&&active().length>=maxDishes()){
-   const swap=active().filter(x=>x!==G.recipes[0]&&x!==r&&x.fish!==fish&&x!==G.recipes[G.buzz.ad?.dish]&&!G.service.tickets.some(t=>G.recipes[t.recipe]===x))
+   const swap=active().filter(x=>x!==G.recipes[0]&&x!==r&&x.fish!==fish&&x!==G.recipes[G.buzz.ad?.dish]&&
+    !annex.some((_,f)=>atLevel(f).service.tickets.some(t=>G.recipes[t.recipe]===x)))
     .sort((a,b)=>Number(!!kitchens(a).length)-Number(!!kitchens(b).length)||a.sales-b.sales)[0];
    if(!swap)return false;
-   swap.active=false
+   swap.active=false;
+   if(!levelReadyEverywhere()){swap.active=true;return false}
   }
   r.active=true;r.mode=2;stock(r);return true
  };
- const requested=G.recipes.find(r=>r.fish===fish&&dishRank(r)<=rank);
+ const requested=G.recipes.find(r=>Menu19.market(r)&&r.fish===fish&&dishRank(r)<=rank&&(rv||!waiting||matches(r,waiting.id)));
  if(requested&&(!requested.active||requested.mode===0)){
-  if(sell(requested))officeNote('为'+(rv?'预约客人':'今日人气')+'上架「'+requested.name+'」，开放单点')
+  if(sell(requested))officeNote('为'+(rv?'预约客人':waiting?'等餐客人':'今日人气')+'上架「'+requested.name+'」，开放单点')
  }
  if(!active().some(r=>kitchens(r).length&&isCommon(r)&&dishRank(r)===1)){
   if(sell(G.recipes[0]))officeNote('安排基础回转菜，学徒也能正常供餐')
  }
  if(o.done.recipe||G.recipes.filter(r=>r.extra<5).length>=150)return;
- const order=[fish,trend(),...fishNames.map((_,i)=>i)];
+ const order=policy23()===0?rv||waiting?[fish]:[]:policy23()===1?[fish,trend()]:[fish,trend(),...fishNames.map((_,i)=>i)];
  for(const f of order){
   if(!fishOpen(f))continue;
   const recipe=makeRecipe(f,...pairings[f]);
@@ -117,7 +185,7 @@ function officeUpstairs(){
  const o=G.office,d=G.history[0];
  if(!d||o.done.upstairs||towerCount()>=3||G.elapsed>40||balance(d)<=0)return;
  const seats=annex.reduce((n,_,i)=>n+atLevel(i).fp.places.length,0);
- if(d.orders<seats*6&&d.missed<4)return;
+ if(d.orders<seats*[8,6,4][policy23()]&&d.missed<[6,4,2][policy23()])return;
  const q=towerQuote();
  if(!q.can||q.cost+Economy21.newLevel()>G.cash-(G.payable21||0)-rent()-floats[o.floor])return;
  o.done.upstairs=officePurchase(q.cost,'加盖 '+(towerCount()+1)+' 楼，派遣'+chefs[q.donor].name+'开业，昨售 '+d.orders+' 盘',towerBuild)
@@ -126,9 +194,11 @@ function officeRecruit(){
  const o=G.office,c=G.career,crew=c.staff.filter(Boolean),top=Math.max(...crew),slots=staffCapacity();
  const short=crew.length<slots&&(!G.history.length||G.stats.orders>10||G.history[0].orders>30)||allZones().some((z,i)=>!zoneCrew(i).length);
  for(const a of [...G.talent.list].sort((a,b)=>b.rank-a.rank)){
-  if(o.done.hire||!short&&a.rank<=top)break;
+  const gap=active().some(r=>dishRank(r)>top&&dishRank(r)<=a.rank);
+  if(o.done.hire||policy23()===0&&!allZones().some((z,i)=>sectionCapacity(i)>0&&!zoneCrew(i).length))break;
+  if(!short&&!gap&&(policy23()!==2||a.rank<=top))continue;
   const i=a.i,price=talentAuto(i);
-  if(price!=null&&officePurchase(price,'面试后签约 '+chefs[i].name+' Lv.'+craftOffer(i,a.rank)+' · '+(a.rank>top?'补足高级菜能力':'补充空缺工位'),()=>talentAuto(i,true))){o.done.hire=true;break}
+  if(price!=null&&officePurchase(price,'面试后签约 '+chefs[i].name+' Lv.'+craftOffer(i,a.rank)+' · '+(a.rank>top?'补足高级菜能力':'补充空缺工位'),()=>talentAuto(i,true),Economy21.wage(a.rank))){o.done.hire=true;break}
  }
 }
 function officeTeam(){
@@ -161,31 +231,35 @@ function officeTeam(){
   }
  }
  if(o.done.training||o.done.camp||G.elapsed<35)return;
- const i=work.find(j=>!campBusy(j)&&c.trained[j]!==G.day&&chefLevel(j)<100&&studyCost(j)<=officeRoom()&&cookArea(j)>=0);
+ if(policy23()===0&&!active().some(r=>!kitchens(r).length))return;
+ const pool=work.filter(j=>!campBusy(j)&&c.trained[j]!==G.day&&chefLevel(j)<100&&studyCost(j)<=officeRoom()&&cookArea(j)>=0);
+ const i=policy23()===1?pool.at(-1):pool[0];
  if(i!=null)o.done.training=officePurchase(studyCost(i),'安排'+chefs[i].name+'进修，提升高级料理覆盖率',()=>trainer(i))
 }
 function officeDismiss(){
  const o=G.office,capacity=staffCapacity();
- if(o.done.fire||G.career.staff.filter(Boolean).length<=capacity+1)return;
+ if(o.done.fire||G.career.staff.filter(Boolean).length<=capacity+3-policy23())return;
  const i=G.career.staff.map((_,i)=>i).filter(i=>G.career.staff[i]&&cookArea(i)===-1&&!hrReason(i,true)).sort((a,b)=>staffFit(a)-staffFit(b))[0];
  if(i!=null&&hrRelease(i,true)){o.done.fire=true;officeNote('待命人数超额，解雇'+chefs[i].name+'。保留原资历，可再次面试')}
 }
 function officeGear(){
- const s=G.service,heavy=G.stats.manual>5||s.tickets.filter(t=>t.kind==='walk').length>=3;
+ const s=G.service,heavy=G.stats.manual>[9,5,3][policy23()]||s.tickets.filter(t=>t.kind==='walk').length>=[4,3,2][policy23()];
  if(s.policy!=='auto'){s.policy='auto';officeNote('恢复自动配送，跨区订单优先用已有快轨')}
- if(heavy&&s.servers===1&&officePurchase(9800,'人工外送繁忙，增聘第二位服务员',()=>{if(!spend(9800))return false;s.servers++}))return;
+ if(heavy&&s.servers===1&&officePurchase(9800,'人工外送繁忙，增聘第二位服务员',()=>{if(!spend(9800))return false;s.servers++},600))return;
  const i=allZones().map((z,i)=>i).filter(i=>allZones()[i].tier<3&&level()>=serviceTier[allZones()[i].tier+1])
  .sort((a,b)=>s.areas[b].cross-s.areas[a].cross||s.areas[b].seconds-s.areas[a].seconds)[0];
  if(i==null||G.office.done.rail)return;
- const z=allZones()[i],n=z.tier+1;
- G.office.done.rail=officePurchase(tierCost[n],sectionName(i)+'升级'+tracks[n]+'，缩短单点等候',()=>{if(!spend(tierCost[n]))return false;z.tier=n;s.licenses[i]=n})
+ const z=allZones()[i],n=z.tier+1,areas=s.areas[i];
+ if(!heavy&&areas.seconds<[90,40,0][policy23()]&&areas.cross<[4,2,0][policy23()])return;
+ G.office.done.rail=officePurchase(tierCost[n],sectionName(i)+'升级'+tracks[n]+'，缩短单点等候',()=>{if(!spend(tierCost[n]))return false;z.tier=n;s.licenses[i]=n},z.route.length*40)
 }
 function officeHall(){
  const o=G.office;
  if(o.done.hall)return;
- if(canBuyStool()&&G.cash-(G.payable21||0)-rent()-floats[o.floor]>=seatCost()+seatFee19()&&guests.length>=capacity()-2&&!G.service.tickets.length&&officePurchase(seatCost(),'经常满座，添置吧台席位',()=>{
+ if(canBuyStool()&&G.cash-(G.payable21||0)-rent()-floats[o.floor]>=seatCost()+seatFee19()&&guests.length>=capacity()-[0,2,3][policy23()]&&!G.service.tickets.length&&officePurchase(seatCost(),'经常满座，添置吧台席位',()=>{
   if(!spend(seatCost()))return false;G.seatCount++;G.builds++;reseat(false)
  })){o.done.hall=true;return}
+ if(policy23()===0||policy23()===1&&guests.length<capacity()/2)return;
  const free=slots.map((v,i)=>i).filter(i=>!G.props[i]);
  if(!free.length)return;
  for(const k of ['lamp','bench','snack','library','catcafe','origami','play','nails','game','chess','arcade','drum']){
@@ -209,10 +283,10 @@ function officeCity(){
   const k=celebrities.findIndex((_,i)=>visitorUnlocked(i)&&!p.signed[i]);
   if(k>=0){p.invite=k;officeNote('优先邀请'+celebrities[k].role+'到访')}
  }
- if(x.ad||o.done.ad||G.elapsed<25||G.elapsed>DAY-50||guests.filter(g=>g.state!=='out'&&!Register18.active(g)).length>=capacity()*.76)return;
+ if(x.ad||o.done.ad||G.elapsed<25||G.elapsed>DAY-50||guests.filter(g=>g.state!=='out'&&!Register18.active(g)).length>=capacity()*[.40,.75,.90][policy23()])return;
  const r=active().filter(r=>kitchens(r).length).sort((a,b)=>b.taste-a.taste||b.sales-a.sales)[0];
  if(!r)return;
- const plan=o.policy===2&&level()>=15?2:o.policy===1&&level()>=2?1:0;
+ const plan=policy23()===2&&level()>=15?2:policy23()>=1&&level()>=2?1:0;
  const cost=[2200,7800,18600][plan];
  o.done.ad=officePurchase(cost,'座位有余，投放'+['网络','市报','联合'][plan]+'广告 · '+r.name,()=>{
   x.pick=G.recipes.indexOf(r);buzzAction('buzz:buy:'+plan);return !!x.ad
@@ -224,6 +298,7 @@ function officeLeague(){
  arr.forEach((q,i)=>{if(q[2]>=q[3]&&!G.claimed.includes(i)){G.claimed.push(i);sum+=q[4]}});
  if(sum){G.cash+=sum;G.stats.bonus+=sum;officeNote('领取已达成的经营奖励 '+money(sum))}
  if(c.entry||G.office.done.league)return;
+ let choice=null;
  for(let tier=4;tier>=0;tier--){
   if(meetLock(tier)||meetDate(tier)!==G.day)continue;
   const m=leagues[tier],withSkill=chefs.map((_,i)=>i).filter(i=>c.staff[i]>=m.lev&&!campAway(i));
@@ -235,14 +310,22 @@ function officeLeague(){
     if(!d.length)break;dishes.push(d[0])
    }
    for(let focus=0;focus<3;focus++){
-    const entry={tier,day:G.day,chef:i,dishes,focus};
+    const entry={tier,day:G.day,chef:i,dishes,focus,league22:true};
     if(eligible(entry)){
-     const ev=evaluation(entry),points=ev.score+(ev.prelim??0)*.2;
+     const ev=evaluation(entry),points=ev.prelim!==null&&ev.prelim<88?ev.score-100:ev.score;
      if(!best||points>best.points)best={entry,points}
     }
    }
   }
-  if(best){c.entry=best.entry;G.office.done.league=true;officeNote('选派'+chefs[c.entry.chef].name+'参加'+m.title);break}
+  if(!best)continue;
+  const odds=best.points-m.goal;
+  if(policy23()===0&&odds<0)continue;
+  if(!choice||odds>choice.odds)choice={entry:best.entry,odds};
+  if(policy23()===2)break
+ }
+ if(choice){
+  c.entry=choice.entry;G.office.done.league=true;
+  officeNote('选派'+chefs[c.entry.chef].name+'参加'+leagues[c.entry.tier].title+'，预计 '+evaluation(c.entry).score+' 分')
  }
 }
 function officeExpand(){
@@ -252,7 +335,7 @@ function officeExpand(){
  // dining room would trigger construction even when the upper decks are idle.
  const seats=annex.reduce((n,_,i)=>n+atLevel(i).fp.places.length,0);
  const busy=s.orders>seats*7||s.missed>1||s.guests>=seats*3;
- if(o.policy!==2&&(!busy||balance(s)<rent()))return;
+ if(policy23()!==2&&(!busy||balance(s)<rent()*(policy23()===0?2:1)))return;
  const opts=parcels.map((_,i)=>zoning(i)),available=officeRoom(),cash=G.cash-(G.payable21||0)-rent()-floats[o.floor];
  const q=opts.filter(z=>z.room&&z.cost<=available&&z.cost+extension21(z).daily<=cash)
   .sort((a,b)=>a.cost-b.cost).find(z=>!analyzeZones(z.next,allZones(),G.seatCount).error);
@@ -269,6 +352,8 @@ function officeExpand(){
 function officeRedraw(){
  const count=allZones().length,o=G.office,b=G.estate.bounds;
  if(o.done.redraw||G.service.tickets.length||G.elapsed>10||!G.history.length)return;
+ const previous=G.history[0];
+ if(previous.orders<capacity()*[8,5,0][policy23()]&&!previous.missed)return;
  const local=G.career.staff.filter((rank,i)=>rank&&!foreignChef(i)&&!campAway(i)).length;
  const split=count<4&&local>count&&areaOf(b)>=180+(count-1)*68,n=count+Number(split);
  if(!split&&capacity()>=seatAllowance(b,G.seatCount))return;
@@ -292,36 +377,36 @@ function officeTick(){
   o.done[key]=G.elapsed+4;
   officeRunning=true;
   try{
-   if(o.flags.floor)officeFloor();
-   if(o.flags.build)officeExpand();
-   if(o.flags.redraw)officeRedraw();
-   if(o.flags.team)officeTeam();
-   if(o.flags.gear)officeGear();
-   if(o.flags.hall)officeHall()
+   runDecision23('floor',officeFloor);
+   runDecision23('build',officeExpand);
+   runDecision23('redraw',officeRedraw);
+   runDecision23('team',officeTeam);
+   runDecision23('gear',officeGear);
+   runDecision23('hall',officeHall)
   }catch(error){o.on=false;officeNote('托管暂停，请检查当班记录。');console.error(error)}
   finally{officeRunning=false}
   return
  }
  if(o.due>G.elapsed)return;
  const start=o.due===0;o.due=G.elapsed+4;
- const flags=o.flags;
  officeRunning=true;
  try{
-  if(flags.floor)officeFloor();
+  runDecision23('floor',officeFloor);
   if(start||G.elapsed>=(o.done.cycle||0)){
    o.done.cycle=G.elapsed+13;
-   if(flags.league)officeLeague();
-   if(flags.upstairs)officeUpstairs();
-   if(flags.build&&o.policy===2)officeExpand();
-   if(flags.hire)officeRecruit();
-   if(flags.redraw)officeRedraw();
-   if(flags.team)officeTeam();
-   if(flags.menu)officeMenu();
-   if(flags.gear)officeGear();
-   if(flags.build&&o.policy!==2)officeExpand();
-   if(flags.hall)officeHall();
-   if(flags.city)officeCity();
-   if(flags.fire)officeDismiss()
+   runDecision23('league',officeLeague);
+   runDecision23('upstairs',officeUpstairs);
+   const expanding=(typeof councilDecision23==='function'?councilDecision23('build')?.policy:null)??o.policy;
+   if(expanding===2)runDecision23('build',officeExpand);
+   runDecision23('hire',officeRecruit);
+   runDecision23('redraw',officeRedraw);
+   runDecision23('team',officeTeam);
+   runDecision23('menu',officeMenu);
+   runDecision23('gear',officeGear);
+   if(expanding!==2)runDecision23('build',officeExpand);
+   runDecision23('hall',officeHall);
+   runDecision23('city',officeCity);
+   runDecision23('fire',officeDismiss)
   }
  }catch(error){
   o.on=false;officeNote('托管暂停，请检查当班记录。');console.error(error)

@@ -23,7 +23,13 @@ const Cash19=(()=>{
  const need=p=>14+p.level*4+Math.floor(p.level*p.level/25);
  const skill=(p,k)=>p[k]+Math.floor((p.level-1)/3);
  const wage=p=>800+20*(p.speed+p.care+p.heart-16)+10*(p.level-1);
- const seconds=(p,n)=>replayLayout19()?4.2:Math.round(100*clamp(4.95-.16*skill(p,'speed')+.075*Math.max(0,n-1)*(1-Math.min(.85,skill(p,'care')/35))+p.tired*.012,2.95,6.8))/100;
+ const baseSeconds=(p,n)=>replayLayout19()?4.2:Math.round(100*clamp(4.95-.16*skill(p,'speed')+.075*Math.max(0,n-1)*(1-Math.min(.85,skill(p,'care')/35))+p.tired*.012,2.95,6.8))/100;
+ function seconds(p,n){
+  // The first, guided transaction retains its original full-length animation.
+  if(inLesson()||replayLayout19()&&!p.served)return baseSeconds(p,n);
+  const skillRate=replayLayout19()?clamp(1+(skill(p,'speed')-5)*.025-p.tired*.001,.88,1.22):1;
+  return Math.round(100*clamp(baseSeconds(p,n)/skillRate/Team23.cashRate(p),2.95,6.8))/100
+ }
  function begin(g){
   const p=person(),span=seconds(p,g.count);
   Object.assign(g,{state:'checkout',act:'checkout',checkoutAt:simTime,checkoutLeft:span,span19:span,clerk19:p.id,flash:0})
@@ -41,14 +47,16 @@ const Cash19=(()=>{
   g.paid19={name:p.name,id:p.id,tolerance:2+skill(p,'heart')*.65,wait:Math.round(wait*10)/10,closing,span:closing?0:g.span19||2.8};
   d.last={...g.paid19,sales:bill.sales+bill.tips,count:g.count,coins:bill.plates+bill.bonus};
   p.served++;p.today++;p.total+=bill.sales+bill.tips;
-  if(!replayLayout19()){p.tired=Math.min(100,p.tired+Math.max(3,7-skill(p,'care')*.25));gain(p,1+Number(g.count>=3))}
+  if(!closing){
+   p.tired=Math.min(100,p.tired+Math.max(3,7-skill(p,'care')*.25)*Team23.cashEffort(p));gain(p,1+Number(g.count>=3));
+   Team23.cashierPaid(p,g,wait)
+  }
   G.stats.cashBills19=(G.stats.cashBills19||0)+1;
   if(!closing&&wait<g.paid19.tolerance)G.stats.fast19=(G.stats.fast19||0)+1
  }
  function tick(dt){
   const d=init(),busy=guests.some(g=>g.state==='checkout'),queue=guests.filter(g=>g.state==='tillLine').length;
   d.peak=Math.max(d.peak,queue);
-  if(replayLayout19())return;
   for(const p of d.team)if(p.id!==d.active||!busy)p.tired=Math.max(0,p.tired-dt*(p.id!==d.active?1.1:.12));
   if(!busy&&d.rotate&&current(d).tired>=55){
    const alt=d.team.find(p=>p.id!==d.active&&p.tired<20);
@@ -75,19 +83,19 @@ const Cash19=(()=>{
   return '<article class="cash19staff '+(on?'on':'')+'"><div class="row">'+portrait(p.face,48)+info(p.name+'　Lv.'+p.level+' · '+p.style,'日薪 '+money(wage(p))+'　今日 '+p.today+' 桌')+'<b>'+(on?'当班':'休息')+'</b></div>'+
    '<div>速度 '+skill(p,'speed')+'　细心 '+skill(p,'care')+'　耐心 '+skill(p,'heart')+'</div>'+
    '<div class="sub">疲劳 '+Math.ceil(p.tired)+'%　'+(p.level<100?'经验 '+p.xp+' / '+need(p):'满级')+'　累计 '+p.served+' 桌</div><div class="wrap">'+
-   (on?'':btn('cash19:shift:'+p.id,'换班','mint'))+btn('cash19:train:'+p.id,p.trained===G.day?'今日已练习':'练习核账 '+money(300),'',p.level>=100||p.trained===G.day)+
+   btn('team23:clerk:'+p.id,'听听心声')+(on?'':btn('cash19:shift:'+p.id,'换班','mint'))+btn('cash19:train:'+p.id,p.trained===G.day?'今日已练习':'练习核账 '+money(300),'',p.level>=100||p.trained===G.day)+
    btn('cash19:ask:'+p.id,'解雇','',d.team.length<2)+'</div></article>'
  }
  function candidate(){
   const d=init(),ids=[floorNo,3+floorNo,6+floorNo].filter(id=>!d.team.some(p=>p.id===id));
   return applicant(ids[(G.day-1)%ids.length],Math.min(70,1+Math.floor((level()-1)/3)))
  }
- function page(){
+ function page(showStaff=false){
   const d=init(),p=current(d),last=d.last,g=guests.find(v=>v.state==='checkout'),q=guests.filter(v=>v.state==='tillLine').length;
   const recent=last?row('最近收款 · '+last.count+' 盘',money(last.sales)+'　币 +'+last.coins):'';
-  if(replayLayout19()){
+  if(replayLayout19()&&!showStaff){
    const paper='<div class="c19paper"><div class="row"><b>前台</b><span>维护费　'+money(400)+' · 日薪 '+money(wage(p))+'</span></div><canvas id="deskModel19" width="440" height="226" aria-label="前台和收银员"></canvas><p>顾客会支付钱款<br>根据餐饮内容可以获得<span>寿司硬币</span></p></div>';
-   panel('cash19','设施信息 1/1','ledger','<section class="m19retro">'+paper+recent+'<div class="m19bar"><button data-go="receipt17">小票</button><button data-go="close">返回</button></div></section>',true);
+   panel('cash19','设施信息 1/1','ledger','<section class="m19retro">'+paper+recent+'<div class="wrap">'+btn('team23:clerk:'+p.id,p.name+'的心声','mint')+btn('cash19:staff','收银排班')+'</div><div class="m19bar"><button data-go="receipt17">小票</button><button data-go="close">返回</button></div></section>',true);
    const c=$('deskModel19');if(!c?.getContext)return;
    const b=new ModelBuilder(),m=new ModelBuilder();b.reset();b.box(0,-.13,0,12,.22,12,'#fffaef');m.reset();modelProp(m,{type:'till'},.2);
    const v=solidView.project({x:0,z:0,yaw:-Math.PI*.24,tilt:.48,scale:144,sy:0},c.width,c.height,false);
@@ -107,7 +115,7 @@ const Cash19=(()=>{
  }
  function action(code){
   const [,op,k]=code.split(':'),d=init(),id=+k,p=d.team.find(v=>v.id===id);
-  if(!op||G.pending||replayLayout19())return page();
+  if(!op||G.pending)return page();
   if(op==='hire'&&d.team.length<2){
    const a=candidate();if(id!==a.id||!spend(800))return;
    d.team.push(a);d.rotate=true
@@ -122,7 +130,7 @@ const Cash19=(()=>{
     if(op==='fire'){d.pay+=wage(p);d.team=d.team.filter(x=>x!==p);d.active=d.team[0].id;d.rotate=false}
    }
   }
-  page()
+  page(true)
  }
  function valid(s){
   const safe=v=>Number.isSafeInteger(v)&&v>=0;

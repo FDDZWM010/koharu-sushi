@@ -133,7 +133,7 @@ function eat(g,r,hand=false,chef=null,price=r.price,custom=chef!=null,age){
  // Old save files carry no maker on ordinary plates.
  const cooks=chef==null?zoneCrew(guestZone(g)).filter(i=>G.career.staff[i]>=dishRank(r)):[];
  const maker=chef??cooks[G.stats.orders%Math.max(1,cooks.length)];
- if(maker!=null)talentCook(maker,special,custom);
+ if(maker!=null)talentCook(maker,special,custom,G.recipes.indexOf(r));
  const chief=G.career.chief;
  if(maker===chief&&r.base===chefs[chief].special)tip+=G.career.staff[chief]*5;
  if(invitedGuest(g.id))visitorBite(g,r,maker,price);

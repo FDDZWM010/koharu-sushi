@@ -434,7 +434,7 @@ function terminal19(B,live,q,bill){
   if(decimal&&j===digits.length-3)B.box(x+.49*size,.557,.45,.007,.008,.008,color)
  }
 }
-function modelCounterStaff(B,clerk,q,t,bill){
+function modelCounterStaff(B,clerk,q,t,bill,look=0){
  const live=clerk!=null;
  terminal19(B,live,q,bill);
  if(!live)return;
@@ -460,7 +460,7 @@ function modelCounterStaff(B,clerk,q,t,bill){
    B.box(.073,.345,.14,.069,.016,.006,gold);
    for(const s of sides)B.beam(s*.108,.307,.127,s*.129,.405,.06,.021,.014,night)
  }));
- B.pose(lx,ly+.45,lz+.031*bow,-.36*enter-.17*hand+.087*Math.sin(ph*.55),.435*bow+.145*enter+.132*count+.02*Math.sin(ph),0,
+ B.pose(lx,ly+.45,lz+.031*bow,(q>0?0:look)-.36*enter-.17*hand+.087*Math.sin(ph*.55),.435*bow+.145*enter+.132*count+.02*Math.sin(ph),0,
   ()=>B.cache('clerk19head:'+i+':'+face,()=>{
     head(B,{...l,c:portrait.c,kimono:portrait.kimono},face);
     if(i===15){
@@ -773,7 +773,7 @@ function modelActor(B,p,t=0){
  arm(B,l,-1,x0,y0,z0,L);arm(B,l,1,x0,y0,z0,R);
  let yaw=active?.132*(ease(q,0,.044)-ease(q,.071,.133)-ease(q,.216,.282)+ease(q,.316,.39)):.116*Math.sin(.68*phase),
  pitch=chef?(active?.067+.097*dip-.13*reach:-.041):.035*Math.sin(phase)+bow*.437+(p.state==='eat'?.077:missed?.236:p.state==='tillLine'?.148+.055*Math.sin(phase):paying?.124*(ease(checkout,0,.21)-ease(checkout,.63,.74)):0);
- B.pose(x0,y0+.447,z0+.053*bow,yaw,pitch,-.043*step+.026*Math.sin(phase*.62),()=>B.cache('actor15h'+l.i+'/'+face,()=>head(B,l,face)));
+ B.pose(x0,y0+.447,z0+.053*bow,yaw+(p.glance23||0),pitch,-.043*step+.026*Math.sin(phase*.62),()=>B.cache('actor15h'+l.i+'/'+face,()=>head(B,l,face)));
 }
 Object.assign(globalThis,{chefGrip,modelActor,modelCounterStaff})
 })();

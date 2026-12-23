@@ -8,7 +8,7 @@ const Replay19=(()=>{
   ['顾问室','badge,advisor',[['聘请顾问','advisors'],['委托管理','office'],['职人面试','talent'],['厨师修行','camp']]],
   ['经营','ledger',[['推荐','menu19:recommend'],['寿司比赛','league'],['职人招聘','talent'],['特殊访客','press'],['师傅管理','crew'],['收银台','cash19'],['全国寿司排名','rank19'],['宣传','buzz:ad'],['招揽客人','call'],['扩大店面','planner:land'],['店铺设置','build:1']]],
   ['信息','book',[['顾客图鉴','guests'],['四季手帐','almanac18'],['营业账本','ledger'],['人气评价','press'],['店铺成长','growth'],['经营目标','quest']]],
-  ['系统','plan,map',[['游戏设置','settings'],['旋转镜头','camera:pan'],['重置角度','camera:home'],['全景切换','lens'],['店内漫步','view'],['观察师傅','camera:watch'],['展开工具栏','tools19']]]
+  ['系统','plan,map',[['游戏设置','settings'],['旋转镜头','camera:pan'],['重置角度','camera:home'],['全景切换','lens'],['老板巡店','view'],['观察师傅','camera:watch'],['展开工具栏','tools19']]]
  ];
  const setup=[['保存','save'],['更改设定','config19'],['游戏说明','help19'],['纪录','ledger']];
  let shell,menuOpen=false;
@@ -23,9 +23,12 @@ const Replay19=(()=>{
     '<button data-go="ledger" id="r19Money" title="营业账本"></button>'+
     '<button data-go="seat18" id="r19Tokens" title="寿司币与客席道具">'+icon('coin',24)+'<b id="r19Count"></b></button>'+
    '</div>'+
+   '<button data-go="view" id="entry23" title="第一人称巡店 · V">'+portrait(15,26)+'<span>老板巡店</span></button>'+
    '<div id="r19Drawer" hidden><div class="r19-stack">'+groups.map(([name,art],i)=>'<button id="r19Cat'+i+'" data-cat="'+i+'" aria-expanded="false">'+icon(art,23)+'<span>'+name+'</span></button>').join('')+'</div>'+
    '<div id="r22Hub">'+[['wishes22','顾客心愿','heart'],['league','寿司比赛','badge,cup'],['talent','职人招聘','talent'],['press','特殊访客','press']].map(([go,label,art],i)=>
     '<button data-go="'+go+'">'+icon(art,26)+'<span><b>'+label+'</b><small id="hint22'+i+'"></small></span></button>').join('')+'</div>'+
+   '<div id="staff23Hub">'+[['view','老板巡店','face,15'],['team23','店员心声','badge,staff'],['office','副店长','office'],['council','顾问分工','badge,advisor']].map(([go,label,art],i)=>
+   '<button data-go="'+go+'">'+icon(art,26)+'<span><b>'+label+'</b><small id="h23'+i+'"></small></span></button>').join('')+'</div>'+
    '<div id="r19Choices" class="r19-stack" hidden></div></div>'+
    '<div class="r19-bar"><button class="r19-button" id="r19Save" data-go="save">保存</button>'+
     '<button id="r19Moment" data-go="cash19" hidden><span id="r19Who"></span><b id="r19What"></b><span id="r19How"></span><span id="r19Face"></span><i id="r19Progress"></i></button>'+
@@ -45,6 +48,7 @@ const Replay19=(()=>{
    if(help)panel('help19','游戏说明','book',openingHelp()+
     '<p>拖动查看店面，双指缩放。按左上角的季节图案暂停或继续，按时间调整速度。</p>'+
     '<p>师傅在吧台里取料、捏寿司并放上回转带。客人吃完起身，前往入口旁的收银台结账。点收银员可以查看前台和小票。</p>'+
+    '<p>选择「老板巡店」进入第一人称。左侧摇杆移动，拖动画面环顾，点店员交谈，也能点客人送茶。电脑按 V 切换视角。</p>'+
     '<p>首笔结账后可以购买道具。选择「工具栏」即可切换视角、安排职人、查看经营目标。</p>'+
     '<div class="wrap">'+btn('settings','设置与存档')+'</div>',true)
   });
@@ -66,6 +70,7 @@ const Replay19=(()=>{
  function show(open){
   menuOpen=open;
   if(open){$('r19Moment').hidden=true;hint22()}
+  $('entry23').hidden=open||Build20.active();
   $('r19Drawer').hidden=$('r19Stats').hidden=!open;
   $('r19Choices').hidden=true;
   $('r19Drawer').dataset.sub='no';
@@ -82,7 +87,11 @@ const Replay19=(()=>{
   put('hint220',waiting.length?waiting.length+' 位等餐':'已满足 '+G.stats.hits+' 位');
   put('hint221',leagueStatus22());
   put('hint222',G.talent.list.length?G.talent.list.length+' 人待面试':'查看团队');
-  put('hint223',pressHint22())
+  put('hint223',pressHint22());
+  put('h230','第一人称');
+  put('h231',Team23.status());
+  put('h232',deputyStatus23());
+  put('h233',councilStatus23())
  }
  function choices(i){
   if(i===0){show(false);action('construct19');return}
@@ -104,9 +113,6 @@ const Replay19=(()=>{
   col.style.marginTop=clamp($('r19Cat'+i).offsetTop||0,0,Math.max(0,root.clientHeight-col.offsetHeight))+'px';
  }
  function update(){
-  if(view3&&G.opening17===5&&!floorNo&&cam.x<5&&!floorPlan.from.has(at(Math.floor(cam.x),Math.floor(cam.z)))){
-   Object.assign(cam,{x:8,z:.72,yaw:2.68,pitch:.018})
-  }
   const visible=replayLayout19()&&!G.pending&&!placement&&!inLesson();
   if(!visible&&!shell)return;
   if(!shell)init();
@@ -116,6 +122,7 @@ const Replay19=(()=>{
   shell.hidden=!compact;
   if(menuOpen&&(!compact||modal))show(false);
   if(!compact)return;
+  $('entry23').hidden=menuOpen||Build20.active();
   const opening=G.opening17===5;
   shell.classList.toggle('opening19',opening);
   const shopLocked=opening&&G.day===1&&!G.stats.cashBills19;

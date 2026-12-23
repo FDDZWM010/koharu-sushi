@@ -281,7 +281,7 @@ function facePass(t,x,z){
 function walkTicket(t,dt){
  if(t.take>0){t.take=Math.max(0,t.take-dt);return false}
  const v=t.path[0];if(!v){t.wait-=dt;return t.wait<=0}
- const [x,z]=v,dx=x-t.x,dz=z-t.z,d=Math.hypot(dx,dz),step=dt*3.9;
+ const [x,z]=v,dx=x-t.x,dz=z-t.z,d=Math.hypot(dx,dz),step=dt*3.9*Team23.pace(t.server);
  if(d<=step){t.x=x;t.z=z;t.path.shift()}
  else {t.x+=dx*step/d;t.z+=dz*step/d;t.walkDir=Math.abs(dx)>Math.abs(dz)?(dx>0?'right':'left'):(dz>0?'down':'up')}
  return false
@@ -322,6 +322,7 @@ function ticketTick(dt,speeds){
    delivered=t.left<=.0001
   }
   if(delivered){
+   if(t.kind==='walk')Team23.delivered(t,g);
    const r=G.recipes[t.recipe],stats=G.stats;
    if(!t.stock22){
     const tally=s.areas[t.zone];tally.count++;tally.seconds+=t.age;if(t.source!==t.zone)tally.cross++;
@@ -344,6 +345,7 @@ function ticketTick(dt,speeds){
 }
 
 function serviceTick(dt){
+ Team23.tick(dt);
  if(!floorNo){talentTick(dt);buzzTick(dt)}
  G.service.clock=(G.service.clock||0)-dt;
  if(G.service.clock<=0){

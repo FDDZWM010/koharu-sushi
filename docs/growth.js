@@ -94,11 +94,11 @@ function unlocks(){
  for(let i=2;i<=3;i++)add(serviceTier[i],tracks[i],'分区升级 · '+money(tierCost[i]),'station');
  add(2,'城市报纸','开放港报美食版推广','buzz:ad');
  add(3,'职人面试','店面 176 格 · 名气 55','talent');
- add(6,'首位顾问','第 10 天起 · 营业额 '+money(350000),'council');
+ add(6,'首位顾问','第 10 天起 · 名气 80 · 营业额 '+money(350000),'council');
  add(9,'第二层','加盖资格 · 营业额 '+money(Economy21.towers[1].sales),'tower');
  add(11,'板长面试','店面 198 格 · 名气 160','talent');
  add(15,'港城美食特辑','开放报纸与网络联合推广','buzz:ad');
- add(20,'第二位顾问','第 45 天起 · 营业额 '+money(2500000),'council');
+ add(20,'第二位顾问','第 45 天起 · 名气 250 · 营业额 '+money(2500000),'council');
  add(27,'料理长面试','店面 220 格 · 名气 370','talent');
  add(35,'第三层','加盖资格 · 营业额 '+money(Economy21.towers[2].sales),'tower');
  add(52,'名匠面试','店面 264 格 · 名气 640','talent');

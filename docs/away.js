@@ -25,10 +25,10 @@ function pump(){
 }
 function endAway(take){
  const r=offlineRun;if(!r)return;
- if(take)G.office.on=false;
+ if(take){G.office.on=false;G.office.last=0}
  offlineRun=null;last=performance.now();time=simTime;drawTime=-1;backKey='';
  $('backToShop').hidden=true;
- const note=(take?'已接管':'离店结算')+' · 营业 '+Math.round(r.total-r.left)+' 秒，营业额 '+money(G.career.sales-r.sales)+'，现金变化 '+signNum(G.cash-r.initial);
+ const note=(take?'已接管':'离店结算')+' · 营业 '+Math.round(r.total-r.left)+' 秒，营业额 '+money(G.career.sales-r.sales)+'，现金变化 '+(G.cash>r.initial?'+':'')+money(G.cash-r.initial);
  officeNote(note);hud();save();
  if(G.pending)endPanel();else toast(note)
 }

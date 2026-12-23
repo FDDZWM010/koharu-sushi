@@ -66,7 +66,7 @@
     if(tile(x0,z0)||tile(x1,z0)||tile(x0,z1)||tile(x1,z1))return false;
     for(const p of props){
       const dx=x-p.x,dz=z-p.z,r=p.type==='stool'?.39:.47;
-      if(p.type==='till'){
+      if(p.type==='till'||p.type==='screen'||p.type==='hedge'||p.type==='soda'){
         const u=fastMax(0,Math.abs(dx)-.49),v=fastMax(0,Math.abs(dz)-.49);
         if(u*u+v*v<.0441)return false
       }else if(dx*dx+dz*dz<r*r)return false;
@@ -153,10 +153,10 @@
   }
   // Each counter has its own operator and payer. The static furniture and
   // the joint animation share one orientation in both 3D cameras.
-  function cashDesk(B,slot,people,t){
+  function cashDesk(B,slot,people,t,look){
     const payer=people.find(p=>p.till18===slot&&p.state==='checkout');
     const clerk=typeof Cash19!=='undefined'?Cash19.person(slot):{id:0,face:15};
-    modelCounterStaff(B,clerk,payer?checkoutPhase(payer,t):0,t,payer?.bill18)
+    modelCounterStaff(B,clerk,payer?checkoutPhase(payer,t):0,t,payer?.bill18,look)
   }
   function walkDraw(ctx,w,h,camera,scene){
     if(camera.tilt==null)fitCamera(camera,scene);else prepare(scene);
@@ -216,7 +216,7 @@
       B.at(x,0,z,angle,()=>{
         if(type==='soda'&&G.opening17===5)Replay19.machine(B,prop,t);
         else modelProp(B,prop,t);
-        if(type==='till')cashDesk(B,prop.slot,scene.people,t)
+        if(type==='till')cashDesk(B,prop.slot,scene.people,t,!over&&view3?Patrol23.glance(x,z,angle,t):0)
       });
       if(type==='till'){
         const target={uid:1100000,prop};
@@ -263,7 +263,8 @@
       const reach=give?give.w:job?.progress>=handRelease?fastMax(0,(1-job.progress)/(1-handRelease)):0;
       const offset=staffed?shopGrid.stance+.085*reach:seated?.065:p.state==='checkout'?.073*sin(PI*checkoutPhase(p,t)):0;
       const X=x+dx*offset,Z=z+dz*offset,y=staffed?apronHeight(x,z):seated?.24:.004;
-      const state={...p,staffed,seated,reach,offset,tableY:shopGrid.bench-y,upper:job?.upper};
+      const glance23=!over&&view3&&((staffed&&(!job||job.progress>.93))||seated&&p.state==='wait'&&!p.tea)?Patrol23.glance(X,Z,yaw,t):0;
+      const state={...p,staffed,seated,reach,offset,tableY:shopGrid.bench-y,upper:job?.upper,glance23};
       if(!seated)B.shade(X,y,Z,.215,.165,.32);
       B.at(X,y,Z,yaw,()=>modelActor(B,state,t));
       if(p.state==='checkout'&&p.liked){
@@ -294,6 +295,7 @@
       }
       if(uid!=null)mark(X,y+(seated?.41:.54),Z,{uid,cookId:p.cookId})
     }
+    if(!over&&view3)Patrol23.hands(B,view);
     solidView.render(ctx,A.finish(),B.finish(),view,baseKey);
     return hits.sort((a,b)=>a.d-b.d)
   }

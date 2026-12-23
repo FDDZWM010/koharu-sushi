@@ -6,8 +6,8 @@
  const near=.044;
  function project(cam,w,h,night){
   const over=cam.tilt!=null,p=over?-cam.tilt:(cam.pitch||0)-.132,c=cos(cam.yaw),s=sin(cam.yaw);
-  const cp=cos(p),sp=sin(p),X=cam.x,Z=cam.z,Y=over?shopGrid.origin:1.095;
-  const mx=w*.5+(over?cam.sx||0:0),my=h*.5+(over?cam.sy||0:0),F=over?cam.scale:max(w*.58,h*.72);
+  const cp=cos(p),sp=sin(p),X=cam.x,Z=cam.z,Y=over?shopGrid.origin:1.095+(cam.bob23||0);
+  const mx=w*.5+(over?cam.sx||0:0),my=h*.5+(over?cam.sy||0:0),F=over?cam.scale:max(w*.585,h*(w<h?.582:.72));
   const M=[c,0,s,-X*c-Z*s,-s*sp,cp,c*sp,(X*s-Z*c)*sp-Y*cp,s*cp,sp,-c*cp,(-X*s+Z*c)*cp-Y*sp];
   const point=(x,y,z)=>{
    const a=x-X,b=y-Y,f=z-Z,d=a*s-f*c;

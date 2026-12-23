@@ -142,7 +142,7 @@
   const rest=Math.min(m.rest18||0,dt);
   if(rest)m.rest18=m.rest18-rest<1e-8?0:m.rest18-rest;
   const working=job&&!job.hold&&job.progress<handRelease;
-  const rate=away||floor<0?.18:dozing(i)?.16:working?-(job.ticket==null?.128:.153)*exertion[type(i)]:.048;
+  const rate=away||floor<0?.18:dozing(i)?.16:working?-(job.ticket==null?.128:.153)*exertion[type(i)]*Team23.chefEffort(i):.048;
   m.energy18=clamp((m.energy18??20)+rest*.5+(dt-rest)*rate,0,20)
  }
  function talentTick(dt){
@@ -176,7 +176,7 @@
  function rushing(i){return G.service.tickets.filter(t=>t.cook===i&&t.step==='prep').length>=2}
  function dozing(i){return type(i)===10&&!plans(i)&&G.elapsed%45>=(mind(i)?.habit===0?41:35)}
  function workRate(i){
-  if(dozing(i))return .2;
+  if(dozing(i))return .2*Team23.chefRate(i);
   let speed=profile(i)[2];const c=G.career.staff;
   if(!plans(i))switch(type(i)){
    case 1:if(teammates(i).length)speed+=15;break;
@@ -194,7 +194,7 @@
    if(m.habit===2&&m.praise>0)speed+=8;
    speed-=m.fatigue*4
   }
-  return Math.min(150,speed)/100*(1-strain(i)*.02)*(easing(i)?.75:1)
+  return Math.min(150,speed)/100*(1-strain(i)*.02)*(easing(i)?.75:1)*Team23.chefRate(i)
  }
  function beltHand(i){
   const m=mind(i);
@@ -241,10 +241,10 @@
   const m=mind(i);
   return personality(i)[0]+(m&&m.habit>=0?' · '+habits[m.habit]:'')
  }
- function talentCook(i,liked=false,custom=false){
+ function talentCook(i,liked=false,custom=false,dish=-1){
   const m=mind(i);
   if(!m||!G.career.staff[i]||G.talent.settled===G.day)return;
-  m.n++;m.total++;
+  m.n++;m.total++;Team23.servedChef(i,liked,dish);
   if(liked){
    m.praise++;
    m.energy18=Math.min(20,(m.energy18??20)+.15)
@@ -479,7 +479,7 @@
  }
  function team(){
   const t=G.talent;
-  let out=tabs(1)+'<div class="row"><b>今日厨师薪资 '+money(Economy21.kitchen())+'</b>'+btn('hr','人事记录')+'</div><div class="sub">每人每天可换一次工作方式，选定后持续生效。单点速度指制作速度，回转贡献会影响所在分区的运转。</div>';
+  let out=tabs(1)+Team23.mini()+'<div class="row"><b>今日厨师薪资 '+money(Economy21.kitchen())+'</b>'+btn('hr','人事记录')+'</div><div class="sub">每人每天可换一次工作方式，选定后持续生效。单点速度指制作速度，回转贡献会影响所在分区的运转。</div>';
   for(let i=0;i<chefs.length;i++){
    if(!G.career.staff[i])continue;
    const plan=profile(i),dayPay=Economy21.wage(G.career.staff[i]);
@@ -489,7 +489,7 @@
  }
  function training(i){
   const p=personality(i),lock=G.talent.changed[i]===G.day;
-  let out=tabs(1)+'<div class="tal-card">'+face(i,58)+info(name(i)+' · '+talentTrait(i),station(i)+'　'+p[1])+btn('hr:'+i,'雇佣管理')+'</div>';
+  let out=tabs(1)+'<div class="tal-card">'+face(i,58)+info(name(i)+' · '+talentTrait(i),station(i)+'　'+p[1])+btn('team23:chef:'+i,'听听心声','mint')+btn('hr:'+i,'雇佣管理')+'</div>';
   out+='<div class="row"><span class="fill">'+chefProgress(i)+'</span>'+(!campAway(i)&&!foreignChef(i)&&cookArea(i)>=0?btn('workpost:'+i,'调整工位','mint'):btn('station','安排调班','mint'))+'</div>'+energyPanel(i)+growthPanel(i);
   out+='<div class="tal-duo">'+p.slice(5).map((plan,j)=>{
    const current=plans(i)===j;

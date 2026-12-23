@@ -12,8 +12,8 @@ function shortMoney(n){
 }
 function toolbarCopy(){
  const mini=handset(),v=$('view'),c=$('call'),l=$('lens');
- const text=view3?'上帝视角':'店内漫步';
- if(v.querySelector('b'))v.querySelector('b').textContent=mini?(view3?'俯视':'漫步'):text;
+ const text=view3?'上帝视角':'第一人称 · 老板巡店';
+ if(v.querySelector('b'))v.querySelector('b').textContent=mini?(view3?'俯视':'巡店'):(view3?'上帝视角':'老板巡店');
  v.setAttribute('aria-label',text);
  const wide=orbiting()?orbit.wide:magnify<=minLens+.015;
  l.querySelector('b').textContent=view3?'回门口':wide?'近景':'全景';
@@ -24,7 +24,7 @@ function toolbarCopy(){
 }
 function centerLens(){
  if(orbiting()){orbitCenter(!orbit.wide);return}
- if(view3){resetKeys();resetCamera();return}
+ if(view3){Patrol23.command('patrol:door');return}
  magnify=magnify>minLens+.015?minLens:1;pan=panY=0;fit();
 }
 let offlineStatus='连接后可准备离线游戏',offlineState='idle';

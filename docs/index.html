@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" sizes="192x192" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>小春寿司屋 · 柜台物语 V22</title>
+<title>小春寿司屋 · 柜台物语 V23</title>
 <style>
 #prepare18:not([hidden]){position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px;color:#fff1cb;background:repeating-linear-gradient(90deg,#472537 0 12px,#482638 12px 24px);font:700 16px/1.55 system-ui,sans-serif}
 #prepare18 div{color:#ffda7e;font-size:1.62rem;letter-spacing:3px}
@@ -92,6 +92,8 @@ window.KoharuBoot=(()=>{
 <link rel="stylesheet" href="guest19.css">
 <link rel="stylesheet" href="replay19.css">
 <link rel="stylesheet" href="menu19.css">
+<link rel="stylesheet" href="team23.css">
+<link rel="stylesheet" href="patrol23.css">
 </head>
 <body>
 <div id="prepare18" role="status"><i aria-hidden="true"></i><div>小春寿司屋</div><span id="prepLabel18">正在准备开店…</span><button hidden id="again18" type="button">重新加载</button></div>
@@ -129,7 +131,24 @@ window.KoharuBoot=(()=>{
  <button hidden id="visitNow" class="frame" data-go="press"></button>
  <div id="paused" class="frame" hidden>休息中</div>
  <div id="walkHelp" hidden>WASD 移动 · 拖动环顾 · V 返回</div>
- <div id="pad" hidden><div></div></div>
+ <div id="pad" hidden aria-label="移动摇杆"><div></div></div>
+ <div id="owner23" hidden>
+  <div class="phead23">
+   <button class="pback23" data-go="view" aria-label="返回上帝视角"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9 9 2l7 7M4 8v8h10V8M8 16v-5h2v5"/></svg>俯视</button>
+   <button id="shop23" data-go="speed" title="切换时间速度"></button>
+   <button id="pause23" data-go="pause">暂停</button>
+  </div>
+  <button id="who23" data-go="office"></button>
+  <button id="mini23" data-go="patrol:map" aria-label="折叠或展开店内地图"><canvas id="map23" width="168" height="168"></canvas><span>地图</span></button>
+  <div class="pbottom23">
+   <div id="way23"><span id="steps23"></span><button data-go="patrol:stop" id="stop23" hidden>停下</button></div>
+   <div id="talk23" hidden>
+    <button class="person23" data-go="patrol:talk"><span id="avatar23"></span><span class="ptext23"><b id="name23"></b><span id="line23"></span></span></button>
+    <button id="give23" data-go="patrol:tea" hidden>送茶</button><button id="verb23" data-go="patrol:talk">交谈</button>
+   </div>
+  </div>
+  <div class="pact23"><button data-go="patrol:find">找人</button><button data-go="patrol:staff">店务</button></div>
+ </div>
  <div id="cameras" role="group" aria-label="观察店铺">
   <div id="orbitKeys" hidden>
    <button data-go="camera:left" aria-label="向左转动镜头" title="左转 45° · Q">↶</button>
@@ -264,6 +283,8 @@ window.KoharuBoot=(()=>{
 <script defer src="icons20.js"></script>
 <script defer src="build20.js"></script>
 <script defer src="wish22.js"></script>
+<script defer src="team23.js"></script>
+<script defer src="patrol23.js"></script>
 <script defer src="game.js"></script>
 
 </body>
