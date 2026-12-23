@@ -172,10 +172,18 @@ const Patrol23=(()=>{
  function advance(dt,s){
   if(plan!==floorPlan||head!==cam||session!==G)enter();
   if(modal||G.pending)return;
+  // The dining clock can slow down on a busy phone. Keep automatic walks
+  // on their own clock and resolve each corner in short, swept steps.
+  const target=trip&&targetList(s).find(v=>v.key===trip.key);
+  if(trip&&!target){stop();toast('对方已经离开座位');return}
+  dt=Math.min(dt,trip ? .85 : .15);
+  const steps=Math.ceil(dt*40);
+  for(let j=0;j<steps;j++)step(dt/steps,s,target)
+ }
+ function step(dt,s,o){
   const x=cam.x,z=cam.z;
   if(trip){
-   const o=targetList(s).find(v=>v.key===trip.key);
-   if(!o){stop();toast('对方已经离开座位');return}
+   while(trip.path.length&&hypot(trip.path[0][0]-x,trip.path[0][1]-z)<.015)trip.path.shift();
    const a=trip.path[0],dx=a?a[0]-x:0,dz=a?a[1]-z:0,d=hypot(dx,dz);
    const yaw=a&&trip.path.length>1?atan2(dx,-dz):aim(o.x,o.z);
    const turn=wrap(yaw-cam.yaw);
@@ -183,9 +191,8 @@ const Patrol23=(()=>{
    const tilt=a&&trip.path.length>1?.012:atan2(aimPoint(o)-1.095,distance(o))+.116;
    cam.pitch+=clamp(tilt-cam.pitch,-dt*.84,dt*.84);
    if(a){
-    if(d<.035)trip.path.shift();
-    else if(abs(turn)<1.27||trip.path.length===1){
-     const fraction=Math.min(dt*2.18/d,1);
+    if(abs(turn)<1.27||trip.path.length===1){
+     const fraction=Math.min(dt*2.48/d,1);
      walkMove(cam,dx*fraction,dz*fraction,s);
      trip.wait=hypot(x-cam.x,z-cam.z)<.001?trip.wait+dt:0;
      if(trip.wait>.64){stop();toast('前面被挡住了，拖动转身试试')}

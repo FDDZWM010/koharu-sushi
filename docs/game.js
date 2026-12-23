@@ -485,7 +485,8 @@ let last=performance.now(),uiTimer=0,drawTime=-1;
 function frame(now){
  requestAnimationFrame(frame);
  if(document.hidden||offlineRun)return;
- let dt=clamp((now-last)/1000,0,.15);last=now;
+ const cameraDelta=clamp((now-last)/1000,0,.85);
+ let dt=Math.min(cameraDelta,.15);last=now;
  solidView.measure(now,!modal&&(view3||orbiting()||lessonAngle()));
  if(modal==='planning'){drawPlan(now);return}
  if(inLesson()){
@@ -499,7 +500,7 @@ function frame(now){
  }
  uiTimer+=dt;
  if(uiTimer>.35){hud();refreshOrderBoard();uiTimer=0}
- if(view3&&!modal)Patrol23.advance(dt,scene(time));
+ if(view3&&!modal)Patrol23.advance(cameraDelta,scene(time));
  if(orbiting()&&!modal&&!Build20.active())orbitKeyboard(dt);
  if(now-drawTime<(modal?260:view3||orbiting()?30:23))return;
  drawTime=now;
